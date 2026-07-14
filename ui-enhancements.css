@@ -1096,14 +1096,17 @@ body.modal-open::after {
   }
 }
 
-/* Scroll reveal */
+/* Scroll reveal — visible by default; only hide after JS is ready */
 .reveal-up {
-  opacity: 0;
-  transform: translate3d(0, 26px, 0);
   transition:
     opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: calc(var(--reveal-i, 0) * 55ms);
+}
+
+body.jarcade-ready .reveal-up:not(.is-visible) {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
 }
 
 .reveal-up.is-visible {
