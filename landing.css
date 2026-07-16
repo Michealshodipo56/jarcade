@@ -453,9 +453,12 @@ body.is-ready .landing-bg {
   text-transform: uppercase;
   color: #041018;
   background: linear-gradient(135deg, #a5e9ff 0%, #7dd3fc 28%, var(--accent) 55%, var(--accent-deep) 100%);
-  overflow: visible;
+  overflow: hidden;
   isolation: isolate;
-  transition: transform 0.3s var(--ease), filter 0.3s ease;
+  box-shadow:
+    0 4px 24px rgba(14, 165, 233, 0.35),
+    0 0 48px rgba(56, 189, 248, 0.22);
+  transition: transform 0.3s var(--ease), filter 0.3s ease, box-shadow 0.3s ease;
 }
 
 .btn-cta-label {
@@ -465,11 +468,11 @@ body.is-ready .landing-bg {
 
 .btn-cta-glow {
   position: absolute;
-  inset: -8px;
+  inset: 0;
   z-index: 0;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.85), rgba(14, 165, 233, 0.25) 55%, transparent 72%);
-  filter: blur(14px);
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.55), rgba(14, 165, 233, 0.15) 55%, transparent 72%);
+  filter: blur(6px);
   animation: ctaBloom 2.8s ease-in-out infinite;
   pointer-events: none;
 }
@@ -500,6 +503,9 @@ body.is-ready .landing-bg {
 .btn-cta:hover {
   transform: translateY(-2px) scale(1.02);
   filter: brightness(1.06);
+  box-shadow:
+    0 6px 32px rgba(14, 165, 233, 0.5),
+    0 0 60px rgba(56, 189, 248, 0.38);
 }
 
 .btn-cta:hover::after {
