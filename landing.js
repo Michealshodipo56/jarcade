@@ -1,7 +1,5 @@
 /**
- * JARCADE landing — cinematic intro + ambient motion
- * Style matched to the Froze Verse-style reference reel:
- * focus-pull open → staggered UI reveal → particles / bloom / parallax
+ * JARCADE landing — cinematic intro + ambient motion + stacked deck
  */
 (function () {
   'use strict';
@@ -25,7 +23,6 @@
       return;
     }
 
-    // Focus pull: blur clears, bloom softens
     requestAnimationFrame(() => {
       document.body.classList.add('is-ready');
       document.body.classList.remove('landing-boot');
@@ -44,8 +41,9 @@
         },
       },
       { at: 2300, sel: '[data-anim="actions"]' },
-      { at: 2650, sel: '[data-anim="scroll"]' },
-      { at: 2800, sel: '[data-anim="stores"]' },
+      { at: 2450, sel: '[data-anim="deck"]' },
+      { at: 2750, sel: '[data-anim="scroll"]' },
+      { at: 2900, sel: '[data-anim="stores"]' },
     ];
 
     timeline.forEach((step) => {
@@ -180,11 +178,115 @@
     });
   }
 
+  /* ── Stacked card deck (click-only, physical bring-to-front) ─ */
+  function initDeck() {
+    const deck = document.getElementById('cardDeck');
+    if (!deck) return;
+
+    const cards = Array.from(deck.querySelectorAll('.deck-card'));
+    if (cards.length !== 5) return;
+
+    // order[0] = front, order[4] = furthest back
+    let order = cards.slice();
+    let busy = false;
+
+    const STACK_TRANSFORMS = {
+      0: 'translate3d(0, 0, 0) rotate(0deg) scale(1)',
+      1: 'translate3d(28px, 10px, -20px) rotate(5deg) scale(0.97)',
+      2: 'translate3d(54px, 18px, -40px) rotate(9deg) scale(0.94)',
+      3: 'translate3d(78px, 26px, -60px) rotate(13deg) scale(0.91)',
+      4: 'translate3d(100px, 34px, -80px) rotate(17deg) scale(0.88)',
+    };
+
+    function applyStack() {
+      order.forEach((card, stackIndex) => {
+        card.dataset.stack = String(stackIndex);
+        card.style.zIndex = String(5 - stackIndex);
+      });
+    }
+
+    applyStack();
+
+    function liftPath(fromStack) {
+      const x = 28 + fromStack * 24 + 70;
+      const y = -48 - fromStack * 4;
+      const rot = 8 + fromStack * 2;
+      return `translate3d(${x}px, ${y}px, 40px) rotate(${rot}deg) scale(1.06)`;
+    }
+
+    function bringToFront(clicked) {
+      const fromIndex = order.indexOf(clicked);
+      if (fromIndex <= 0 || busy) return;
+
+      busy = true;
+      deck.classList.add('is-busy');
+
+      const oldFront = order[0];
+
+      // clicked → front; previous front → bottom; middle keeps relative order
+      order.splice(fromIndex, 1);
+      order.shift();
+      order.unshift(clicked);
+      order.push(oldFront);
+
+      if (prefersReduced) {
+        order.forEach((card) => {
+          card.style.transform = '';
+        });
+        applyStack();
+        busy = false;
+        deck.classList.remove('is-busy');
+        return;
+      }
+
+      // Phase 1 — lift clicked card out of the deck
+      clicked.classList.add('is-lifting');
+      oldFront.classList.add('is-retreating');
+      clicked.style.zIndex = '30';
+      clicked.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease';
+      clicked.style.transform = liftPath(fromIndex);
+
+      // Phase 2 — settle into new stack positions
+      window.setTimeout(() => {
+        applyStack();
+
+        clicked.style.transition =
+          'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.35s ease, opacity 0.45s ease';
+        oldFront.style.transition =
+          'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.35s ease, opacity 0.45s ease';
+
+        // Clear inline transform so data-stack CSS drives the settle
+        clicked.style.transform = '';
+        oldFront.style.transform = '';
+        order.forEach((card) => {
+          if (card !== clicked && card !== oldFront) card.style.transform = '';
+        });
+
+        window.setTimeout(() => {
+          clicked.classList.remove('is-lifting');
+          oldFront.classList.remove('is-retreating');
+          order.forEach((card) => {
+            card.style.transition = '';
+            card.style.transform = '';
+          });
+          applyStack();
+          busy = false;
+          deck.classList.remove('is-busy');
+        }, 680);
+      }, 220);
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener('click', () => bringToFront(card));
+    });
+  }
+
   function init() {
     runIntro();
     initParticles();
     initParallax();
     initScrollRing();
+    initDeck();
   }
 
   if (document.readyState === 'loading') {
