@@ -1,0 +1,103 @@
+Processing first 100 entries from strategy.json
+[1] GET Ancient Empires -> 2A_2ASpecial_Games_Collection_104gamesAncientEmpiresAncientEmpires_desktop.jar
+[2] GET Battle Of Empires -> 2A_2ASpecial_Games_Collection_104gamesBattleOfEmpiresBattleOfEmpires_desktop.jar
+[3] SKIP (exists): 1850Frenchempire
+[4] GET Ancient.Empires.1.0.6 -> 2A_2ASpecial_Games_Collection_1111JavaGamesAncientEmpiresAncientEmpires106_desktop.jar
+[5] GET Ancient[1].Empires.1.0.6 -> 2A_2ASpecial_Games_Collection_1111JavaGamesAncientEmpiresAncient1Empires106_desktop.jar
+[6] GET Strategywar 1[1].3.2 -> 2A_2ASpecial_Games_Collection_1111JavaGamesStrategyWarStrategyWar1132_desktop.jar
+[7] GET Strategywar 1 25255B1 25255D.3.2 -> 2A_2ASpecial_Games_Collection_500JavaGames240x320StrategyWar125255b125255d32_desktop.jar
+[8] GET Simcity Deluxe () 6230 -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe128x1286230_desktop.jar
+[9] GET Simcity Deluxe () 6151 -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe128x1606151_desktop.jar
+[10] GET Simcity Deluxe () 3250 -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe176x2083250_desktop.jar
+[11] SKIP (exists): Simcity Deluxe ()
+[12] GET Simcity Deluxe () 6230I -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe208x2086230i_desktop.jar
+[13] GET Simcity Deluxe () 5300 -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe240x3205300_desktop.jar
+[14] GET Simcity Deluxe () E71 -> 2A_2ASpecial_Games_Collection_BestNewJavaGamesPack128x128240x320SimCityDeluxe320x240e71_desktop.jar
+[15] SKIP (exists): Simcity Deluxe () 5800
+[16] GET Rise Of Lost Empires 240 -> 2A_2ASpecial_Games_Collection_BestGameLoftGames240x320RiseofLostEmpires240_desktop.jar
+[17] GET The Settlers -> 2A_2ASpecial_Games_Collection_BestGameLoftGames240x320TheSettlers_desktop.jar
+[18] GET Sim Cityv3.N95 -> 2A_2ASpecial_Games_Collection_EAGamesForAllSimCitySocietiesSimCitys60v3N95_desktop.jar
+[19] GET Sim City.Se. -> 2A_2ASpecial_Games_Collection_EAGamesForAllSimCitySocietiesSimCitySE176x220_desktop.jar
+[20] SKIP (exists): Simcity Societies
+[21] GET Simcity Societiesv2 -> 2A_2ASpecial_Games_Collection_EAGamesForAllSimCitySocietiesSimCitySocietiess60v2_desktop.jar
+[22] GET Ageofempires2 101 -> 2A_2ASpecial_Games_Collection_FullsizeGamesAgeOfEmpires2101_desktop.jar
+[23] GET Ageofempires2V3 -> 2A_2ASpecial_Games_Collection_FullsizeGamesAgeOfEmpires2S40v3_desktop.jar
+[24] GET Battle Of Empires By Bflm -> 2A_2ASpecial_Games_Collection_FullsizeGamesBattleOfEmpiresbyBFLM_desktop.jar
+[25] GET Megacity Empire New York -> 2A_2ASpecial_Games_Collection_GameLoftGames240x320MegaCityEmpireNewYork_desktop.jar
+[26] GET Megacity Empire New York Rus -> 2A_2ASpecial_Games_Collection_GameLoftGames240x320MegaCityEmpireNewYorkRUS_desktop.jar
+[27] SKIP (exists): Rise Of Lost Empires
+[28] GET Digital.Chocolate. .Night.Club.Empire.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyDigitalChocolateGamesDigitalChocolateNightClubEmpireSE176x220_desktop.jar
+[29] GET Digital.Chocolate. .Rock.City.Empire.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyDigitalChocolateGamesDigitalChocolateRockCityEmpireSE176x220_desktop.jar
+[30] GET Funmobile. .Legend.Of.3.Empires.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyFFunmobileLegendOf3EmpiresSE176x220_desktop.jar
+[31] GET Gameloft. .Rise.Of.Lost.Empires.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyGameloftGamesGameloftRiseOfLostEmpiresSE176x220_desktop.jar
+[32] GET Glu. .Ancient.Empires.Ii.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyGluMobileGamesGluAncientEmpiresIISE176x220_desktop.jar
+[33] GET Glu. .Ancient.Empires.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyGluMobileGamesGluAncientEmpiresSE176x220_desktop.jar
+[34] GET Handy.Games. .Glory.Of.The.Roman.Empire.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyHandyGamesHandyGamesGloryOfTheRomanEmpireSE176x220_desktop.jar
+[35] GET In Fusio. .Age.Of.Empires.Deluxe.Edition.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyInFusioGamesInFusioAgeOfEmpiresDeluxeEditionSE176x220_desktop.jar
+[36] GET Minisoyo. .Starcraft.Ghost.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyMMinisoyoStarcraftGhostSE176x220_desktop.jar
+[37] GET Redboss. .Strategy.War.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyRRedbossStrategyWarSE176x220_desktop.jar
+[38] GET Vivendi.Games. .Empire.Earth.Se. -> 2A_2ASpecial_Games_Collection_GamesCollection176x220ByCompanyVivendiGamesVivendiGamesEmpireEarthSE176x220_desktop.jar
+[39] SKIP (exists): Ageofempires2
+[40] SKIP (exists): Age Of Empires
+[41] GET Sid Meiers Civilization Iv War (Multiscreen) -> 2A_2ASpecial_Games_Collection_JavaGames176x220176x208SidMeiersCivilizationIVWarMultiscreen_desktop.jar
+[42] GET Tower Defense () -> 2A_2ASpecial_Games_Collection_JavaGames176x220176x208TowerDefense176x208_desktop.jar
+[43] SKIP (exists): Age Of Empires Deluxe
+[44] GET Age Of Empires Iii -> 2A_2ASpecial_Games_Collection_MobileJavaGames240x320AgeofEmpiresIIIN95_desktop.jar
+[45] GET [3256]Age Of Empires Ii 6230I -> Mobile_Games_NokiaGamesNokiaS60V1V26230i8800Games3256AgeofEmpiresII6230i_desktop.jar
+[46] GET Ancient Empires (S60) -> Mobile_Games_NokiaGamesNokiaS60V1V2N70GamesAndApplications2A50JavaGamesAncientEmpiress60_desktop.jar
+[47] GET Ea.Mobile.Simcity.Metropolis.V1.22.64.S60V2.N70.J2Me.Retail Binpda -> Mobile_Games_NokiaGamesNokiaS60V1V2S60V1V22009GamesEAMobileSimCityMetropolisv12264S60v2N70J2MERetailBiNPDA_desktop.jar
+[48] GET Ea.Mobile.Simcity.Metropolis.V1.23.84.S60V2.J2Mev1.Retail Binpda -> Mobile_Games_NokiaGamesNokiaS60V1V2S60V1V22009GamesEAMobileSimCityMetropolisv12384S60v2J2MEv1RetailBiNPDA_desktop.jar
+[49] GET Simcitym 6630 By Kriker -> Mobile_Games_NokiaGamesNokiaS60V1V2S60V1V22009GamesSimCityM6630bykriker_desktop.jar
+[50] GET Simcitym N70 By Kriker -> Mobile_Games_NokiaGamesNokiaS60V1V2S60V1V22009GamesSimCityMN70bykriker_desktop.jar
+[51] GET Gameloft.The.Settlers..V1.0.5.S60V3.J2Me.Retail Binpda -> Mobile_Games_NokiaGamesNokiaS60v3GameLoftS60v3GamesGameloftTheSettlers176x208v105S60v3J2MERetailBiNPDA_desktop.jar
+[52] GET Gameloft.The.Settlers..V1.1.0.S60V3.J2Me.Retail Binpda -> Mobile_Games_NokiaGamesNokiaS60v3GameLoftS60v3GamesGameloftTheSettlers240x320v110S60v3J2MERetailBiNPDA_desktop.jar
+[53] GET Megacity Empire New York 3250 -> Mobile_Games_NokiaGamesNokiaS60v3GameLoftS60v3GamesMegacityEmpireNewYork3250_desktop.jar
+[54] GET Rise Of Lost Empiresv3 -> Mobile_Games_NokiaGamesNokiaS60v3GameLoftS60v3GamesRiseofLostEmpiresS60v3176x208_desktop.jar
+[55] GET Electronic Arts Sim City -> Mobile_Games_NokiaGamesNokiaS60v3NSeriesJavaGamesElectronicArtsSimCity_desktop.jar
+[56] SKIP (exists): Empireearth
+[57] GET Electronic Arts Sim City[Series60V3.Com] -> Mobile_Games_NokiaGamesNokiaS60v3N73GamesElectronicArtsSimCitySeries60v3Com_desktop.jar
+[58] SKIP (exists): In Fusio Age Of Empires Deluxe
+[59] GET Age Of Empire Deluxe.33V3 -> Mobile_Games_NokiaGamesNokiaS60v3NokiaN73N76N80N93N91N92N93N95AgeOfEmpireDeluxev2033S60v3N73_desktop.jar
+[60] SKIP (exists): Night Club Empire
+[61] GET Simcity.15V3 -> Mobile_Games_NokiaGamesNokiaS60v3NokiaN73N76N80N93N91N92N93N95SimCityv4715S60v3_desktop.jar
+[62] GET Ancienempiresii -> Mobile_Games_NokiaGamesNokiaS60v3S40V3GamesAAncienEmpiresII_desktop.jar
+[63] GET Civilization3 -> Mobile_Games_NokiaGamesNokiaS60v3S40V3GamesCCivilization3_desktop.jar
+[64] SKIP (exists): Sim City
+[65] GET Age Of Empires 3 -> Mobile_Games_SamsungGames240x320AgeOfEmpires3Samsung240x320_desktop.jar
+[66] GET Age Of Empires Ii Deluxe -> Mobile_Games_SamsungGames240x320AgeofEmpiresIIDeluxeSamsung240x320_desktop.jar
+[67] SKIP (exists): Age Of Empires Ii
+[68] GET Earth Empire -> Mobile_Games_SamsungGamesallgameloftgames240x320forjavabasedmobileslikesamsungandlgmobilesmixedsizeJavaGamesearthempire_desktop.jar
+[69] SKIP (exists): Strategy War
+[70] GET Battle Of Empires 2 -> Mobile_Games_SamsungGamesGTC3010BattleOfEmpires2_desktop.jar
+[71] GET Age Of Empires 2 J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesAgeofEmpires2j2mesamsung240x320_desktop.jar
+[72] GET Ancient Empires 2 J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesAncientEmpires2j2mesamsung240x320_desktop.jar
+[73] GET Empire Earth J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesEmpireEarthj2mesamsung240x320_desktop.jar
+[74] GET Glory Of Roman Empire J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesGloryOfRomanEmpirej2mesamsung240x320_desktop.jar
+[75] GET Night Club Empire J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesNightClubEmpirej2mesamsung240x320_desktop.jar
+[76] GET Sid Meiers Civilization 3 J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesSidMeiersCivilization3j2mesamsung240x320_desktop.jar
+[77] GET Sim City J2Me Samsung () -> Mobile_Games_SamsungGamesSamsung240x320JarGamesSimCityj2mesamsung240x320_desktop.jar
+[78] GET Strategywar 1.3.2 -> Mobile_Games_SamsungGamesSamsungE250GamesStrategyWar132_desktop.jar
+[79] GET 1805 French Empire -> Nokia_Games_128x128s40Strategy1805FrenchEmpire_desktop.jar
+[80] GET Horde Against Empire -> Nokia_Games_128x128s40StrategyHordeagainstempire_desktop.jar
+[81] SKIP (exists): Ancient Empires 2
+[82] SKIP (exists): Glory Of The Roman Empire
+[83] GET Ice Cream Empire -> Nokia_Games_128x128s40v2StrategyIceCreamEmpire_desktop.jar
+[84] GET Revival Of Empire -> Nokia_Games_128x128s40v2StrategyRevivalofempire_desktop.jar
+[85] SKIP (exists): Simcity Metropolis
+[86] GET Age Of Empires Iii The Asian Dynasties -> Nokia_Games_176x220AgeOfEmpiresIIITheAsianDynasties176x220_desktop.jar
+[87] GET Age Of Empires 2 2Ed 6230I 8800 -> Nokia_Games_208x208AgeOfEmpires2S402ed6230i8800_desktop.jar
+[88] GET Age Of Empires 3 2Ed 6230I 8800 -> Nokia_Games_208x208AgeOfEmpires3S402ed6230i8800_desktop.jar
+[89] GET Age Of Empires 2Ed 6230I 8800 -> Nokia_Games_208x208AgeOfEmpiresS402ed6230i8800_desktop.jar
+[90] GET Age Of Empires 3 5F3Ed N80 E60 -> Nokia_Games_352x416AgeOfEmpires3S605F3edN80E60_desktop.jar
+[91] GET Empire Counter Attack -> Nokia_Games_NokiaS40ZoneNokiaS40AtoZEEmpireCounterAttack_desktop.jar
+[92] GET Empire Earth (S40V2) -> Nokia_Games_NokiaS40ZoneNokiaS40AtoZEEmpireEarths40v2_desktop.jar
+[93] SKIP (exists): Legend Of 3 Empires
+[94] GET Megacity Empire 3A New York -> Nokia_Games_NokiaS40ZoneNokiaS40AtoZMMegacityEmpire3ANewYork_desktop.jar
+[95] GET Simcity 3A Societes -> Nokia_Games_NokiaS40ZoneNokiaS40AtoZSSimCity3ASocietes_desktop.jar
+[96] GET Supermodel Empire -> Nokia_Games_NokiaS40ZoneNokiaS40AtoZSSupermodelEmpire_desktop.jar
+[97] GET Ea.Mobile.Simcity.Metropolis.V1.25.2.S60V2.J2Mev2.Retail Binpda -> Nokia_Games_NokiaS60V1V2S60V1V22009GamesEAMobileSimCityMetropolisv1252S60v2J2MEv2RetailBiNPDA_desktop.jar
+[98] GET Ageofempires2S40V2 -> Nokia_Games_S40JavaAZAAgeofEmpires2s40v2_desktop.jar
+[99] GET Ageofempiresiiicz Skv2A -> Nokia_Games_S40JavaAZAAgeOfEmpiresIIICZSKs40v2a_desktop.jar
+[100] GET Ageofempiresiiicz Skv3 -> Nokia_Games_S40JavaAZAAgeOfEmpiresIIICZSKs40v3_desktop.jar
+
+Done. downloaded=82 skipped=18 failed=0 desktop_total=182
