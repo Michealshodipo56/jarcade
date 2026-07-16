@@ -4,16 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JARCADE - Pro Gaming</title>
+  <title>JARCADE — Arcade Dashboard</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
-  <script src="slideshow.js" defer></script>
+  <link rel="stylesheet" href="dashboard.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
   <script src="ghost-loader.js" defer></script>
@@ -22,9 +22,14 @@
   <script src="auth.js" defer></script>
   <script src="main.js" defer></script>
   <script src="uploads.js" defer></script>
+  <script src="dashboard.js" defer></script>
 </head>
 
-<body>
+<body class="dashboard-page">
+
+  <canvas id="dashParticleCanvas" class="dash-particle-canvas" aria-hidden="true"></canvas>
+  <div class="dash-vignette" aria-hidden="true"></div>
+  <div class="dash-frame" aria-hidden="true"></div>
 
 
 
@@ -124,8 +129,9 @@
           </a>
         </nav>
 
-          <hr class="hr hr-bottom">
-        <!-- Secondary Nav (bottom) -->
+        <hr class="hr hr-bottom">
+
+        <!-- Secondary Nav -->
         <nav class="section section-secondary">
           <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
             <i class="fa-solid fa-users"></i><span>Community</span>
@@ -133,7 +139,6 @@
           <a href="" class="sc">
             <i class="fa-solid fa-rss"></i><span>News</span>
           </a>
-          <!-- Login/Logout in sidebar -->
           <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
             <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
           </button>
@@ -142,13 +147,19 @@
           </button>
         </nav>
 
+        <aside class="dash-promo" aria-label="Upload promo">
+          <h3>Share a Classic</h3>
+          <p>Upload your favourite J2ME jars and grow the arcade.</p>
+          <a href="upload.html" class="dash-promo-btn">Upload Now</a>
+        </aside>
+
       </div>
     </div>
 
     <!-- ===== MAIN CONTENT ===== -->
     <div class="main main-with-header">
 
-      <!-- Slideshow top navigation (restored) -->
+      <!-- Slideshow top navigation (kept for JS compatibility, hidden in CSS) -->
       <div class="top-text">
         <div class="dropdown">
           <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
@@ -172,27 +183,21 @@
         </a>
       </div>
 
-      <!-- Slideshow -->
-      <div class="slideshow-container">
-        <div class="mySlides"><img loading="lazy" src="images/game1.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game2.png" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game3.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game4.webp" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game5.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game6.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game7.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game8.png" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game9.jpg" style="width:100%"></div>
-        <div class="mySlides"><img loading="lazy" src="images/game10.jpg" style="width:100%"></div>
-        
+      <!-- Hero slideshow -->
+      <div class="slideshow-container hero-slideshow dash-block" aria-label="Featured games slideshow">
+        <div class="mySlides is-active"><img loading="eager" src="images/game1.jpg" alt="God of War"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game2.png" alt="Gangstar Rio"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game3.jpg" alt="Batman"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game4.webp" alt="Featured game"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game5.jpg" alt="PES 2020"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game6.jpg" alt="Asphalt 6"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game7.jpg" alt="Arcade classic"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game8.png" alt="Strategy pick"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game9.jpg" alt="Adventure"></div>
+        <div class="mySlides"><img loading="lazy" src="images/game10.jpg" alt="Call of Duty 2"></div>
 
-        <!-- Decorative slide accents -->
-        <div class="slide-line-one"></div>
-        <div class="slide-line-two"></div>
-
-        <!-- Slideshow Progress Bars -->
-        <div class="slideshow-progress">
-          <div class="slide-bar"><div class="slide-bar-fill"></div></div>
+        <div class="slideshow-progress" aria-hidden="true">
+          <div class="slide-bar active"><div class="slide-bar-fill"></div></div>
           <div class="slide-bar"><div class="slide-bar-fill"></div></div>
           <div class="slide-bar"><div class="slide-bar-fill"></div></div>
           <div class="slide-bar"><div class="slide-bar-fill"></div></div>
@@ -204,22 +209,103 @@
           <div class="slide-bar"><div class="slide-bar-fill"></div></div>
         </div>
 
-        <!-- Help Button -->
         <a href="help.html" class="help-btn" aria-label="Help Center">
           <i class="fa-solid fa-circle-question"></i> Help
         </a>
-
       </div>
 
-      <br>
+      <!-- Toolbar -->
+      <div class="dash-toolbar dash-block">
+        <div class="dash-tabs" role="tablist" aria-label="Game filters">
+          <a href="#trending" class="dash-tab is-active">All</a>
+          <a href="#trending" class="dash-tab">Popular</a>
+          <a href="#new" class="dash-tab">New</a>
+          <a href="#action" class="dash-tab">Action</a>
+        </div>
+        <div class="dash-toolbar-actions">
+          <button type="button" class="dash-filter-btn" aria-label="Filter games">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          </button>
+          <a href="upload.html" class="dash-add-btn"><i class="fa-solid fa-plus"></i> Upload</a>
+        </div>
+      </div>
 
-      <!-- ===== TRENDING ===== -->
+      <!-- Spotlight featured row -->
+      <div class="dash-spotlight dash-block" aria-label="Featured classics">
+        <article class="spot-card" data-tone="cyan" onclick="openChoiceModal('godofwar2.jar', 'GOWMIDlet', 'size-240x320')">
+          <div class="spot-top">
+            <h3 class="spot-title">God of War</h3>
+            <span class="spot-count"><i class="fa-solid fa-user"></i> 1.2K</span>
+          </div>
+          <div class="spot-art">
+            <img loading="lazy" src="https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA" alt="">
+          </div>
+          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('godofwar2.jar', 'GOWMIDlet', 'size-240x320')">
+            <i class="fa-solid fa-play"></i> Play
+          </button>
+        </article>
+
+        <article class="spot-card" data-tone="sky" onclick="openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800')">
+          <div class="spot-top">
+            <h3 class="spot-title">Gangstar Rio</h3>
+            <span class="spot-count"><i class="fa-solid fa-user"></i> 850</span>
+          </div>
+          <div class="spot-art">
+            <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png" alt="">
+          </div>
+          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800')">
+            <i class="fa-solid fa-play"></i> Play
+          </button>
+        </article>
+
+        <article class="spot-card" data-tone="gold" onclick="openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')">
+          <div class="spot-top">
+            <h3 class="spot-title">Asphalt 6</h3>
+            <span class="spot-count"><i class="fa-solid fa-user"></i> 5.5K</span>
+          </div>
+          <div class="spot-art">
+            <img loading="lazy" src="images/game6.jpg" alt="">
+          </div>
+          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')">
+            <i class="fa-solid fa-play"></i> Play
+          </button>
+        </article>
+
+        <article class="spot-card" data-tone="teal" onclick="openChoiceModal('pes2020.jar', 'a', 'size-240x320')">
+          <div class="spot-top">
+            <h3 class="spot-title">PES 2020</h3>
+            <span class="spot-count"><i class="fa-solid fa-user"></i> 1.4K</span>
+          </div>
+          <div class="spot-art">
+            <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/en/a/a3/eFootball_PES_2020_cover.jpg" alt="">
+          </div>
+          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('pes2020.jar', 'a', 'size-240x320')">
+            <i class="fa-solid fa-play"></i> Play
+          </button>
+        </article>
+      </div>
+
+      <!-- Popular section head -->
+      <div class="dash-section-head dash-block" id="trending-head">
+        <h2 class="dash-section-title"><i class="fa-solid fa-gamepad"></i> Most Popular</h2>
+        <div class="dash-section-nav">
+          <button type="button" class="dash-nav-btn" id="prevPopularBtn" aria-label="Scroll popular left">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="dash-nav-btn" id="nextPopularBtn" aria-label="Scroll popular right">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== TRENDING / POPULAR ===== -->
       <div id="trending" class="type">
         <svg width="350" height="90" viewBox="0 0 350 90" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="jarcadeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" style="stop-color:#ffcc00;stop-opacity:1" />
-              <stop offset="100%" style="stop-color:#007bff;stop-opacity:1" />
+              <stop offset="0%" style="stop-color:#7dd3fc;stop-opacity:1" />
+              <stop offset="55%" style="stop-color:#38bdf8;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#ffcc00;stop-opacity:1" />
             </linearGradient>
             <filter id="neonGlow">
               <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -231,7 +317,7 @@
           </text>
         </svg>
       </div>
-      <div class="scroll trending-scroll">
+      <div class="scroll trending-scroll dash-block" id="popularScroll">
 
         <!-- God of War -->
         <div class="game">
