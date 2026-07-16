@@ -311,7 +311,7 @@
       try {
         await JarcadeAuth.login({ email: login, password });
         JarcadeAuth.showAuthSuccess('Welcome back, player!');
-        setTimeout(() => { window.location.href = 'home.html'; }, 400);
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
       } catch (err) {
         JarcadeAuth.showAuthError(err.message);
       } finally {
@@ -342,7 +342,7 @@
       try {
         await JarcadeAuth.signup({ email, password, confirmPassword });
         JarcadeAuth.showAuthSuccess('Account created! Welcome to JARCADE.');
-        setTimeout(() => { window.location.href = 'home.html'; }, 400);
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
       } catch (err) {
         JarcadeAuth.showAuthError(err.message);
       } finally {

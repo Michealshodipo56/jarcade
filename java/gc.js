@@ -1,3 +1,3 @@
 Benchmark.forceCollectors().then(function() {
-  window.location.replace("../home.html");
+  window.location.replace("../dashboard.html");
 });

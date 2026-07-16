@@ -285,7 +285,7 @@
     }
     await restoreSession();
     if (window.location.pathname.endsWith('login.html') && getToken()) {
-      window.location.replace('home.html');
+      window.location.replace('dashboard.html');
     }
   })();
 

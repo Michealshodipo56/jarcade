@@ -11756,7 +11756,7 @@ function CloseWebPage() {
 function showExitScreen() {
   document.getElementById("exit-screen").style.display = "block";
   myflushAll();
-  window.location.href = "../home.html";
+  window.location.href = "../dashboard.html";
   //CloseWebPage();
 }
 
