@@ -70,12 +70,12 @@
 }
 
 .dashboard-page .main {
-  padding: 18px 22px 40px;
+  padding: 16px 18px 36px 10px;
   animation: none;
 }
 
 .dashboard-page .main-with-header {
-  padding-top: calc(var(--header-h) + 18px) !important;
+  padding-top: calc(var(--header-h) + 12px) !important;
 }
 
 /* ── Header (fixed, cyan accents) ────────────────────────── */
@@ -183,6 +183,21 @@
   overflow-x: hidden;
   overflow-y: auto;
   z-index: 100;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.45) transparent;
+}
+
+.dashboard-page .side-bar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.dashboard-page .side-bar::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.45);
+  border-radius: 999px;
+}
+
+.dashboard-page .side-bar::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
 }
 
 .dashboard-page .side-bar .line,
@@ -859,6 +874,26 @@
   gap: 14px;
   padding: 4px 4px 12px;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.55) rgba(255, 255, 255, 0.04);
+}
+
+.dashboard-page .trending-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.dashboard-page .trending-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 999px;
+}
+
+.dashboard-page .trending-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.55), rgba(14, 165, 233, 0.75));
+  border-radius: 999px;
+}
+
+.dashboard-page .trending-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #7dd3fc, #38bdf8);
 }
 
 .dashboard-page .popular-scroll-wrap {
@@ -1055,7 +1090,7 @@
   }
 
   .dashboard-page .main {
-    padding: 14px 14px 32px;
+    padding: 12px 12px 28px;
   }
 
   .dashboard-page .hero-slideshow,
