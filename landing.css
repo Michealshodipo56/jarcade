@@ -822,6 +822,14 @@ body.is-ready .landing-bg {
   max-width: 680px;
   margin: 0 auto clamp(40px, 6vw, 64px);
   text-align: center;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+}
+
+body.is-ready .more-about {
+  opacity: 1;
+  transform: none;
 }
 
 .more-eyebrow {
