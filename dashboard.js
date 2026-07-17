@@ -140,10 +140,7 @@
       if (!card) return;
       const index = Number(card.dataset.spotIndex);
       const game = picks[index];
-      if (!game) return;
-      if (e.target.closest('.spot-play') || !e.target.closest('button')) {
-        playSpotlightGame(game);
-      }
+      if (game) playSpotlightGame(game);
     });
   }
 
@@ -340,11 +337,36 @@
 
   function initTabs() {
     const tabs = document.querySelectorAll('.dash-tab');
+    const targets = {
+      All: '#trending-head',
+      Popular: '#trending-head',
+      New: '#new',
+      Action: '#action',
+    };
+
     tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
+      tab.addEventListener('click', (e) => {
+        e.preventDefault();
         tabs.forEach((t) => t.classList.remove('is-active'));
         tab.classList.add('is-active');
+        const label = tab.textContent.trim();
+        const selector = targets[label];
+        const el = selector ? document.querySelector(selector) : null;
+        if (el) {
+          el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+        }
       });
+    });
+  }
+
+  function initFilterBtn() {
+    const btn = document.querySelector('.dash-filter-btn');
+    const headerSearch = document.getElementById('headerSearchInput');
+    if (!btn || !headerSearch) return;
+
+    btn.addEventListener('click', () => {
+      headerSearch.focus();
+      headerSearch.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'nearest' });
     });
   }
 
@@ -354,6 +376,7 @@
     initParticles();
     initPopularNav();
     initTabs();
+    initFilterBtn();
     window.setTimeout(initHeroSlideshow, 80);
   }
 
