@@ -118,22 +118,43 @@
 }
 
 .dashboard-page .header-login-btn {
-  background: linear-gradient(135deg, #ffcc00, #ff8800) !important;
-  color: #000 !important;
-  border: none !important;
-  border-radius: 50px !important;
-  padding: 8px 16px !important;
-  font-size: 0.82rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.5px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-family: inherit;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  transition: transform 0.3s var(--ease), box-shadow 0.3s ease, filter 0.3s ease !important;
+  box-shadow: none !important;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s var(--ease) !important;
+}
+
+.dashboard-page .header-login-btn::before {
+  display: none;
 }
 
 .dashboard-page .header-login-btn:hover {
-  transform: translateY(-2px) !important;
-  box-shadow: 0 6px 20px rgba(255, 204, 0, 0.45) !important;
-  filter: brightness(1.05);
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: #fff !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.12) !important;
+  transform: translateY(-1px) !important;
+  filter: none;
+}
+
+.dashboard-page .header-login-btn:active {
+  transform: scale(0.98) !important;
 }
 
 .dashboard-page .header-notif-btn,
