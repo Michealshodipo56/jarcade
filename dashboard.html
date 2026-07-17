@@ -230,60 +230,8 @@
         </div>
       </div>
 
-      <!-- Spotlight featured row -->
-      <div class="dash-spotlight dash-block" aria-label="Featured classics">
-        <article class="spot-card" data-tone="cyan" onclick="openChoiceModal('godofwar2.jar', 'GOWMIDlet', 'size-240x320')">
-          <div class="spot-top">
-            <h3 class="spot-title">God of War</h3>
-            <span class="spot-count"><i class="fa-solid fa-user"></i> 1.2K</span>
-          </div>
-          <div class="spot-art">
-            <img loading="lazy" src="https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA" alt="">
-          </div>
-          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('godofwar2.jar', 'GOWMIDlet', 'size-240x320')">
-            <i class="fa-solid fa-play"></i> Play
-          </button>
-        </article>
-
-        <article class="spot-card" data-tone="sky" onclick="openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800')">
-          <div class="spot-top">
-            <h3 class="spot-title">Gangstar Rio</h3>
-            <span class="spot-count"><i class="fa-solid fa-user"></i> 850</span>
-          </div>
-          <div class="spot-art">
-            <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png" alt="">
-          </div>
-          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800')">
-            <i class="fa-solid fa-play"></i> Play
-          </button>
-        </article>
-
-        <article class="spot-card" data-tone="gold" onclick="openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')">
-          <div class="spot-top">
-            <h3 class="spot-title">Asphalt 6</h3>
-            <span class="spot-count"><i class="fa-solid fa-user"></i> 5.5K</span>
-          </div>
-          <div class="spot-art">
-            <img loading="lazy" src="images/game6.jpg" alt="">
-          </div>
-          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')">
-            <i class="fa-solid fa-play"></i> Play
-          </button>
-        </article>
-
-        <article class="spot-card" data-tone="teal" onclick="openChoiceModal('pes2020.jar', 'a', 'size-240x320')">
-          <div class="spot-top">
-            <h3 class="spot-title">PES 2020</h3>
-            <span class="spot-count"><i class="fa-solid fa-user"></i> 1.4K</span>
-          </div>
-          <div class="spot-art">
-            <img loading="lazy" src="images/game5.jpg" alt="PES 2020">
-          </div>
-          <button type="button" class="spot-play" onclick="event.stopPropagation(); openChoiceModal('pes2020.jar', 'a', 'size-240x320')">
-            <i class="fa-solid fa-play"></i> Play
-          </button>
-        </article>
-      </div>
+      <!-- Spotlight featured row (populated on load) -->
+      <div class="dash-spotlight dash-block" id="dashSpotlight" aria-label="Featured classics"></div>
 
       <!-- Popular section head -->
       <div class="dash-section-head dash-block" id="trending-head">

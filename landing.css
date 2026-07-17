@@ -811,11 +811,37 @@ body.is-ready .landing-bg {
   position: relative;
   margin: 0 var(--frame) var(--frame);
   border-radius: 14px;
-  padding: clamp(72px, 12vw, 140px) clamp(20px, 5vw, 72px);
+  padding: clamp(56px, 10vw, 100px) clamp(20px, 5vw, 72px) clamp(72px, 12vw, 140px);
   background:
     radial-gradient(ellipse 60% 50% at 50% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
     #05070f;
   border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.more-about {
+  max-width: 680px;
+  margin: 0 auto clamp(40px, 6vw, 64px);
+  text-align: center;
+}
+
+.more-eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.more-lead {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: clamp(0.95rem, 1.8vw, 1.08rem);
+  line-height: 1.7;
+}
+
+.more-lead:last-child {
+  margin-bottom: 0;
 }
 
 .more-inner {

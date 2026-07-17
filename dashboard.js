@@ -20,6 +20,133 @@
     { title: 'Call of Duty 2', sub: 'WWII mobile warfare, in your browser.', badge: 'Shooter' },
   ];
 
+  const SPOTLIGHT_POOL = [
+    {
+      title: 'God of War',
+      img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
+      count: '1.2K',
+      tone: 'cyan',
+      playArgs: ['godofwar2.jar', 'GOWMIDlet', 'size-240x320'],
+    },
+    {
+      title: 'Gangstar Rio',
+      img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
+      count: '850',
+      tone: 'sky',
+      playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
+    },
+    {
+      title: 'Batman',
+      img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
+      count: '2.1K',
+      tone: 'cyan',
+      playArgs: ['batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320'],
+    },
+    {
+      title: 'PES 2020',
+      img: 'images/game5.jpg',
+      count: '1.4K',
+      tone: 'teal',
+      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
+    },
+    {
+      title: 'Asphalt 6',
+      img: 'images/game6.jpg',
+      count: '5.5K',
+      tone: 'gold',
+      playArgs: ['Asphalt6.jar', 'GloftASP6', 'size-320x240'],
+    },
+    {
+      title: 'Black Myth',
+      img: 'https://upload.wikimedia.org/wikipedia/en/c/c5/Black_Myth_Wukong_cover_art.jpg',
+      count: '980',
+      tone: 'teal',
+      playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],
+    },
+    {
+      title: 'Call of Duty 2',
+      img: 'images/game10.jpg',
+      count: '4.1K',
+      tone: 'sky',
+      playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
+    },
+    {
+      title: 'GTA Mobile',
+      img: 'java/img/gta.png',
+      count: '1.6K',
+      tone: 'gold',
+      playArgs: ['gta.jar', 'SaintsRow2', 'size-240x320'],
+    },
+    {
+      title: 'Gangstar Vegas',
+      img: 'images/game2.png',
+      count: '720',
+      tone: 'sky',
+      playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240'],
+    },
+    {
+      title: 'Arcade Hit',
+      img: 'images/game7.jpg',
+      count: '640',
+      tone: 'cyan',
+      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
+    },
+  ];
+
+  const TONES = ['cyan', 'sky', 'gold', 'teal'];
+
+  function shuffle(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function playSpotlightGame(game) {
+    if (typeof window.openChoiceModal === 'function') {
+      window.openChoiceModal(...game.playArgs);
+    }
+  }
+
+  function renderSpotlightCard(game, index) {
+    const tone = game.tone || TONES[index % TONES.length];
+    return `
+      <article class="spot-card" data-tone="${tone}" data-spot-index="${index}">
+        <div class="spot-top">
+          <h3 class="spot-title">${game.title}</h3>
+          <span class="spot-count"><i class="fa-solid fa-user"></i> ${game.count}</span>
+        </div>
+        <div class="spot-art">
+          <img loading="lazy" src="${game.img}" alt="${game.title}">
+        </div>
+        <button type="button" class="spot-play">
+          <i class="fa-solid fa-play"></i> Play
+        </button>
+      </article>
+    `;
+  }
+
+  function initSpotlight() {
+    const container = document.getElementById('dashSpotlight');
+    if (!container) return;
+
+    const picks = shuffle(SPOTLIGHT_POOL).slice(0, 4);
+    container.innerHTML = picks.map(renderSpotlightCard).join('');
+
+    container.addEventListener('click', (e) => {
+      const card = e.target.closest('.spot-card');
+      if (!card) return;
+      const index = Number(card.dataset.spotIndex);
+      const game = picks[index];
+      if (!game) return;
+      if (e.target.closest('.spot-play') || !e.target.closest('button')) {
+        playSpotlightGame(game);
+      }
+    });
+  }
+
   function initParticles() {
     const canvas = document.getElementById('dashParticleCanvas');
     if (!canvas || prefersReduced) return;
@@ -222,6 +349,7 @@
   }
 
   function init() {
+    initSpotlight();
     softReady();
     initParticles();
     initPopularNav();

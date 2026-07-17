@@ -117,13 +117,30 @@
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14) !important;
 }
 
-.dashboard-page .header-login-btn,
+.dashboard-page .header-login-btn {
+  background: linear-gradient(135deg, #ffcc00, #ff8800) !important;
+  color: #000 !important;
+  border: none !important;
+  border-radius: 50px !important;
+  padding: 8px 16px !important;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s ease, filter 0.3s ease !important;
+}
+
+.dashboard-page .header-login-btn:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(255, 204, 0, 0.45) !important;
+  filter: brightness(1.05);
+}
+
 .dashboard-page .header-notif-btn,
 .dashboard-page .header-fav-btn {
   transition: transform 0.25s var(--ease), box-shadow 0.25s ease, background 0.25s ease;
 }
 
-.dashboard-page .header-login-btn:hover,
 .dashboard-page .header-notif-btn:hover,
 .dashboard-page .header-fav-btn:hover {
   transform: translateY(-1px);
@@ -747,27 +764,45 @@
 }
 
 .dashboard-page .dash-section-nav {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .dashboard-page .dash-nav-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
-  display: grid;
-  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  margin: 0;
+  border-radius: 9px;
+  border: none !important;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.8rem !important;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease);
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s var(--ease);
+}
+
+.dashboard-page .dash-nav-btn + .dash-nav-btn {
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .dashboard-page .dash-nav-btn:hover {
   background: var(--accent-soft);
-  border-color: rgba(56, 189, 248, 0.4);
-  transform: scale(1.05);
+  color: #fff;
+  transform: none;
+}
+
+.dashboard-page .dash-nav-btn:active {
+  transform: scale(0.96);
 }
 
 /* Hide old SVG section titles in the upper flow */
@@ -777,8 +812,9 @@
 
 .dashboard-page .trending-scroll {
   gap: 14px;
-  padding-bottom: 8px;
+  padding: 10px 4px 12px;
   scroll-behavior: smooth;
+  overflow-y: visible;
 }
 
 .dashboard-page .trending-scroll .game {
@@ -790,6 +826,7 @@
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   transition: transform 0.35s var(--ease), border-color 0.3s ease, box-shadow 0.35s ease;
+  transform-origin: center bottom;
 }
 
 .dashboard-page .trending-scroll .game::after {
@@ -797,9 +834,9 @@
 }
 
 .dashboard-page .trending-scroll .game:hover:not(:has(.card-rating:hover)) {
-  transform: translateY(-6px);
+  transform: translateY(-4px);
   border-color: rgba(56, 189, 248, 0.4);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4), 0 0 22px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 22px rgba(56, 189, 248, 0.15);
   background: rgba(14, 22, 40, 0.95);
 }
 
