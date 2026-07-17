@@ -26,6 +26,7 @@
   const elDivider = document.getElementById('elDivider');
   const elGoogleBtn = document.getElementById('elGoogleBtn');
   const elSwitch  = document.getElementById('elSwitch');
+  const loginFaceEls = [elLogo, elHeading, elField1, elField2, elOptions, elBtn, elDivider, elGoogleBtn].filter(Boolean);
 
   /* ============================================================
      STAGE 0 — PARTICLES
@@ -109,7 +110,7 @@
     // Panel is already visible via CSS neon border — just make it opacity 1 fast
     const tl = gsap.timeline();
 
-    gsap.set([elLogo, elHeading, elField1, elField2, elOptions, elBtn, elDivider, elGoogleBtn], {
+    gsap.set(loginFaceEls, {
       y: 14,
       filter: 'blur(5px)'
     });
@@ -123,11 +124,18 @@
         opacity: 1, y: 0, filter: 'blur(0px)',
         duration: 0.3, stagger: 0.08, ease: 'power2.out'
       }, '-=0.14')
-      .to(elOptions, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.28, ease: 'power2.out' }, '-=0.1')
-      .to(elBtn, {
+      .to(elOptions, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.28, ease: 'power2.out' }, '-=0.1');
+
+    if (elBtn) {
+      tl.to(elBtn, {
         opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.32, ease: 'back.out(1.4)',
-        onComplete: () => gsap.set([elLogo, elHeading, elField1, elField2, elOptions, elBtn, elDivider, elGoogleBtn], { clearProps: 'filter,y' })
-      }, '-=0.08')
+        onComplete: () => gsap.set(loginFaceEls, { clearProps: 'filter,y' })
+      }, '-=0.08');
+    } else {
+      tl.add(() => gsap.set(loginFaceEls, { clearProps: 'filter,y' }), '-=0.08');
+    }
+
+    tl
       .to(elDivider, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out' }, '-=0.12')
       .to(elGoogleBtn, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.28, ease: 'power2.out' }, '-=0.18')
       .to(elSwitch, { opacity: 1, duration: 0.25, ease: 'power1.out' }, '-=0.05')
@@ -158,17 +166,24 @@
         opacity: 1, y: 0, filter: 'blur(0px)',
         duration: 0.38, stagger: 0.1, ease: 'power2.out'
       }, '-=0.15')
-      .to(elOptions, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.32, ease: 'power2.out' }, '-=0.1')
-      .to(elBtn, {
+      .to(elOptions, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.32, ease: 'power2.out' }, '-=0.1');
+
+    if (elBtn) {
+      tl.to(elBtn, {
         opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.38, ease: 'back.out(1.4)',
-        onComplete: () => gsap.set([elLogo, elHeading, elField1, elField2, elOptions, elBtn, elDivider, elGoogleBtn], { clearProps: 'filter,y' })
-      }, '-=0.05')
+        onComplete: () => gsap.set(loginFaceEls, { clearProps: 'filter,y' })
+      }, '-=0.05');
+    } else {
+      tl.add(() => gsap.set(loginFaceEls, { clearProps: 'filter,y' }), '-=0.05');
+    }
+
+    tl
       .to(elDivider, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.28, ease: 'power2.out' }, '-=0.12')
       .to(elGoogleBtn, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.32, ease: 'power2.out' }, '-=0.18')
       .to(elSwitch, { opacity: 1, duration: 0.3, ease: 'power1.out' }, '-=0.05')
       .add(() => { initTiltEffect(); lockSliderHeight(); }, '+=0.1');
 
-    gsap.set([elLogo, elHeading, elField1, elField2, elOptions, elBtn, elDivider, elGoogleBtn], {
+    gsap.set(loginFaceEls, {
       y: 18, filter: 'blur(6px)'
     });
     gsap.set(elSwitch, { y: 0, filter: 'blur(0px)' });
