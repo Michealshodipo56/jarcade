@@ -29,6 +29,13 @@
       el.classList.add('is-visible');
       return;
     }
+    // Show immediately when already on-screen (upload hero, first sections, etc.)
+    const rect = el.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top < vh * 0.98 && rect.bottom > 0) {
+      el.classList.add('is-visible');
+      return;
+    }
     revealObserver.observe(el);
   }
 
@@ -36,6 +43,8 @@
     if (!revealObserver) revealObserver = createRevealObserver();
 
     const scope = root instanceof Element ? root : document;
+    // Sections that already have .reveal-up in the markup (upload, help-adjacent layout, etc.)
+    scope.querySelectorAll('.reveal-up').forEach((el, i) => markForReveal(el, i));
     scope.querySelectorAll('.type, .games-category-section, .slideshow-container').forEach((el) => markForReveal(el));
     scope.querySelectorAll('.scroll .game, .cards-grid .game').forEach((el, i) => {
       if (el.classList.contains('card-entering')) return;
@@ -44,8 +53,11 @@
   }
 
   function init() {
-    document.body.classList.add('jarcade-ready');
+    if (!revealObserver) revealObserver = createRevealObserver();
+    // Observe before flipping body to jarcade-ready so above-the-fold
+    // .reveal-up sections are not left invisible for a frame.
     observeReveals();
+    document.body.classList.add('jarcade-ready');
   }
 
   window.JarcadeAnimations = {
