@@ -137,25 +137,26 @@
         </div>
       </aside>
 
-      <!-- ── RIGHT: Blank visual grid ── -->
-      <div class="auth-visual" aria-hidden="true">
-        <div class="auth-grid">
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
-          <div class="auth-grid-cell"></div>
+      <!-- ── RIGHT: Sliding puzzle panel ── -->
+      <div class="auth-visual" id="puzzlePanel">
+        <div class="puzzle-header">
+          <span class="puzzle-title">Slide to Solve</span>
+          <button type="button" class="puzzle-shuffle-btn" id="puzzleShuffleBtn" aria-label="Shuffle puzzle">
+            <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
+            Shuffle
+          </button>
+        </div>
+        <div class="puzzle-wrapper">
+          <div class="puzzle-grid" id="puzzleGrid" role="grid" aria-label="15-tile sliding puzzle"></div>
+          <!-- Win overlay -->
+          <div class="puzzle-win-overlay" id="puzzleWinOverlay" aria-live="polite" aria-hidden="true">
+            <div class="puzzle-win-inner">
+              <div class="puzzle-win-emoji">🎮</div>
+              <div class="puzzle-win-title">Puzzle Solved!</div>
+              <div class="puzzle-win-sub">Nice moves, gamer.</div>
+              <button type="button" class="puzzle-win-btn" id="puzzleWinShuffle">Play Again</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -166,5 +167,6 @@
   <script src="notifications.js"></script>
   <script src="auth.js"></script>
   <script src="login.js"></script>
+  <script src="puzzle.js"></script>
 </body>
 </html>

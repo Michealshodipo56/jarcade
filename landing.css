@@ -172,7 +172,7 @@ body.is-ready .landing-bloom {
   position: absolute;
   inset: -4%;
   z-index: -3;
-  background: url("images/landing-background.png") center center / cover no-repeat;
+  background: url("images/landing-background.webp") center center / cover no-repeat;
   transform:
     translate3d(var(--parallax-x), var(--parallax-y), 0)
     scale(1.06);
