@@ -8,6 +8,39 @@
    ============================================= */
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
 
+/* =============================================
+   GLOBAL SCROLLBAR (matches dashboard)
+   ============================================= */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.55) rgba(4, 8, 16, 0.55);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 8, 16, 0.55);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.75), rgba(14, 165, 233, 0.7));
+  border-radius: 999px;
+  border: 2px solid rgba(4, 8, 16, 0.55);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #7dd3fc, #38bdf8);
+  border-color: rgba(4, 8, 16, 0.45);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Cursor removed per user request */
 
 /* =============================================
