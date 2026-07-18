@@ -207,7 +207,12 @@
 }
 
 .dashboard-page .logo {
-  padding: 18px 16px 8px;
+  padding: 15px 15px 18px;
+}
+
+.dashboard-page .logo a {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .dashboard-page .logo-img {
