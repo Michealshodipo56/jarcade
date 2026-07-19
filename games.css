@@ -1,0 +1,474 @@
+/* ============================================================
+   JARCADE Games catalog — dashboard cyan / Outfit redesign
+   ============================================================ */
+
+.games-page .games-main {
+  padding: 16px 18px 36px 10px;
+  padding-top: calc(var(--header-h) + 12px) !important;
+  position: relative;
+  z-index: 1;
+}
+
+.games-page-head {
+  margin: 0 0 1.35rem;
+  max-width: 720px;
+}
+
+.games-page-title {
+  margin: 0 0 0.35rem;
+  font-family: "Bebas Neue", "Outfit", sans-serif;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.games-page-sub {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ── Category filter in header ───────────────────────────── */
+.games-page .games-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.games-page .games-dropbtn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.88);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition:
+    background 0.25s var(--ease),
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.games-page .games-dropbtn:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: var(--accent-soft);
+  color: #7dd3fc;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+}
+
+.games-page .games-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 210px;
+  background: rgba(7, 11, 20, 0.97);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 14px;
+  z-index: 200;
+  overflow: hidden;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.games-page .games-dropdown-menu.show {
+  display: block;
+}
+
+.games-page .games-dropdown-menu button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: left;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.games-page .games-dropdown-menu button:hover {
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.games-page .games-dropdown-menu button.active-filter {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(14, 165, 233, 0.14));
+  color: #fff;
+  border-left: 3px solid var(--accent);
+}
+
+/* ── Category sections ───────────────────────────────────── */
+.games-page .games-category-section {
+  margin-bottom: 8px;
+}
+
+.games-page .games-category-section.hidden {
+  display: none;
+}
+
+.games-page .games-type {
+  margin: 0 0 10px;
+  text-align: left;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.games-page .games-cat-title {
+  margin: 0;
+  font-family: "Bebas Neue", "Outfit", sans-serif;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: transparent;
+  background: linear-gradient(135deg, #a5e9ff 0%, var(--accent) 45%, var(--accent-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.games-page .cat-count {
+  display: inline;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.games-page .games-section-line {
+  margin: 18px 0 22px;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Cards grid ──────────────────────────────────────────── */
+.games-page .cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.games-page .cards-grid .game {
+  width: 100%;
+  margin: 0;
+  border-radius: 16px;
+  background: rgba(12, 18, 32, 0.85);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  transition:
+    transform 0.35s var(--ease),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    background 0.3s ease;
+}
+
+.games-page .cards-grid .game-card:first-child {
+  grid-column: span 2;
+}
+
+.games-page .cards-grid .game-card:first-child .game-img-div {
+  height: 148px;
+}
+
+.games-page .cards-grid .game .game-img-div {
+  height: 120px;
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+
+.games-page .cards-grid .game-text {
+  padding: 11px 12px 14px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.games-page .cards-grid .name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #fff;
+  letter-spacing: 0.01em;
+}
+
+.games-page .cards-grid .game:hover:not(:has(.card-rating:hover)) {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(14, 22, 40, 0.95);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 22px rgba(56, 189, 248, 0.15);
+}
+
+.games-page .play-overlay i {
+  color: var(--accent);
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+
+/* ── See more / less ─────────────────────────────────────── */
+.games-page .section-see-more-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+
+.games-page .section-see-more-btn,
+.games-page .section-see-less-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+  border-radius: 12px;
+  padding: 9px 20px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.25s var(--ease),
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s var(--ease),
+    box-shadow 0.25s ease;
+}
+
+.games-page .section-see-more-btn:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: var(--accent-soft);
+  color: #7dd3fc;
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+}
+
+.games-page .section-see-less-btn:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.games-page .section-see-more-btn.hidden,
+.games-page .section-see-less-btn.hidden {
+  display: none;
+}
+
+.games-page .sc.active.games-link::after {
+  display: none;
+}
+
+.games-page .games-main .site-footer {
+  margin: 28px -18px 0 -10px;
+  width: calc(100% + 28px);
+  border-top: 1px solid var(--border);
+  background: #02040a;
+}
+
+.games-page .footer-logo {
+  filter: drop-shadow(0 2px 12px rgba(56, 189, 248, 0.28));
+}
+
+.games-page .footer-logo:hover {
+  filter: drop-shadow(0 2px 18px rgba(56, 189, 248, 0.45));
+}
+
+.games-page .footer-socials a:hover {
+  color: #7dd3fc;
+  filter: drop-shadow(0 4px 8px rgba(56, 189, 248, 0.35));
+}
+
+.games-page .footer-nav a:hover {
+  color: #7dd3fc;
+}
+
+/* ── Placeholder / loading ───────────────────────────────── */
+.games-page .placeholder-thumb {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 30%, var(--c1), #070b14);
+  position: relative;
+  overflow: hidden;
+}
+
+.games-page .placeholder-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, transparent 60%);
+}
+
+.games-page .placeholder-thumb i {
+  font-size: 2rem;
+  color: rgba(255, 255, 255, 0.4);
+  z-index: 1;
+}
+
+.games-page .catalog-tag {
+  font-size: 0.68em;
+  color: rgba(255, 255, 255, 0.38);
+  margin-top: 3px;
+  letter-spacing: 0.3px;
+}
+
+.games-page .section-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0 8px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 0.84rem;
+}
+
+.games-page .section-loading i {
+  color: var(--accent);
+  animation: gamesSpin 1s linear infinite;
+}
+
+@keyframes gamesSpin {
+  to { transform: rotate(360deg); }
+}
+
+.games-page .no-more-label {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.3);
+  letter-spacing: 0.5px;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.games-page .catalog-card.card-entering {
+  animation: cardIn 0.32s var(--ease-out) both;
+}
+
+/* ── Back to top ─────────────────────────────────────────── */
+.games-page .back-to-top-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 120;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(7, 11, 20, 0.92);
+  color: #7dd3fc;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 20px rgba(56, 189, 248, 0.15);
+  backdrop-filter: blur(12px);
+  transition: transform 0.25s var(--ease), background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.games-page .back-to-top-btn.visible {
+  display: inline-flex;
+}
+
+.games-page .back-to-top-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.25);
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 850px) {
+  .games-page .games-main {
+    padding: 12px 12px 28px !important;
+    padding-top: calc(56px + 14px) !important;
+  }
+
+  .games-page .games-dropdown {
+    order: -1;
+  }
+
+  .games-page .cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+  }
+
+  .games-page .cards-grid .game-card:first-child {
+    grid-column: span 1;
+  }
+
+  .games-page .cards-grid .game-card:first-child .game-img-div,
+  .games-page .cards-grid .game .game-img-div {
+    height: 112px;
+  }
+
+  .games-page .games-main .site-footer {
+    margin-left: -12px;
+    margin-right: -12px;
+    width: calc(100% + 24px);
+  }
+
+  .games-page .back-to-top-text {
+    display: none;
+  }
+
+  .games-page .back-to-top-btn {
+    right: 14px;
+    bottom: 14px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+}
+
+@media (max-width: 480px) {
+  .games-page .cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .games-page .cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .games-page .catalog-card.card-entering,
+  .games-page .section-loading i {
+    animation: none !important;
+  }
+
+  .games-page .cards-grid .game,
+  .games-page .section-see-more-btn,
+  .games-page .section-see-less-btn,
+  .games-page .games-dropbtn,
+  .games-page .back-to-top-btn {
+    transition: none !important;
+  }
+}
