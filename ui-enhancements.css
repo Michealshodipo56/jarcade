@@ -336,6 +336,7 @@ html {
   background: transparent;
   color: #fff;
   font-family: inherit;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.25s ease, border-color 0.25s ease;
 }

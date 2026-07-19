@@ -133,9 +133,14 @@
   }
 
   async function setSession(user, token) {
+    const existing = getUser();
+    const next = { ...(user || {}) };
+    if (!next.joinedAt) {
+      next.joinedAt = existing?.joinedAt || new Date().toISOString();
+    }
     localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    applyAuthUI(user);
+    localStorage.setItem(USER_KEY, JSON.stringify(next));
+    applyAuthUI(next);
     if (typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer();
     }
@@ -196,12 +201,15 @@
     const name = String(username || display || email?.split('@')[0] || 'Player').trim() || 'Player';
     const mail = String(email || `${name.toLowerCase().replace(/\s+/g, '')}@jarcade.local`).trim();
     const initials = name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
+    const existing = getUser();
+    const sameAccount = existing?.email && existing.email.toLowerCase() === mail.toLowerCase();
     const user = {
-      id: 'dev-user',
+      id: existing?.id || 'dev-user',
       email: mail,
       display: name,
       initials,
       role: 'Player',
+      joinedAt: sameAccount && existing?.joinedAt ? existing.joinedAt : new Date().toISOString(),
     };
     await setSession(user, `${DEV_TOKEN_PREFIX}${Date.now()}`);
     return user;

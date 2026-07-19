@@ -700,6 +700,26 @@ function startActualGame() {
   const selectedClassName = useMobileVersion ? (currentPendingGame.mobileClassName || currentPendingGame.className) : currentPendingGame.className;
   const selectedCanvasSize = useMobileVersion ? (currentPendingGame.mobileCanvasSize || currentPendingGame.canvasSize) : currentPendingGame.canvasSize;
 
+  try {
+    const key = 'jarcadeRecentPlays';
+    const prev = JSON.parse(localStorage.getItem(key) || '[]');
+    const entry = {
+      name: currentPendingGame.title || selectedJar,
+      img: currentPendingGame.img || '',
+      jar: selectedJar,
+      className: selectedClassName,
+      canvasSize: selectedCanvasSize,
+      playedAt: new Date().toISOString(),
+      play: `openChoiceModal('${selectedJar}', '${selectedClassName}', '${selectedCanvasSize}')`,
+    };
+    const next = [entry, ...(Array.isArray(prev) ? prev : [])]
+      .filter((g, i, arr) => arr.findIndex((x) => x.name === g.name) === i)
+      .slice(0, 24);
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    /* ignore history errors */
+  }
+
   playGame(selectedJar, selectedClassName, selectedCanvasSize, currentPendingGame.platform);
   closeInfoModal();
 }
