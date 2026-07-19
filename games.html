@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Games - JARCADE</title>
+  <title>JARCADE — Games</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="games.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
   <script src="notif-inbox.js" defer></script>
@@ -21,404 +23,12 @@
   <script src="auth.js" defer></script>
   <script src="main.js" defer></script>
   <script src="uploads.js" defer></script>
-  <style>
-    /* ===== STICKY HEADER ===== */
-    .games-sticky-header {
-      position: fixed;
-      top: 0;
-      left: 225px;
-      right: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 8px 16px;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      animation: slideDown 0.55s cubic-bezier(0.4, 0, 0.2, 1) both;
-    }
-
-    .games-header-bar {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .games-search-wrap {
-      flex: 1;
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .games-search-wrap .home-search-input {
-      width: min(360px, 100%);
-    }
-
-    .games-main {
-      padding: 62px 14px 0;
-    }
-
-    .games-dropdown {
-      position: relative;
-    }
-
-    .games-dropbtn {
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: #fff;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .games-dropbtn:hover {
-      border-color: rgba(255, 204, 0, 0.7);
-      background: rgba(255, 204, 0, 0.12);
-    }
-
-    .games-dropdown-menu {
-      display: none;
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      min-width: 200px;
-      background: rgba(20, 20, 28, 0.97);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      z-index: 100;
-      overflow: hidden;
-      max-height: 70vh;
-      overflow-y: auto;
-    }
-
-    .games-dropdown-menu.show {
-      display: block;
-    }
-
-    .games-dropdown-menu button {
-      width: 100%;
-      background: transparent;
-      border: 0;
-      color: #fff;
-      text-align: left;
-      padding: 9px 11px;
-      cursor: pointer;
-      font-size: 0.82rem;
-    }
-
-    .games-dropdown-menu button:hover {
-      background: rgba(255, 204, 0, 0.16);
-      color: #ffcc00;
-    }
-
-    .games-category-section {
-      margin-bottom: 8px;
-    }
-
-    .games-category-section.hidden {
-      display: none;
-    }
-
-    .games-type {
-      margin: 0 0 6px;
-      text-align: left;
-    }
-
-    .games-type svg {
-      width: min(320px, 72vw);
-      height: auto;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 12px;
-    }
-
-    .cards-grid .game {
-      width: 100%;
-      margin: 0;
-      border-radius: 14px;
-    }
-
-    .cards-grid .game-card:first-child {
-      grid-column: span 2;
-    }
-
-    .cards-grid .game-card:first-child .game-img-div {
-      height: 132px;
-    }
-
-    .cards-grid .game .game-img-div {
-      height: 108px;
-    }
-
-    .cards-grid .game-text {
-      padding: 11px;
-      font-size: 0.78em;
-    }
-
-    .cards-grid .name {
-      font-size: 1em;
-      margin-bottom: 6px;
-    }
-
-    .cards-grid .game:hover:not(:has(.card-rating:hover)) {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
-    }
-
-    .section-see-more-wrap {
-      display: flex;
-      justify-content: center;
-      margin: 10px 0 4px;
-    }
-
-    .section-see-more-btn {
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.05);
-      color: #fff;
-      border-radius: 999px;
-      padding: 7px 18px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .section-see-more-btn:hover {
-      border-color: rgba(255, 204, 0, 0.85);
-      color: #ffcc00;
-      transform: translateY(-1px);
-    }
-
-    .section-see-more-btn.hidden,
-    .section-see-less-btn.hidden {
-      display: none;
-    }
-
-    .section-see-less-btn {
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(255, 255, 255, 0.65);
-      border-radius: 999px;
-      padding: 7px 18px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .section-see-less-btn:hover {
-      border-color: rgba(255, 255, 255, 0.35);
-      color: #fff;
-      transform: translateY(-1px);
-    }
-
-    .sc.active.games-link::after {
-      display: none;
-    }
-
-    .games-section-line {
-      margin: 14px 0 18px;
-      border: none;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .games-main .site-footer {
-      margin: 24px -14px 0;
-      width: calc(100% + 28px);
-    }
-
-    @media only screen and (max-width: 850px) {
-      /* Non-sticky search container on mobile */
-      .games-sticky-header {
-        position: static;
-        left: 0;
-        right: 0;
-        flex-direction: column;
-        align-items: stretch;
-        padding: 0;
-        gap: 0;
-        background: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        border-bottom: none;
-      }
-
-      /* Fixed category/menu bar at the very top */
-      .games-header-bar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 50;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        padding: 9px 14px 9px 58px; /* 58px left keeps clear of .menu button */
-        background: rgba(0, 0, 0, 0.65);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      }
-
-      /* Search wrap flows with page but clears the fixed header-bar */
-      .games-search-wrap {
-        margin-top: 50px;
-        padding: 10px 14px 12px;
-        background: transparent;
-        justify-content: stretch;
-        position: relative;
-      }
-
-      .games-search-wrap .home-search-input {
-        width: 100%;
-        max-width: none;
-      }
-
-      /* main sits naturally below static search-wrap */
-      .games-main {
-        padding-top: 10px;
-        padding-left: 10px;
-        padding-right: 10px;
-        overflow-x: hidden;
-        box-sizing: border-box;
-        width: 100%;
-      }
-
-      .games-main .site-footer {
-        margin-left: -10px;
-        margin-right: -10px;
-        width: calc(100% + 20px);
-      }
-
-      .cards-grid {
-        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      }
-
-      .cards-grid .game-card:first-child {
-        grid-column: span 1;
-      }
-
-      .cards-grid .game-card:first-child .game-img-div {
-        height: 108px;
-      }
-    }
-
-    @media only screen and (max-width: 480px) {
-      .games-main {
-        padding-left: 8px;
-        padding-right: 8px;
-        overflow-x: hidden;
-      }
-
-      .cards-grid {
-        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 8px;
-      }
-
-      .games-main .site-footer {
-        margin-left: -8px;
-        margin-right: -8px;
-        width: calc(100% + 16px);
-      }
-    }
-
-    @media only screen and (max-width: 360px) {
-      .cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 7px;
-      }
-    }
-
-    /* ===== PLACEHOLDER CARDS ===== */
-    .placeholder-thumb {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 30% 30%, var(--c1), #0a0a14);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .placeholder-thumb::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 60%);
-    }
-
-    .placeholder-thumb i {
-      font-size: 2rem;
-      color: rgba(255, 255, 255, 0.35);
-      z-index: 1;
-    }
-
-    .catalog-tag {
-      font-size: 0.68em;
-      color: rgba(255, 255, 255, 0.38);
-      margin-top: 3px;
-      letter-spacing: 0.3px;
-    }
-
-    .cat-count {
-      display: block;
-      font-size: 0.75em;
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.35);
-      margin: -10px 0 8px 4px;
-      letter-spacing: 0.3px;
-    }
-
-    /* Card appear animation */
-    @keyframes cardIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.96); }
-      to   { opacity: 1; transform: translateY(0)   scale(1); }
-    }
-
-    .catalog-card.card-entering {
-      animation: cardIn 0.32s cubic-bezier(0.34, 1.42, 0.64, 1) both;
-    }
-
-    /* Section loading skeleton */
-    .section-loading {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 16px 0 8px;
-      color: rgba(255,255,255,0.3);
-      font-size: 0.82rem;
-    }
-
-    .section-loading i {
-      animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* No more label */
-    .no-more-label {
-      font-size: 0.75rem;
-      color: rgba(255,255,255,0.3);
-      letter-spacing: 0.5px;
-    }
-  </style>
+  <script src="dash-particles.js" defer></script>
 </head>
-<body>
+<body class="dashboard-page games-page">
+  <canvas id="dashParticleCanvas" class="dash-particle-canvas" aria-hidden="true"></canvas>
+  <div class="dash-vignette" aria-hidden="true"></div>
+  <div class="dash-frame" aria-hidden="true"></div>
 
   <div id="notification" class="notification"></div>
 
@@ -436,6 +46,7 @@
       <div id="categoryMenu" class="games-dropdown-menu"></div>
     </div>
 
+    <!-- Centered search bar -->
     <div class="header-search-wrap" id="headerSearchWrap">
       <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
       <input
@@ -448,19 +59,28 @@
       >
     </div>
 
+    <!-- Header action buttons -->
     <div class="header-actions">
+      <!-- Search toggle (mobile < 430px) -->
       <button class="header-search-toggle" id="headerSearchToggle" aria-label="Toggle search" type="button">
         <i class="fa-solid fa-magnifying-glass"></i>
       </button>
+
+      <!-- Notification bell -->
       <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
+
+      <!-- Login button (shown when logged out) -->
       <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
         <i class="fa-solid fa-right-to-bracket"></i>
         <span>Login</span>
       </button>
+
+      <!-- Favourites (shown when logged in) -->
       <a href="favourite.html" class="header-fav-btn" id="headerFavBtn" aria-label="Favourites" title="Favourites" aria-hidden="true">
         <i class="fa-solid fa-heart"></i>
       </a>
 
+      <!-- Profile (shown when logged in) -->
       <a href="profile.html" class="header-profile" id="headerProfile" aria-label="Account" title="Account">
         <span class="header-avatar" id="headerAvatar"><span>JA</span></span>
         <span class="header-profile-text">
@@ -473,19 +93,27 @@
   </header>
 
   <div class="container">
+    <!-- ===== SIDEBAR ===== -->
     <div class="side-div">
       <div class="side-bar" id="sidebar">
+
+        <!-- Decorative background lines -->
         <div class="line"></div>
         <div class="line2"></div>
         <div class="line3"></div>
+
+        <!-- Close button (mobile) -->
         <div class="remove" id="removeBtn">&times;</div>
 
+        <!-- Logo -->
         <div class="logo">
-          <a href="index.html"><img src="images/logo.webp" alt="Jarcade Logo" class="logo-img"></a>
+          <a href="index.html">
+            <img src="images/logo.webp" alt="Jarcade Logo" class="logo-img">
+          </a>
         </div>
 
         <nav class="section">
-          <a href="dashboard.html" class="sc">
+          <a href="dashboard.html" class="sc home-link">
             <i class="fa-solid fa-house"></i><span>Home</span>
           </a>
           <a href="games.html" class="sc active games-link">
@@ -503,6 +131,8 @@
         </nav>
 
         <hr class="hr hr-bottom">
+
+        <!-- Secondary Nav -->
         <nav class="section section-secondary">
           <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
             <i class="fa-solid fa-users"></i><span>Community</span>
@@ -510,18 +140,28 @@
           <a href="" class="sc">
             <i class="fa-solid fa-rss"></i><span>News</span>
           </a>
-          <!-- Login/Logout in sidebar -->
-          <button class="sidebar-login-btn sidebar-login-link sc" onclick="toggleLogin()" type="button" aria-label="Login">
+          <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
             <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
           </button>
           <button class="sidebar-login-btn sidebar-logout-btn sc" onclick="toggleLogin()" type="button" aria-label="Logout">
             <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
           </button>
         </nav>
+
+        <aside class="dash-promo" aria-label="Upload promo">
+          <h3>Share a Classic</h3>
+          <p>Upload your favourite J2ME jars and grow the arcade.</p>
+          <a href="upload.html" class="dash-promo-btn">Upload Now</a>
+        </aside>
+
       </div>
     </div>
 
     <main class="main games-main main-with-header">
+      <header class="games-page-head">
+        <h1 class="games-page-title">Games</h1>
+        <p class="games-page-sub">Browse classic J2ME titles by genre — race, shoot, puzzle, and more.</p>
+      </header>
       <div id="gamesSections"></div>
 
       <footer class="site-footer">
@@ -660,6 +300,7 @@
         <div class="game-img-div">
           ${thumbHtml}
           ${upload ? '<span class="upload-card-badge">NEW</span>' : ''}
+          <div class="play-overlay"><i class="fa-solid fa-gamepad"></i></div>
           <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
             <i class="fa-regular fa-star"></i>
             <span class="count">0</span>
@@ -818,23 +459,9 @@
         section.dataset.categorySection = meta.key;
         section.id = "section-" + meta.key;
 
-        const gradId = "grad-" + meta.key;
         section.innerHTML = `
           <div class="games-type">
-            <svg width="380" height="90" viewBox="0 0 380 90" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" style="stop-color:${meta.color};stop-opacity:1"/>
-                  <stop offset="100%" style="stop-color:#007bff;stop-opacity:1"/>
-                </linearGradient>
-              </defs>
-              <text x="50%" y="60" text-anchor="middle"
-                font-family="'Dynamix','Orbitron',sans-serif" font-size="38"
-                fill="url(#${gradId})"
-                style="letter-spacing:2px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))">
-                ${escHtml(meta.label.toUpperCase())}
-              </text>
-            </svg>
+            <h2 class="games-cat-title">${escHtml(meta.label)}</h2>
             <span class="cat-count"></span>
           </div>
           <div class="section-loading">
@@ -1002,6 +629,11 @@
 
     /* ── init ──────────────────────────────────────────────── */
     document.addEventListener("DOMContentLoaded", () => {
+      if (window.JarcadeDashParticles) {
+        window.JarcadeDashParticles.init("dashParticleCanvas");
+      }
+      document.body.classList.add("is-ready");
+
       // sidebar toggle
       const menuBtn   = document.getElementById("menuBtn");
       const sidebar   = document.getElementById("sidebar");
