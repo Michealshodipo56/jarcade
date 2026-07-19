@@ -930,6 +930,102 @@ body.is-ready .more-about {
   border-color: #fff;
 }
 
+/* ── Publisher credits strip ─────────────────────────────── */
+.landing-credits {
+  position: relative;
+  margin: 0 var(--frame) var(--frame);
+  padding: clamp(48px, 8vw, 72px) clamp(20px, 5vw, 64px) clamp(40px, 6vw, 56px);
+  background: #02040a;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.credits-heading {
+  margin: 0 0 clamp(28px, 4vw, 36px);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.credits-logos {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3.5vw, 40px) clamp(28px, 4vw, 48px);
+  max-width: 960px;
+}
+
+.credits-logos li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  max-width: 140px;
+}
+
+.studio-logo img {
+  display: block;
+  height: 32px;
+  width: auto;
+  max-width: 130px;
+  object-fit: contain;
+  opacity: 0.5;
+  filter: grayscale(100%);
+  transition: all 0.3s ease;
+}
+
+.studio-logo:hover img {
+  opacity: 1;
+  filter: grayscale(0%);
+}
+
+/* Dark marks → light on void background */
+.studio-logo--dark img {
+  filter: grayscale(100%) brightness(10);
+}
+
+.studio-logo--dark:hover img {
+  opacity: 1;
+  filter: grayscale(0%) brightness(10);
+}
+
+.studio-logo--text {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+
+.studio-logo--text:hover {
+  color: rgba(255, 255, 255, 1);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-logo img,
+  .studio-logo--text {
+    transition: none;
+  }
+}
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 900px) {
   :root { --frame: 8px; }
