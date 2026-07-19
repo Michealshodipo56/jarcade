@@ -836,7 +836,7 @@ body.is-ready .landing-bg {
 /* ── Below-the-fold section ──────────────────────────────── */
 .landing-more {
   position: relative;
-  margin: 0 var(--frame) var(--frame);
+  margin: 0 var(--frame) 0;
   border-radius: 14px;
   padding: clamp(56px, 10vw, 100px) clamp(20px, 5vw, 72px) clamp(72px, 12vw, 140px);
   background:
@@ -933,11 +933,11 @@ body.is-ready .more-about {
 /* ── Publisher credits strip ─────────────────────────────── */
 .landing-credits {
   position: relative;
-  margin: 0 var(--frame) var(--frame);
+  margin: 0;
   padding: clamp(48px, 8vw, 72px) clamp(20px, 5vw, 64px) clamp(40px, 6vw, 56px);
   background: #02040a;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
+  border: none;
+  border-radius: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -1024,6 +1024,73 @@ body.is-ready .more-about {
   .studio-logo--text {
     transition: none;
   }
+}
+
+/* ── Site footer (landing) ───────────────────────────────── */
+.landing-site-footer {
+  margin: 0;
+  width: 100%;
+  background: #02040a;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: clamp(40px, 6vw, 56px) 0 0;
+}
+
+.landing-site-footer .footer-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 26px;
+}
+
+.landing-site-footer .footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  justify-content: center;
+}
+
+.landing-site-footer .footer-nav a {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.82em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  transition: color 0.2s ease;
+}
+
+.landing-site-footer .footer-nav a:hover {
+  color: #ffffff;
+}
+
+.landing-site-footer .footer-desc {
+  color: rgba(255, 255, 255, 0.38);
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.82em;
+  line-height: 1.75;
+  max-width: 660px;
+  margin: 0;
+}
+
+.landing-site-footer .footer-bottom {
+  width: 100%;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 18px 0 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.landing-site-footer .footer-bottom span {
+  color: rgba(255, 255, 255, 0.28);
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.78em;
+  letter-spacing: 0.3px;
 }
 
 /* ── Responsive ──────────────────────────────────────────── */
