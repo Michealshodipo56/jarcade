@@ -231,6 +231,8 @@ html {
   cursor: pointer;
   transition: all 0.25s ease;
   padding: 0;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
 .header-notif-btn:hover {
@@ -251,6 +253,11 @@ html {
   background: #ff4444;
   border: 1.5px solid #06060c;
   animation: pulseBadge 1.8s ease-in-out infinite;
+  display: none;
+}
+
+.header-notif-btn.has-unread .notif-badge {
+  display: block;
 }
 
 @keyframes pulseBadge {

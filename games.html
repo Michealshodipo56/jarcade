@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="ui-enhancements.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
+  <script src="notif-inbox.js" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
   <script src="animations.js" defer></script>
@@ -451,10 +452,7 @@
       <button class="header-search-toggle" id="headerSearchToggle" aria-label="Toggle search" type="button">
         <i class="fa-solid fa-magnifying-glass"></i>
       </button>
-      <button class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" type="button">
-        <i class="fa-solid fa-bell"></i>
-        <span class="notif-badge"></span>
-      </button>
+      <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
       <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
         <i class="fa-solid fa-right-to-bracket"></i>
         <span>Login</span>

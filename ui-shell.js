@@ -152,12 +152,14 @@
       injectShell();
       resetShellState();
       wireFavNavigation();
+      wireNotifNavigation();
       wireInternalNavigation();
     });
   } else {
     injectShell();
     resetShellState();
     wireFavNavigation();
+    wireNotifNavigation();
     wireInternalNavigation();
   }
 
@@ -170,10 +172,25 @@
     });
   }
 
+  function wireNotifNavigation() {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('#headerNotifBtn');
+      if (!btn) return;
+      const href = btn.getAttribute('href') || 'notifications.html';
+      if (btn.tagName === 'A') {
+        e.preventDefault();
+      } else if (btn.tagName === 'BUTTON') {
+        e.preventDefault();
+      }
+      if (window.location.pathname.endsWith('notifications.html')) return;
+      navigateWithLoader(href, 'Opening notifications…');
+    });
+  }
+
   function wireInternalNavigation() {
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a[href]');
-      if (!link || link.id === 'headerFavBtn' || link.target === '_blank') return;
+      if (!link || link.id === 'headerFavBtn' || link.id === 'headerNotifBtn' || link.target === '_blank') return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
       const rawHref = link.getAttribute('href');
@@ -192,6 +209,7 @@
       e.preventDefault();
       const label = url.pathname.includes('login') ? 'Opening login…'
         : url.pathname.includes('favourite') ? 'Opening favourites…'
+        : url.pathname.includes('notifications') ? 'Opening notifications…'
         : url.pathname.includes('games') ? 'Loading games…'
         : url.pathname.includes('upload') ? 'Opening upload…'
         : url.pathname.includes('help') ? 'Opening Help Center…'
