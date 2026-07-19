@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARCADE — Player Profile</title>
+  <meta name="description" content="View your JARCADE player profile, uploaded games, and play history.">
+  <link rel="icon" type="image/webp" href="images/icon.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+
+  <style>
+    /* ============================================================
+       JARCADE DESIGN TOKENS — matches dashboard.css exactly
+       ============================================================ */
+    :root {
+      --bg: #02040a;
+      --panel: #070b14;
+      --panel-2: #0b1220;
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.65);
+      --accent: #38bdf8;
+      --accent-deep: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --gold: #ffcc00;
+      --border: rgba(255, 255, 255, 0.08);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --sidebar-w: 225px;
+      --header-h: 60px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      height: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56,189,248,0.55) rgba(4,8,16,0.55);
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(4,8,16,0.55); }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(125,211,252,0.75), rgba(14,165,233,0.7));
+      border-radius: 999px;
+      border: 2px solid rgba(4,8,16,0.55);
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#7dd3fc,#38bdf8); }
+    ::-webkit-scrollbar-corner { background: transparent; }
+
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle background texture — same as dashboard */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: url('images/background.webp') no-repeat center center / cover;
+      opacity: 0.06;
+      z-index: 0;
+      pointer-events: none;
+      will-change: transform;
+      transform: translateZ(0);
+    }
+
+    /* Ambient radial gradients */
+    .dash-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 40% at 60% 0%, rgba(56,189,248,0.1), transparent 55%),
+        radial-gradient(ellipse 35% 30% at 10% 80%, rgba(255,204,0,0.05), transparent 60%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ── Layout container ── */
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       SIDEBAR — pixel-perfect copy of dashboard
+       ============================================================ */
+    .side-div { width: var(--sidebar-w); flex-shrink: 0; }
+
+    .side-bar {
+      width: var(--sidebar-w);
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #080d18 0%, #05080f 100%);
+      border-right: 1px solid var(--border);
+      overflow-x: hidden;
+      overflow-y: auto;
+      z-index: 100;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56,189,248,0.45) transparent;
+    }
+    .side-bar::-webkit-scrollbar { width: 5px; }
+    .side-bar::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.45); border-radius: 999px; }
+    .side-bar::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    .logo { padding: 15px 15px 18px; }
+    .logo a { display: flex; justify-content: center; margin-top: 0; margin-bottom: 0; }
+    .logo-img { max-width: 150px; width: 100%; height: auto; object-fit: contain; }
+
+    .section { display: flex; flex-direction: column; gap: 6px; padding: 0 1em; }
+    .section-secondary { margin-top: auto; padding-bottom: 2em; }
+    .hr { margin: 3px 13px; border: none; border-top: 1px solid var(--border); opacity: 0.8; }
+    .hr-bottom { margin-top: 2em; }
+
+    .sc {
+      display: flex;
+      align-items: center;
+      gap: 1em;
+      padding: 12px 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: rgba(255,255,255,0.72);
+      border: 1px solid transparent;
+      font-weight: 500;
+      font-size: 0.95em;
+      transition: background 0.3s ease, color 0.3s ease, transform 0.3s var(--ease), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .sc:hover { background: var(--accent-soft); color: #fff; transform: translateX(2px); }
+    .sc.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.32), rgba(14,165,233,0.18));
+      color: #fff;
+      border-color: rgba(56,189,248,0.35);
+      box-shadow: 0 8px 24px rgba(56,189,248,0.18);
+    }
+    .sc i { font-size: 1.1em; width: 24px; text-align: center; }
+
+    .sidebar-login-btn {
+      display: flex; align-items: center; gap: 1em;
+      padding: 12px 16px; border-radius: 12px; border: 1px solid transparent;
+      background: transparent; color: rgba(255,255,255,0.72);
+      font-size: 0.95em; font-weight: 500; text-align: left; width: 100%;
+      transition: background 0.3s ease, color 0.3s ease, transform 0.3s var(--ease);
+    }
+    .sidebar-login-btn:hover { background: var(--accent-soft); color: #fff; transform: translateX(2px); }
+
+    .dash-promo {
+      margin: auto 14px 18px;
+      padding: 16px;
+      border-radius: 18px;
+      background:
+        radial-gradient(ellipse 80% 70% at 70% 20%, rgba(56,189,248,0.22), transparent 55%),
+        linear-gradient(160deg, #10182a, #0a101c);
+      border: 1px solid rgba(56,189,248,0.22);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+      flex-shrink: 0;
+    }
+    .dash-promo h3 { margin: 0 0 4px; font-size: 0.95rem; font-weight: 700; }
+    .dash-promo p { margin: 0 0 12px; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+    .dash-promo-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: none;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+      color: #041018; text-decoration: none;
+      background: linear-gradient(135deg, #a5e9ff, var(--accent) 55%, var(--accent-deep));
+      box-shadow: 0 6px 20px rgba(14,165,233,0.35);
+      transition: transform 0.3s var(--ease), filter 0.3s ease;
+    }
+    .dash-promo-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    /* ============================================================
+       HEADER — fixed, matches dashboard exactly
+       ============================================================ */
+    #site-header {
+      position: fixed;
+      top: 0;
+      left: var(--sidebar-w);
+      right: 0;
+      height: var(--header-h);
+      z-index: 150;
+      background: rgba(4,8,16,0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px 0 24px;
+      gap: 16px;
+    }
+    #site-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.45) 35%, rgba(255,204,0,0.25) 70%, transparent 100%);
+    }
+
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px; height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: rgba(255,255,255,0.8);
+      font-size: 1.1rem;
+    }
+
+    .header-search-wrap {
+      flex: 1; max-width: 420px;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0 16px;
+      height: 40px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+    }
+    .header-search-wrap:focus-within {
+      border-color: rgba(56,189,248,0.55);
+      background: rgba(8,16,28,0.9);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.14);
+    }
+    .header-search-icon { color: rgba(255,255,255,0.4); font-size: 0.85rem; }
+    .header-search-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-family: inherit; font-size: 0.88rem;
+    }
+    .header-search-input::placeholder { color: rgba(255,255,255,0.32); }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .header-notif-btn, .header-fav-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: transparent;
+      color: rgba(255,255,255,0.75);
+      font-size: 1rem;
+      position: relative;
+      transition: transform 0.25s var(--ease), box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
+    }
+    .header-notif-btn:hover { transform: translateY(-1px); background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.5); color: #7dd3fc; box-shadow: 0 0 16px rgba(56,189,248,0.22); }
+    .header-fav-btn:hover { transform: translateY(-1px); box-shadow: 0 0 16px rgba(255,77,109,0.28); }
+    .notif-badge {
+      position: absolute; top: 6px; right: 6px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); border: 1.5px solid var(--panel);
+    }
+
+    .header-profile {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 6px 12px 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      color: #fff;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .header-profile:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.15); }
+
+    .header-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 800; color: #041018; flex-shrink: 0;
+      overflow: hidden;
+    }
+    .header-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .header-profile-text { display: flex; flex-direction: column; }
+    .header-profile-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; }
+    .header-profile-role { font-size: 0.66rem; color: var(--muted); line-height: 1; }
+    .header-profile-caret { font-size: 0.6rem; color: var(--muted); }
+
+    /* ============================================================
+       MAIN AREA
+       ============================================================ */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: calc(var(--header-h) + 0px) 0 48px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ============================================================
+       COVER PHOTO
+       ============================================================ */
+    .profile-cover {
+      position: relative;
+      width: 100%;
+      height: clamp(180px, 22vw, 280px);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .profile-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 30%;
+      display: block;
+      transition: transform 8s ease;
+    }
+    .profile-cover:hover .profile-cover-img { transform: scale(1.04); }
+    .profile-cover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(0deg, rgba(2,4,10,0.85) 0%, rgba(2,4,10,0.3) 50%, rgba(2,4,10,0.15) 100%),
+        linear-gradient(90deg, rgba(2,4,10,0.25) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    /* Cover edit button — top-right inside cover */
+    .cover-edit-btn {
+      position: absolute;
+      top: 14px; right: 18px;
+      z-index: 5;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      background: rgba(2,4,10,0.55);
+      backdrop-filter: blur(8px);
+      color: rgba(255,255,255,0.82);
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .cover-edit-btn:hover { background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.5); color: #fff; }
+
+    /* ============================================================
+       PROFILE IDENTITY STRIP
+       ============================================================ */
+    .profile-identity {
+      position: relative;
+      padding: 0 24px 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+      /* Avatar overhangs the cover */
+      margin-top: -52px;
+      z-index: 10;
+    }
+
+    /* Avatar */
+    .profile-avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .profile-avatar {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      border: 3px solid var(--panel);
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.4), 0 12px 32px rgba(0,0,0,0.55);
+      object-fit: cover;
+      background: linear-gradient(135deg, var(--panel-2), #0e1830);
+      display: block;
+      cursor: pointer;
+      transition: box-shadow 0.3s ease;
+    }
+    .profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent), 0 12px 32px rgba(0,0,0,0.55), 0 0 24px rgba(56,189,248,0.25); }
+
+    /* Status dot */
+    .profile-status-dot {
+      position: absolute;
+      bottom: 5px; right: 5px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid var(--panel);
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34,197,94,0.6);
+    }
+    .profile-status-dot.offline { background: rgba(255,255,255,0.3); box-shadow: none; }
+
+    /* Avatar placeholder (initials) */
+    .profile-avatar-placeholder {
+      width: 108px; height: 108px;
+      border-radius: 50%;
+      border: 3px solid var(--panel);
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.4), 0 12px 32px rgba(0,0,0,0.55);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.2rem; letter-spacing: 0.04em;
+      color: #041018;
+      cursor: pointer;
+      transition: box-shadow 0.3s ease;
+    }
+    .profile-avatar-placeholder:hover { box-shadow: 0 0 0 2px var(--accent), 0 12px 32px rgba(0,0,0,0.55), 0 0 24px rgba(56,189,248,0.25); }
+
+    /* Info beside avatar (appears below identity on mobile) */
+    .profile-info-wrap {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .profile-username {
+      font-family: 'Bebas Neue', 'Outfit', sans-serif;
+      font-size: clamp(1.7rem, 3.5vw, 2.6rem);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: #fff;
+    }
+
+    .profile-status-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 600;
+      color: #22c55e;
+      letter-spacing: 0.06em;
+    }
+    .profile-status-label .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34,197,94,0.7);
+      animation: statusPulse 2s ease-in-out infinite;
+    }
+    @keyframes statusPulse {
+      0%, 100% { opacity: 0.6; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .profile-bio {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+
+    /* Action buttons (right-aligned) */
+    .profile-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit-profile {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.88);
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s var(--ease);
+    }
+    .btn-edit-profile:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); color: #fff; transform: translateY(-1px); }
+    .btn-edit-profile:active { transform: scale(0.97); }
+
+    .btn-follow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #041018;
+      background: linear-gradient(135deg, #a5e9ff 0%, #7dd3fc 28%, var(--accent) 55%, var(--accent-deep) 100%);
+      box-shadow: 0 4px 18px rgba(14,165,233,0.35);
+      transition: transform 0.3s var(--ease), filter 0.3s ease, box-shadow 0.3s ease;
+    }
+    .btn-follow:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 8px 28px rgba(14,165,233,0.5); }
+    .btn-follow:active { transform: scale(0.97); }
+    .btn-follow.is-following {
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.8);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .btn-follow.is-following:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); filter: none; }
+
+    /* ============================================================
+       STATS ROW
+       ============================================================ */
+    .profile-stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 16px 24px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+    }
+
+    .profile-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 0 28px;
+      position: relative;
+    }
+    .profile-stat + .profile-stat::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1px;
+      height: 30px;
+      background: var(--border);
+    }
+    .profile-stat:first-child { padding-left: 0; }
+
+    .stat-value {
+      font-family: 'Bebas Neue', 'Outfit', sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: #fff;
+    }
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       TAB NAVIGATION — same as .dash-tab
+       ============================================================ */
+    .profile-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 18px 24px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0;
+    }
+
+    .profile-tab {
+      padding: 10px 18px;
+      border-radius: 999px 999px 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      position: relative;
+      bottom: -1px;
+      transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .profile-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+    .profile-tab.is-active {
+      color: #fff;
+      background: var(--panel);
+      border-color: var(--border);
+      border-bottom-color: var(--panel);
+      box-shadow: inset 0 2px 0 rgba(56,189,248,0.5);
+    }
+
+    /* ============================================================
+       GAME CARD GRID
+       ============================================================ */
+    .profile-games-pane {
+      display: none;
+      padding: 24px 24px 48px;
+    }
+    .profile-games-pane.is-active { display: block; }
+
+    /* Grid layout for profile (not a horizontal scroll, but a grid) */
+    .profile-game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 14px;
+    }
+
+    /* Game card — same styles as dashboard .trending-scroll .game */
+    .game-card {
+      border-radius: 16px;
+      background: rgba(12,18,32,0.85);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease), border-color 0.3s ease, box-shadow 0.35s ease, background 0.35s ease;
+      transform-origin: center bottom;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56,189,248,0.4);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.4), 0 0 22px rgba(56,189,248,0.15);
+      background: rgba(14,22,40,0.95);
+    }
+
+    .game-card-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      overflow: hidden;
+      background: rgba(12,18,32,0.9);
+    }
+    .game-card-img-wrap img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s var(--ease);
+    }
+    .game-card:hover .game-card-img-wrap img { transform: scale(1.07); }
+
+    .game-card-play {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 100%);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+    .game-card:hover .game-card-play { opacity: 1; }
+    .game-card-play i {
+      font-size: 2.6rem;
+      color: var(--accent);
+      filter: drop-shadow(0 0 12px rgba(56,189,248,0.45));
+      transform: scale(0.75);
+      transition: transform 0.35s var(--ease);
+    }
+    .game-card:hover .game-card-play i { transform: scale(1); }
+
+    .game-card-rating {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: rgba(15,15,25,0.95);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 4px 7px;
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+      z-index: 5; cursor: pointer; user-select: none;
+      transition: all 0.3s ease;
+    }
+    .game-card-rating:hover { background: rgba(255,204,0,0.15); border-color: var(--gold); transform: scale(1.08); }
+    .game-card-rating i { color: var(--gold); font-size: 0.9rem; transition: transform 0.3s ease; }
+    .game-card-rating:active i { transform: scale(1.3); }
+    .game-card-rating .count { font-size: 0.62rem; font-weight: 900; color: #fff; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    .game-card-body {
+      padding: 10px 10px 12px;
+    }
+    .game-card-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Favourite icon row */
+    .game-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+    .game-card-stars { display: flex; gap: 2px; }
+    .game-card-stars i { color: var(--gold); font-size: 0.65rem; }
+    .fav-icon { color: rgba(255,255,255,0.35); font-size: 0.85rem; cursor: pointer; transition: color 0.25s ease, transform 0.25s var(--ease); }
+    .fav-icon:hover { color: #f43f5e; transform: scale(1.15); }
+    .fav-icon.is-fav { color: #f43f5e; }
+
+    /* ── Empty state ── */
+    .profile-empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 72px 24px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(56,189,248,0.08);
+      border: 1px solid rgba(56,189,248,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      color: var(--accent);
+    }
+    .empty-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.85);
+    }
+    .empty-sub {
+      font-size: 0.83rem;
+      color: var(--muted);
+      max-width: 32ch;
+      line-height: 1.5;
+    }
+    .empty-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 22px;
+      border: none; border-radius: 12px;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #041018; text-decoration: none;
+      background: linear-gradient(135deg, #a5e9ff 0%, var(--accent) 55%, var(--accent-deep) 100%);
+      box-shadow: 0 6px 20px rgba(14,165,233,0.35);
+      transition: transform 0.3s var(--ease), filter 0.3s ease;
+    }
+    .empty-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+
+    /* ============================================================
+       EDIT PROFILE MODAL
+       ============================================================ */
+    .edit-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .edit-modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+    .edit-modal {
+      width: min(480px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+      overflow: hidden;
+      transform: translateY(20px) scale(0.97);
+      transition: transform 0.35s var(--ease), opacity 0.35s ease;
+    }
+    .edit-modal-backdrop.is-open .edit-modal { transform: none; }
+
+    .edit-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .edit-modal-title {
+      font-family: 'Bebas Neue', 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.06em;
+    }
+    .edit-modal-close {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.6);
+      font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .edit-modal-close:hover { background: rgba(220,60,60,0.8); border-color: rgba(220,60,60,0.5); color: #fff; }
+
+    .edit-modal-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Avatar + cover preview inside modal */
+    .edit-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .edit-avatar-preview {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: #041018;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .edit-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .edit-avatar-info { flex: 1; }
+    .edit-avatar-info p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .edit-upload-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 8px;
+      background: rgba(56,189,248,0.06);
+      color: var(--accent);
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    .edit-upload-btn:hover { background: rgba(56,189,248,0.14); border-color: var(--accent); transform: translateY(-1px); }
+
+    /* Cover preview */
+    .edit-cover-preview {
+      height: 80px;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+    .edit-cover-preview img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+    .edit-cover-preview::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(2,4,10,0.45);
+    }
+    .edit-cover-change-btn {
+      position: absolute;
+      inset: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(255,255,255,0.85);
+      cursor: pointer;
+      background: transparent; border: none;
+    }
+    .edit-cover-change-btn:hover { color: #fff; }
+
+    /* Form fields */
+    .edit-field { display: flex; flex-direction: column; gap: 6px; }
+    .edit-label {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+    }
+    .edit-input {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+    }
+    .edit-input:focus {
+      border-color: rgba(56,189,248,0.55);
+      background: rgba(8,16,28,0.9);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.14);
+    }
+    .edit-input::placeholder { color: rgba(255,255,255,0.28); }
+
+    .edit-modal-footer {
+      display: flex; gap: 10px; justify-content: flex-end;
+      padding: 16px 24px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .edit-cancel-btn {
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.7);
+      font-size: 0.78rem; font-weight: 700;
+      transition: background 0.2s ease;
+    }
+    .edit-cancel-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .edit-save-btn {
+      padding: 10px 22px;
+      border: none; border-radius: 11px;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #041018;
+      background: linear-gradient(135deg, #a5e9ff, var(--accent) 55%, var(--accent-deep));
+      box-shadow: 0 6px 20px rgba(14,165,233,0.35);
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .edit-save-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .edit-save-btn:active { transform: scale(0.97); }
+
+    /* ============================================================
+       NOTIFICATION (toast) — same as dashboard
+       ============================================================ */
+    #notification {
+      position: fixed;
+      top: 76px; right: 20px;
+      z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 900px) {
+      .side-div { display: none; }
+      #site-header { left: 0; }
+      .menu-toggle { display: flex; }
+      .profile-identity { flex-wrap: wrap; gap: 14px; }
+      .profile-actions { width: 100%; justify-content: flex-start; }
+      .profile-stats-bar { padding: 14px 16px 0; }
+      .profile-tabs-bar { padding: 14px 16px 0; }
+      .profile-games-pane { padding: 18px 16px 40px; }
+      .profile-game-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+    }
+
+    @media (max-width: 580px) {
+      .profile-identity { padding: 0 14px; margin-top: -44px; }
+      .profile-avatar-placeholder, .profile-avatar { width: 88px; height: 88px; }
+      .profile-username { font-size: 1.6rem; }
+      .profile-stat { padding: 0 16px; }
+      .stat-value { font-size: 1.35rem; }
+      .header-search-wrap { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="dash-vignette" aria-hidden="true"></div>
+
+  <!-- ===== EDIT PROFILE MODAL ===== -->
+  <div class="edit-modal-backdrop" id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="edit-modal" id="editModal">
+      <div class="edit-modal-head">
+        <span class="edit-modal-title" id="editModalTitle">Edit Profile</span>
+        <button class="edit-modal-close" id="editModalClose" aria-label="Close edit profile">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="edit-modal-body">
+
+        <!-- Avatar upload -->
+        <div class="edit-avatar-row">
+          <div class="edit-avatar-preview" id="editAvatarPreview">JA</div>
+          <div class="edit-avatar-info">
+            <button class="edit-upload-btn" id="editAvatarBtn" type="button">
+              <i class="fa-solid fa-image" aria-hidden="true"></i>
+              Change Avatar
+            </button>
+            <input type="file" id="editAvatarInput" accept="image/*" style="display:none">
+            <p>JPG, PNG or GIF · Max 2 MB</p>
+          </div>
+        </div>
+
+        <!-- Cover photo -->
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <span class="edit-label">Cover Photo</span>
+          <div class="edit-cover-preview" id="editCoverPreview">
+            <img src="images/background.webp" alt="Cover photo preview" id="editCoverImg">
+            <button class="edit-cover-change-btn" id="editCoverBtn" type="button">
+              <i class="fa-solid fa-camera" aria-hidden="true"></i>
+              Change Cover
+            </button>
+            <input type="file" id="editCoverInput" accept="image/*" style="display:none">
+          </div>
+        </div>
+
+        <!-- Display name -->
+        <div class="edit-field">
+          <label class="edit-label" for="editDisplayName">Display Name</label>
+          <input class="edit-input" id="editDisplayName" type="text" placeholder="Your display name" maxlength="40">
+        </div>
+
+        <!-- Bio -->
+        <div class="edit-field">
+          <label class="edit-label" for="editBio">Bio / Tagline</label>
+          <input class="edit-input" id="editBio" type="text" placeholder="Java game enthusiast | 34 games uploaded" maxlength="100">
+        </div>
+
+      </div>
+      <div class="edit-modal-footer">
+        <button class="edit-cancel-btn" id="editCancelBtn" type="button">Cancel</button>
+        <button class="edit-save-btn" id="editSaveBtn" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NOTIFICATION ===== -->
+  <div id="notification" aria-live="polite"></div>
+
+  <div class="container">
+
+    <!-- ===== SIDEBAR ===== -->
+    <div class="side-div">
+      <div class="side-bar" id="sidebar">
+        <div class="logo">
+          <a href="index.html">
+            <img src="images/logo.webp" alt="JARCADE Logo" class="logo-img">
+          </a>
+        </div>
+
+        <nav class="section" aria-label="Main navigation">
+          <a href="dashboard.html" class="sc">
+            <i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span>
+          </a>
+          <a href="games.html" class="sc">
+            <i class="fa-solid fa-gamepad" aria-hidden="true"></i><span>Games</span>
+          </a>
+          <a href="profile.html" class="sc active" aria-current="page">
+            <i class="fa-solid fa-user" aria-hidden="true"></i><span>Profile</span>
+          </a>
+          <a href="help.html" class="sc">
+            <i class="fa-solid fa-circle-question" aria-hidden="true"></i><span>Help</span>
+          </a>
+          <a href="" class="sc">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span>
+          </a>
+          <a href="upload.html" class="sc">
+            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>Upload Game</span>
+          </a>
+        </nav>
+
+        <hr class="hr hr-bottom">
+
+        <nav class="section section-secondary" aria-label="Secondary navigation">
+          <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
+            <i class="fa-solid fa-users" aria-hidden="true"></i><span>Community</span>
+          </a>
+          <a href="" class="sc">
+            <i class="fa-solid fa-rss" aria-hidden="true"></i><span>News</span>
+          </a>
+          <button class="sidebar-login-btn sc" onclick="window.location.href='login.html'" type="button">
+            <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Login</span>
+          </button>
+        </nav>
+
+        <aside class="dash-promo" aria-label="Upload promo">
+          <h3>Share a Classic</h3>
+          <p>Upload your favourite J2ME jars and grow the arcade.</p>
+          <a href="upload.html" class="dash-promo-btn">Upload Now</a>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="main" id="mainContent">
+
+      <!-- FIXED HEADER -->
+      <header id="site-header">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" type="button">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="header-search-wrap" role="search">
+          <i class="fa-solid fa-magnifying-glass header-search-icon" aria-hidden="true"></i>
+          <input class="header-search-input" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off">
+        </div>
+
+        <div class="header-actions">
+          <button class="header-notif-btn" aria-label="Notifications" type="button">
+            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            <span class="notif-badge" aria-hidden="true"></span>
+          </button>
+          <a href="favourite.html" class="header-fav-btn" aria-label="Favourites">
+            <i class="fa-solid fa-heart" aria-hidden="true"></i>
+          </a>
+          <button class="header-profile" id="headerProfile" type="button" aria-label="Account menu">
+            <span class="header-avatar" id="headerAvatar">
+              <span id="headerAvatarInitials">JA</span>
+            </span>
+            <span class="header-profile-text">
+              <span class="header-profile-name" id="headerProfileName">Player</span>
+              <span class="header-profile-role">Player</span>
+            </span>
+            <i class="fa-solid fa-chevron-down header-profile-caret" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- COVER PHOTO -->
+      <section class="profile-cover" aria-label="Profile cover photo">
+        <img src="images/background.webp" alt="Profile cover" class="profile-cover-img" id="coverPhoto">
+        <button class="cover-edit-btn" id="coverEditBtn" type="button" aria-label="Change cover photo">
+          <i class="fa-solid fa-camera" aria-hidden="true"></i>
+          Edit Cover
+        </button>
+      </section>
+
+      <!-- IDENTITY + ACTIONS -->
+      <div class="profile-identity" id="profileIdentity">
+        <!-- Avatar -->
+        <div class="profile-avatar-wrap" title="Click to change avatar">
+          <div class="profile-avatar-placeholder" id="profileAvatarEl" role="img" aria-label="Profile avatar">JA</div>
+          <span class="profile-status-dot" id="statusDot" title="Online"></span>
+        </div>
+
+        <!-- Info -->
+        <div class="profile-info-wrap">
+          <h1 class="profile-username" id="profileUsername">JarcadePlayer</h1>
+          <span class="profile-status-label" id="statusLabel">
+            <span class="dot" aria-hidden="true"></span>
+            Online
+          </span>
+          <p class="profile-bio" id="profileBio">Java game enthusiast · 34 games uploaded · Retro arcade collector</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="profile-actions">
+          <button class="btn-edit-profile" id="openEditModal" type="button">
+            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+            Edit Profile
+          </button>
+          <button class="btn-follow" id="followBtn" type="button">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+            Follow
+          </button>
+        </div>
+      </div>
+
+      <!-- STATS BAR -->
+      <div class="profile-stats-bar" role="list" aria-label="Profile statistics">
+        <div class="profile-stat" role="listitem">
+          <span class="stat-value" id="statUploads">34</span>
+          <span class="stat-label">Games Uploaded</span>
+        </div>
+        <div class="profile-stat" role="listitem">
+          <span class="stat-value" id="statPlayed">127</span>
+          <span class="stat-label">Games Played</span>
+        </div>
+        <div class="profile-stat" role="listitem">
+          <span class="stat-value" id="statFollowers">2.1K</span>
+          <span class="stat-label">Followers</span>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGATION -->
+      <div class="profile-tabs-bar" role="tablist" aria-label="Profile sections">
+        <button class="profile-tab is-active" id="tabUploaded" role="tab"
+                aria-selected="true" aria-controls="paneUploaded" type="button">
+          Uploaded Games
+        </button>
+        <button class="profile-tab" id="tabPlayed" role="tab"
+                aria-selected="false" aria-controls="panePlayed" type="button">
+          Played Games
+        </button>
+      </div>
+
+      <!-- ── UPLOADED GAMES PANE ── -->
+      <div class="profile-games-pane is-active" id="paneUploaded" role="tabpanel" aria-labelledby="tabUploaded">
+        <div class="profile-game-grid" id="uploadedGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- ── PLAYED GAMES PANE ── -->
+      <div class="profile-games-pane" id="panePlayed" role="tabpanel" aria-labelledby="tabPlayed">
+        <div class="profile-game-grid" id="playedGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </div><!-- /.main -->
+  </div><!-- /.container -->
+
+  <script>
+    /* ============================================================
+       PROFILE PAGE — self-contained script
+       ============================================================ */
+    (function () {
+      'use strict';
+
+      /* ── Sample data — mirrors the games on the dashboard ── */
+      const UPLOADED_GAMES = [
+        { name: 'God of War: Betrayal',    img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg', votes: '1.2K', stars: 5 },
+        { name: 'Gangstar Rio',            img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png', votes: '850', stars: 5 },
+        { name: 'Batman: The Dark Knight', img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75', votes: '2.1K', stars: 5 },
+        { name: 'PES 2020',                img: 'images/game5.jpg', votes: '1.4K', stars: 4 },
+        { name: 'Asphalt 6: Adrenaline',   img: 'images/game6.jpg', votes: '5.5K', stars: 5 },
+        { name: 'Black Myth: Wukong',      img: 'images/game8.png', votes: '980', stars: 4 },
+        { name: 'Call of Duty 2',          img: 'images/game10.jpg', votes: '3.2K', stars: 5 },
+        { name: 'Pro Evolution Soccer',    img: 'images/game9.jpg', votes: '2.8K', stars: 4 },
+      ];
+
+      const PLAYED_GAMES = [
+        { name: 'God of War: Betrayal',    img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg', votes: '1.2K', stars: 5 },
+        { name: 'Asphalt 6: Adrenaline',   img: 'images/game6.jpg', votes: '5.5K', stars: 5 },
+        { name: 'Batman: The Dark Knight', img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75', votes: '2.1K', stars: 5 },
+        { name: 'PES 2020',                img: 'images/game5.jpg', votes: '1.4K', stars: 4 },
+      ];
+
+      /* ── Profile state ── */
+      const profile = {
+        username:    localStorage.getItem('pf_username')    || 'JarcadePlayer',
+        bio:         localStorage.getItem('pf_bio')         || 'Java game enthusiast · 34 games uploaded · Retro arcade collector',
+        avatarSrc:   localStorage.getItem('pf_avatar')      || null,
+        coverSrc:    localStorage.getItem('pf_cover')       || null,
+        online:      true,
+      };
+
+      /* ── DOM refs ── */
+      const profileUsername  = document.getElementById('profileUsername');
+      const profileBio       = document.getElementById('profileBio');
+      const profileAvatarEl  = document.getElementById('profileAvatarEl');
+      const coverPhoto       = document.getElementById('coverPhoto');
+      const statusDot        = document.getElementById('statusDot');
+      const statusLabel      = document.getElementById('statusLabel');
+
+      const headerProfileName= document.getElementById('headerProfileName');
+      const headerAvatar     = document.getElementById('headerAvatar');
+      const headerInitials   = document.getElementById('headerAvatarInitials');
+
+      // Tabs
+      const tabUploaded      = document.getElementById('tabUploaded');
+      const tabPlayed        = document.getElementById('tabPlayed');
+      const paneUploaded     = document.getElementById('paneUploaded');
+      const panePlayed       = document.getElementById('panePlayed');
+
+      // Grids
+      const uploadedGrid     = document.getElementById('uploadedGrid');
+      const playedGrid       = document.getElementById('playedGrid');
+
+      // Follow
+      const followBtn        = document.getElementById('followBtn');
+
+      // Edit modal
+      const editBackdrop     = document.getElementById('editModalBackdrop');
+      const openEditBtn      = document.getElementById('openEditModal');
+      const editCloseBtn     = document.getElementById('editModalClose');
+      const editCancelBtn    = document.getElementById('editCancelBtn');
+      const editSaveBtn      = document.getElementById('editSaveBtn');
+      const editDisplayName  = document.getElementById('editDisplayName');
+      const editBio          = document.getElementById('editBio');
+      const editAvatarBtn    = document.getElementById('editAvatarBtn');
+      const editAvatarInput  = document.getElementById('editAvatarInput');
+      const editAvatarPreview= document.getElementById('editAvatarPreview');
+      const editCoverBtn     = document.getElementById('editCoverBtn');
+      const editCoverInput   = document.getElementById('editCoverInput');
+      const editCoverImg     = document.getElementById('editCoverImg');
+      const coverEditBtn     = document.getElementById('coverEditBtn');
+
+      /* ── Helpers ── */
+      function initials(name) {
+        return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).join('').slice(0, 2);
+      }
+
+      function applyProfile() {
+        profileUsername.textContent = profile.username;
+        profileBio.textContent      = profile.bio;
+        headerProfileName.textContent = profile.username;
+
+        const inits = initials(profile.username);
+
+        // Profile avatar
+        profileAvatarEl.innerHTML = '';
+        if (profile.avatarSrc) {
+          const img = document.createElement('img');
+          img.src = profile.avatarSrc;
+          img.alt = 'Profile avatar';
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+          profileAvatarEl.appendChild(img);
+        } else {
+          profileAvatarEl.textContent = inits;
+        }
+
+        // Header avatar
+        headerInitials.textContent = '';
+        if (profile.avatarSrc) {
+          let img = headerAvatar.querySelector('img');
+          if (!img) { img = document.createElement('img'); img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%'; headerAvatar.appendChild(img); }
+          img.src = profile.avatarSrc;
+          headerInitials.textContent = '';
+        } else {
+          const existingImg = headerAvatar.querySelector('img');
+          if (existingImg) existingImg.remove();
+          headerInitials.textContent = inits;
+        }
+
+        // Cover photo
+        if (profile.coverSrc) {
+          coverPhoto.src = profile.coverSrc;
+        } else {
+          coverPhoto.src = 'images/background.webp';
+        }
+
+        // Status
+        const online = profile.online;
+        statusDot.classList.toggle('offline', !online);
+        statusDot.title = online ? 'Online' : 'Offline';
+        statusLabel.innerHTML = online
+          ? '<span class="dot" aria-hidden="true"></span> Online'
+          : '<span style="width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.3);display:inline-block;"></span> Offline';
+        statusLabel.style.color = online ? '#22c55e' : 'rgba(255,255,255,0.4)';
+      }
+
+      /* ── Render game cards ── */
+      function starHTML(count) {
+        let s = '';
+        for (let i = 0; i < 5; i++) {
+          s += `<i class="fa-${i < count ? 'solid' : 'regular'} fa-star" style="color:${i < count ? '#ffcc00' : 'rgba(255,255,255,0.18)'}"></i>`;
+        }
+        return s;
+      }
+
+      function renderGames(games, container) {
+        container.innerHTML = '';
+        if (games.length === 0) return; // empty state is rendered elsewhere
+
+        games.forEach(game => {
+          const card = document.createElement('div');
+          card.className = 'game-card';
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('role', 'article');
+          card.setAttribute('aria-label', game.name);
+          card.innerHTML = `
+            <div class="game-card-img-wrap">
+              <img loading="lazy" src="${game.img}" alt="${game.name}">
+              <div class="game-card-play"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></div>
+              <div class="game-card-rating" title="Vote" onclick="event.stopPropagation()">
+                <i class="fa-regular fa-star" aria-hidden="true"></i>
+                <span class="count">${game.votes}</span>
+              </div>
+            </div>
+            <div class="game-card-body">
+              <div class="game-card-name">${game.name}</div>
+              <div class="game-card-footer">
+                <div class="game-card-stars">${starHTML(game.stars)}</div>
+                <i class="fa-regular fa-heart fav-icon" title="Add to favourites" aria-label="Add to favourites"></i>
+              </div>
+            </div>`;
+
+          // Fav toggle
+          card.querySelector('.fav-icon').addEventListener('click', function (e) {
+            e.stopPropagation();
+            this.classList.toggle('fa-regular');
+            this.classList.toggle('fa-solid');
+            this.classList.toggle('is-fav');
+          });
+
+          // Vote toggle
+          card.querySelector('.game-card-rating').addEventListener('click', function () {
+            const ico = this.querySelector('i');
+            ico.classList.toggle('fa-regular');
+            ico.classList.toggle('fa-solid');
+          });
+
+          container.appendChild(card);
+        });
+      }
+
+      function renderEmptyState(container, isUploaded) {
+        if (isUploaded) {
+          container.innerHTML = `
+            <div class="profile-empty-state" style="grid-column:1/-1">
+              <div class="empty-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></div>
+              <p class="empty-title">No games uploaded yet</p>
+              <p class="empty-sub">Share your favourite J2ME jars with the JARCADE community.</p>
+              <a href="upload.html" class="empty-cta">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                Upload a Game
+              </a>
+            </div>`;
+        } else {
+          container.innerHTML = `
+            <div class="profile-empty-state" style="grid-column:1/-1">
+              <div class="empty-icon"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></div>
+              <p class="empty-title">No games played yet</p>
+              <p class="empty-sub">Jump into the arcade and start playing classic J2ME games.</p>
+              <a href="games.html" class="empty-cta">
+                <i class="fa-solid fa-play" aria-hidden="true"></i>
+                Browse Games
+              </a>
+            </div>`;
+        }
+      }
+
+      function populateGrids() {
+        if (UPLOADED_GAMES.length > 0) {
+          renderGames(UPLOADED_GAMES, uploadedGrid);
+        } else {
+          renderEmptyState(uploadedGrid, true);
+        }
+
+        if (PLAYED_GAMES.length > 0) {
+          renderGames(PLAYED_GAMES, playedGrid);
+        } else {
+          renderEmptyState(playedGrid, false);
+        }
+      }
+
+      /* ── Tab switching ── */
+      function switchTab(activeTab, activePane, inactiveTab, inactivePane) {
+        activeTab.classList.add('is-active');
+        activeTab.setAttribute('aria-selected', 'true');
+        inactiveTab.classList.remove('is-active');
+        inactiveTab.setAttribute('aria-selected', 'false');
+        activePane.classList.add('is-active');
+        inactivePane.classList.remove('is-active');
+      }
+
+      tabUploaded.addEventListener('click', () => switchTab(tabUploaded, paneUploaded, tabPlayed, panePlayed));
+      tabPlayed.addEventListener('click',   () => switchTab(tabPlayed, panePlayed, tabUploaded, paneUploaded));
+
+      /* ── Follow button ── */
+      let following = false;
+      followBtn.addEventListener('click', () => {
+        following = !following;
+        followBtn.classList.toggle('is-following', following);
+        followBtn.innerHTML = following
+          ? '<i class="fa-solid fa-user-check" aria-hidden="true"></i> Following'
+          : '<i class="fa-solid fa-user-plus" aria-hidden="true"></i> Follow';
+
+        // Update follower count
+        const statEl = document.getElementById('statFollowers');
+        const base = 2100;
+        statEl.textContent = following
+          ? (base + 1) >= 1000 ? ((base + 1) / 1000).toFixed(1) + 'K' : (base + 1)
+          : '2.1K';
+      });
+
+      /* ── Edit Modal ── */
+      function openModal() {
+        editDisplayName.value = profile.username;
+        editBio.value = profile.bio;
+
+        // Sync avatar preview
+        editAvatarPreview.innerHTML = '';
+        if (profile.avatarSrc) {
+          const img = document.createElement('img');
+          img.src = profile.avatarSrc;
+          img.alt = 'Avatar preview';
+          editAvatarPreview.appendChild(img);
+        } else {
+          editAvatarPreview.textContent = initials(profile.username);
+        }
+
+        // Sync cover preview
+        editCoverImg.src = profile.coverSrc || 'images/background.webp';
+
+        editBackdrop.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => editDisplayName.focus(), 120);
+      }
+
+      function closeModal() {
+        editBackdrop.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+
+      openEditBtn.addEventListener('click', openModal);
+      coverEditBtn.addEventListener('click', openModal);
+      editCloseBtn.addEventListener('click', closeModal);
+      editCancelBtn.addEventListener('click', closeModal);
+      editBackdrop.addEventListener('click', e => { if (e.target === editBackdrop) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+      // Avatar file picker
+      editAvatarBtn.addEventListener('click', () => editAvatarInput.click());
+      editAvatarInput.addEventListener('change', () => {
+        const file = editAvatarInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          editAvatarPreview.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = ev.target.result;
+          img.alt = 'Avatar preview';
+          editAvatarPreview.appendChild(img);
+          profile.avatarSrc = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Cover file picker
+      editCoverBtn.addEventListener('click', () => editCoverInput.click());
+      editCoverInput.addEventListener('change', () => {
+        const file = editCoverInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          editCoverImg.src = ev.target.result;
+          profile.coverSrc = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Save
+      editSaveBtn.addEventListener('click', () => {
+        const newName = editDisplayName.value.trim();
+        const newBio  = editBio.value.trim();
+        if (!newName) { editDisplayName.focus(); return; }
+
+        profile.username = newName;
+        profile.bio      = newBio;
+
+        try {
+          localStorage.setItem('pf_username', newName);
+          localStorage.setItem('pf_bio',      newBio);
+          if (profile.avatarSrc) localStorage.setItem('pf_avatar', profile.avatarSrc);
+          if (profile.coverSrc)  localStorage.setItem('pf_cover',  profile.coverSrc);
+        } catch (_) { /* storage quota */ }
+
+        applyProfile();
+        closeModal();
+        showToast('Profile updated!', 'success');
+      });
+
+      /* ── Toast notification ── */
+      function showToast(msg, type) {
+        const notif = document.getElementById('notification');
+        const t = document.createElement('div');
+        t.style.cssText = `
+          display:inline-flex;align-items:center;gap:10px;
+          padding:12px 16px;border-radius:12px;
+          background:rgba(12,14,24,0.95);
+          border:1px solid ${type === 'success' ? 'rgba(34,197,94,0.35)' : 'rgba(56,189,248,0.35)'};
+          box-shadow:0 16px 40px rgba(0,0,0,0.5);
+          color:#fff;font-size:0.85rem;font-weight:600;
+          animation:toastIn 0.4s cubic-bezier(0.22,1,0.36,1) both;
+          pointer-events:auto;
+        `;
+        t.textContent = msg;
+
+        const style = document.createElement('style');
+        style.textContent = `@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}`;
+        if (!document.getElementById('toastStyle')) { style.id = 'toastStyle'; document.head.appendChild(style); }
+
+        notif.appendChild(t);
+        setTimeout(() => {
+          t.style.transition = 'opacity 0.3s ease';
+          t.style.opacity = '0';
+          setTimeout(() => t.remove(), 350);
+        }, 3000);
+      }
+
+      /* ── Init ── */
+      applyProfile();
+      populateGrids();
+
+    }());
+  </script>
+</body>
+</html>

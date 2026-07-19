@@ -72,38 +72,38 @@
   }
 
   window.signInWithGoogle = function () {
-    JarcadeAuth.showAuthError('Google sign-in is coming soon. Use email and password for now.');
+    enterAsSignedIn({ email: 'google@jarcade.local', username: 'Google Player' });
   };
 
   window.signInWithGitHub = function () {
-    JarcadeAuth.showAuthError('GitHub sign-in is coming soon. Use email and password for now.');
+    enterAsSignedIn({ email: 'github@jarcade.local', username: 'GitHub Player' });
   };
 
   /* ============================================================
-     AUTH — login / signup
+     AUTH — temporary mock sign-in (real API later)
      ============================================================ */
+  async function enterAsSignedIn({ email, username } = {}, btn, successMsg) {
+    JarcadeAuth.setButtonLoading(btn, true, 'Entering…');
+    try {
+      await JarcadeAuth.mockSignIn({ email, username });
+      JarcadeAuth.showAuthSuccess(successMsg || 'Welcome!');
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+    } catch (err) {
+      JarcadeAuth.showAuthError(err.message || 'Could not sign in.');
+      JarcadeAuth.setButtonLoading(btn, false);
+    }
+  }
+
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('elBtn');
       const login = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-
-      if (!login || !password) {
-        JarcadeAuth.showAuthError('Please enter your email and password.');
-        return;
-      }
-
-      JarcadeAuth.setButtonLoading(btn, true, 'Signing in…');
-      try {
-        await JarcadeAuth.login({ email: login, password });
-        JarcadeAuth.showAuthSuccess('Welcome back!');
-        setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
-      } catch (err) {
-        JarcadeAuth.showAuthError(err.message);
-      } finally {
-        JarcadeAuth.setButtonLoading(btn, false);
-      }
+      await enterAsSignedIn(
+        { email: login || 'player@jarcade.local', username: login || 'Player' },
+        btn,
+        'Welcome back!'
+      );
     });
   }
 
@@ -113,46 +113,22 @@
       const btn = document.getElementById('signupBtn');
       const username = document.getElementById('signupUsername').value.trim();
       const email = document.getElementById('signupEmail').value.trim();
-      const password = document.getElementById('signupPassword').value;
-
-      if (!username || !email || !password) {
-        JarcadeAuth.showAuthError('Please fill in username, email, and password.');
-        return;
-      }
-
-      if (password.length < 6) {
-        JarcadeAuth.showAuthError('Password must be at least 6 characters.');
-        return;
-      }
-
-      JarcadeAuth.setButtonLoading(btn, true, 'Creating…');
-      try {
-        await JarcadeAuth.signup({ email, password, confirmPassword: password });
-        JarcadeAuth.showAuthSuccess('Account created! Welcome to JARCADE.');
-        setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
-      } catch (err) {
-        JarcadeAuth.showAuthError(err.message);
-      } finally {
-        JarcadeAuth.setButtonLoading(btn, false);
-      }
+      await enterAsSignedIn(
+        {
+          email: email || `${(username || 'player').toLowerCase()}@jarcade.local`,
+          username: username || email?.split('@')[0] || 'Player',
+        },
+        btn,
+        'Account created! Welcome to JARCADE.'
+      );
     });
   }
 
   const forgotLink = document.getElementById('forgotLink');
   if (forgotLink) {
-    forgotLink.addEventListener('click', async (e) => {
+    forgotLink.addEventListener('click', (e) => {
       e.preventDefault();
-      const email = document.getElementById('loginEmail')?.value.trim();
-      if (!email) {
-        JarcadeAuth.showAuthError('Enter your email above, then tap Forgot password.');
-        return;
-      }
-      try {
-        await JarcadeAuth.forgotPassword(email);
-        JarcadeAuth.showAuthSuccess('If that email exists, a reset link is on the way.');
-      } catch (err) {
-        JarcadeAuth.showAuthError(err.message);
-      }
+      JarcadeAuth.showAuthSuccess('Password reset will be available once auth is connected.');
     });
   }
 

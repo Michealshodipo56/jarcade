@@ -8,6 +8,7 @@
   const TOKEN_KEY = 'jarcadeAuthToken';
   const USER_KEY = 'jarcadeUser';
   const LOCAL_FAV_KEY = 'favourites';
+  const DEV_TOKEN_PREFIX = 'dev-mock-';
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
 
@@ -56,6 +57,18 @@
       const span = avatar.querySelector('span');
       if (span) span.textContent = user?.initials || 'JA';
       avatar.title = 'Account';
+    }
+
+    const nameEl = document.getElementById('headerProfileName');
+    if (nameEl) nameEl.textContent = displayName(user) || 'Player';
+
+    const roleEl = document.getElementById('headerProfileRole');
+    if (roleEl) roleEl.textContent = user?.role || 'Player';
+
+    const profile = document.getElementById('headerProfile');
+    if (profile) {
+      profile.title = displayName(user) || 'Account';
+      profile.setAttribute('aria-label', displayName(user) || 'Account');
     }
 
     const favBtn = document.getElementById('headerFavBtn');
@@ -178,6 +191,26 @@
     return data.user;
   }
 
+  /** Temporary local sign-in until real auth is wired up. */
+  async function mockSignIn({ email, username, display } = {}) {
+    const name = String(username || display || email?.split('@')[0] || 'Player').trim() || 'Player';
+    const mail = String(email || `${name.toLowerCase().replace(/\s+/g, '')}@jarcade.local`).trim();
+    const initials = name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
+    const user = {
+      id: 'dev-user',
+      email: mail,
+      display: name,
+      initials,
+      role: 'Player',
+    };
+    await setSession(user, `${DEV_TOKEN_PREFIX}${Date.now()}`);
+    return user;
+  }
+
+  function isDevSession(token = getToken()) {
+    return !!token && String(token).startsWith(DEV_TOKEN_PREFIX);
+  }
+
   async function logout() {
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -196,6 +229,11 @@
 
     const cached = getUser();
     if (cached) applyAuthUI(cached);
+
+    // Keep temporary mock sessions without hitting the API
+    if (isDevSession(token)) {
+      return cached || getUser();
+    }
 
     try {
       const data = await api('/auth/me');
@@ -261,6 +299,7 @@
     isLoggedIn,
     signup,
     login,
+    mockSignIn,
     loginWithGoogle,
     logout,
     forgotPassword,

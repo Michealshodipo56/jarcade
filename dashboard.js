@@ -335,6 +335,189 @@
     }
   }
 
+  const SCROLL_GAMES = [
+    {
+      name: 'God of War: Betrayal',
+      desc: 'Epic Norse adventure with Kratos in this classic J2ME action game.',
+      img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
+      count: '1.2K',
+      play: "openChoiceModal('godofwar2.jar', 'GOWMIDlet', 'size-240x320')",
+    },
+    {
+      name: 'Gangstar Rio',
+      desc: 'Explore the city of Rio de Janeiro in this open-world crime adventure.',
+      img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
+      count: '850',
+      play: "openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240', 'gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800')",
+    },
+    {
+      name: 'Batman: The Dark Knight',
+      desc: 'Become the Caped Crusader and save Gotham from the Joker.',
+      img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
+      count: '2.1K',
+      play: "openChoiceModal('batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320')",
+    },
+    {
+      name: 'PES 2020',
+      desc: 'Experience realistic soccer gameplay and controls in PES mobile.',
+      img: 'images/game5.jpg',
+      count: '1.4K',
+      play: "openChoiceModal('pes2020.jar', 'a', 'size-240x320')",
+    },
+    {
+      name: 'Asphalt 6: Adrenaline',
+      desc: 'The ultimate racing game for mobile returns with more speed!',
+      img: 'images/game6.jpg',
+      count: '5.5K',
+      play: "openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')",
+    },
+    {
+      name: 'Black Myth: Wukong',
+      desc: 'Retro 8-bit action adventure inspired by the legendary Sun Wukong.',
+      img: 'images/game8.png',
+      count: '980',
+      play: "openChoiceModal('wukong.jar', 'CMIDlet', 'size-240x320')",
+    },
+    {
+      name: 'Call of Duty 2',
+      desc: 'Intense WWII shooter adapted for classic mobile devices.',
+      img: 'images/game10.jpg',
+      count: '4.1K',
+      play: "openChoiceModal('call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320')",
+    },
+    {
+      name: 'The Avengers Mobile',
+      desc: "Play as Earth's mightiest heroes and stop Loki's invasion.",
+      img: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg',
+      count: '3.2K',
+      play: "openChoiceModal('the_avengers_touch_480x800_259321.jar', 'GloftAVEN', 'size-480x800')",
+    },
+    {
+      name: 'Thor: The Dark World',
+      desc: 'Wield Mjolnir as Thor and battle across the Nine Realms.',
+      img: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg',
+      count: '1.8K',
+      play: "openChoiceModal('thor_the_dark_world_320x240_253099.jar', 'GloftTR2M', 'size-320x240', 'thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800')",
+    },
+    {
+      name: 'Super Bomberman',
+      desc: 'Plant bombs strategically to clear blocks and blow up enemies.',
+      img: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg',
+      count: '940',
+      play: "openChoiceModal('super_bomberman_240x320-117069.jar', 'SB', 'size-240x320')",
+    },
+    {
+      name: 'Mafia Driver: NY',
+      desc: 'Test your precision driving and parking skills in the city.',
+      img: 'https://m.media-amazon.com/images/I/81xU+cQ65QL._AC_UF1000,1000_QL80_.jpg',
+      count: '810',
+      play: "openChoiceModal('xiii.jar', 'ParkingGameMidlet', 'size-240x320')",
+    },
+    {
+      name: "Scarlotti's Mafia War",
+      desc: 'Rise through the ranks of the underworld in this gritty action game.',
+      img: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg',
+      count: '640',
+      play: "openChoiceModal('scarlottis_mafia_war_240x320_157342.jar', 'Family', 'size-240x320')",
+    },
+    {
+      name: 'GTA 5 Mobile (SR2)',
+      desc: 'Explore massive open streets, hijack cars and complete missions.',
+      img: 'java/img/gta.png',
+      count: '1.6K',
+      play: "openChoiceModal('gta.jar', 'SaintsRow2', 'size-240x320')",
+    },
+    {
+      name: 'Gangstar Vegas',
+      desc: 'Build your empire in the neon-soaked streets of Vegas.',
+      img: 'images/game2.png',
+      count: '720',
+      play: "openChoiceModal('gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240')",
+    },
+    {
+      name: 'Arcade Classic',
+      desc: 'Pure nostalgic action from the golden age of Java gaming.',
+      img: 'images/game7.jpg',
+      count: '1.1K',
+      play: "openChoiceModal('pes2020.jar', 'a', 'size-240x320')",
+    },
+  ];
+
+  const ACTION_GAMES = [
+    SCROLL_GAMES[6],  // COD2
+    SCROLL_GAMES[7],  // Avengers
+    SCROLL_GAMES[8],  // Thor
+    SCROLL_GAMES[0],  // GOW
+    SCROLL_GAMES[2],  // Batman
+    SCROLL_GAMES[1],  // Gangstar
+    SCROLL_GAMES[9],  // Bomberman
+    SCROLL_GAMES[10], // Mafia Driver
+    SCROLL_GAMES[11], // Scarlotti
+    SCROLL_GAMES[12], // GTA
+    SCROLL_GAMES[5],  // Wukong
+    SCROLL_GAMES[4],  // Asphalt
+    SCROLL_GAMES[13], // Gangstar Vegas
+    SCROLL_GAMES[3],  // PES
+    SCROLL_GAMES[14], // Arcade Classic
+  ];
+
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;');
+  }
+
+  function renderGameCard(game) {
+    const name = escapeAttr(game.name);
+    const desc = escapeAttr(game.desc);
+    const img = escapeAttr(game.img);
+    const count = escapeAttr(game.count);
+    return `
+      <div class="game">
+        <div class="game-img-div">
+          <img loading="lazy" src="${img}" alt="${name}">
+          <div onclick="${game.play}" class="play-overlay">
+            <i class="fa-solid fa-gamepad"></i>
+          </div>
+          <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
+            <i class="fa-regular fa-star"></i>
+            <span class="count">${count}</span>
+          </div>
+        </div>
+        <div class="game-text">
+          <div class="name">${name}</div>
+          ${desc}
+          <div class="star">
+            <div class="stars-group">
+              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
+              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
+              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
+              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
+              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
+            </div>
+            <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function fillGameScroll(scrollId, games) {
+    const track = document.getElementById(scrollId);
+    if (!track) return;
+    const list = games.slice(0, 15);
+    track.querySelectorAll('.game').forEach((node) => node.remove());
+    const seeMore = track.querySelector('.see-more-card');
+    const html = list.map(renderGameCard).join('');
+    if (seeMore) seeMore.insertAdjacentHTML('beforebegin', html);
+    else track.insertAdjacentHTML('beforeend', html);
+  }
+
+  function initGameScrolls() {
+    fillGameScroll('popularScroll', SCROLL_GAMES);
+    fillGameScroll('actionScroll', ACTION_GAMES);
+  }
+
   function initTabs() {
     const tabs = document.querySelectorAll('.dash-tab');
     const targets = {
@@ -372,6 +555,7 @@
 
   function init() {
     initSpotlight();
+    initGameScrolls();
     softReady();
     initParticles();
     initPopularNav();

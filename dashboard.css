@@ -140,6 +140,10 @@
     transform 0.25s var(--ease) !important;
 }
 
+.dashboard-page[data-logged-in="true"] .header-login-btn {
+  display: none !important;
+}
+
 .dashboard-page .header-login-btn::before {
   display: none;
 }
@@ -162,10 +166,17 @@
   transition: transform 0.25s var(--ease), box-shadow 0.25s ease, background 0.25s ease;
 }
 
-.dashboard-page .header-notif-btn:hover,
+.dashboard-page .header-notif-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+}
+
 .dashboard-page .header-fav-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 16px rgba(255, 77, 109, 0.28);
 }
 
 /* ── Sidebar ─────────────────────────────────────────────── */
@@ -641,7 +652,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 10px;
 }
 
 .dashboard-page .spot-card {
@@ -788,12 +799,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 28px 0 14px;
+  margin: 0 0 12px;
+  padding-top: 0;
   flex-wrap: wrap;
 }
 
-.dashboard-page .dash-section-head:first-of-type {
-  margin-top: 8px;
+.dashboard-page #trending-head.dash-section-head {
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+.dashboard-page #new.dash-section-head {
+  margin-top: 25px;
 }
 
 .dashboard-page .dash-section-head:has(.dash-section-sub) {
@@ -876,6 +893,11 @@
 }
 
 .dashboard-page .trending-scroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: 150px;
+  align-content: start;
   gap: 14px;
   padding: 4px 4px 12px;
   scroll-behavior: smooth;
@@ -959,13 +981,17 @@
 }
 
 .dashboard-page .trending-scroll .star,
-.dashboard-page .trending-scroll .game-text > :not(.name):not(.star) {
+.dashboard-page .trending-scroll .game-text > :not(.name):not(.star),
+.dashboard-page .trending-scroll .card-rating {
   display: none;
 }
 
 .dashboard-page .trending-scroll .see-more-card {
   width: 150px;
-  min-height: 210px;
+  grid-row: span 2;
+  align-self: stretch;
+  min-height: 0;
+  height: auto;
   margin: 0;
   border-radius: 16px;
   border: 1px dashed rgba(56, 189, 248, 0.35);
@@ -999,8 +1025,8 @@
 }
 
 .dashboard-page .categories-wrapper {
-  margin: 8px 0 20px;
-  padding: 12px 0;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
 }
 
 .dashboard-page .categories-scroll-btn {
@@ -1040,7 +1066,7 @@
 }
 
 .dashboard-page .categories-container {
-  padding: 8px 0 18px;
+  padding: 4px 0 0;
 }
 
 .dashboard-page .category-item {
@@ -1048,22 +1074,28 @@
   background: rgba(56, 189, 248, 0.06) !important;
   border: 1px solid rgba(56, 189, 248, 0.14) !important;
   box-shadow: none !important;
+  animation: none !important;
+  min-width: 92px !important;
+  padding: 8px 12px !important;
+  gap: 5px !important;
   transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease), box-shadow 0.25s ease !important;
 }
 
 .dashboard-page .category-item i {
   color: var(--accent) !important;
   text-shadow: 0 0 10px rgba(56, 189, 248, 0.35) !important;
+  font-size: 1.2em !important;
 }
 
 .dashboard-page .category-item span {
   color: rgba(255, 255, 255, 0.88) !important;
+  font-size: 0.78rem !important;
 }
 
 .dashboard-page .category-item:hover {
   background: var(--accent-soft) !important;
   border-color: rgba(56, 189, 248, 0.45) !important;
-  transform: translateY(-2px) !important;
+  transform: none !important;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 14px rgba(56, 189, 248, 0.18) !important;
 }
 
