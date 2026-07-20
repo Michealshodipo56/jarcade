@@ -1,0 +1,521 @@
+{
+  "generatedAt": "2026-07-20T15:44:17.973080Z",
+  "total": 64,
+  "desktopCount": 0,
+  "mobileCount": 64,
+  "pairedCount": 0,
+  "games": [
+    {
+      "id": "24-jack-bauer-800x480-se-x1-389524",
+      "name": "24 Jack Bauer",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/24_Jack_Bauer_800x480_SE_X1_389524_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "3d-mini-golf-world-tour-480x800-samsung-s8000-454402",
+      "name": "3D Mini Golf World Tour",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/3D_Mini_Golf_World_Tour_480x800_Samsung_S8000_454402_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "3d-rollercoaster-rush-480x800-samsung-508540",
+      "name": "3D Rollercoaster Rush",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/3D_Rollercoaster_Rush_480x800_Samsung_508540_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "3in1-puzzle-games-480x800-htc-hd2-543429",
+      "name": "3In1 Puzzle Games",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/3in1_Puzzle_Games_480x800_HTC_HD2_543429_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "3in1-puzzle-games-480x800-samsung-h1-543430",
+      "name": "3In1 Puzzle Games",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/3in1_Puzzle_Games_480x800_Samsung_H1_543430_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "advanced-brain-trainer-2-480x800-htc-hd2-540984",
+      "name": "Advanced Brain Trainer 2",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Advanced_Brain_Trainer_2_480x800_HTC_HD2_540984_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "advanced-brain-trainer-2-480x800-samsung-h1-540985",
+      "name": "Advanced Brain Trainer 2",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Advanced_Brain_Trainer_2_480x800_Samsung_H1_540985_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "amateur-housewives-fantasies-480x800-samsung-s8000-574911",
+      "name": "Amateur Housewives Fantasies",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Amateur_Housewives_Fantasies_480x800_Samsung_S8000_574911_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "beach-games-12-pack-800x480-se-xperia-x1i-301822",
+      "name": "Beach Games 12 Pack",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Beach_Games_12_Pack_800x480_SE_Xperia_X1i_301822_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "brick-and-bubble-revolution-480x800-htc-524139",
+      "name": "Brick And Bubble Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Brick_And_Bubble_Revolution_480x800_HTC_524139_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "brick-and-bubble-revolution-480x800-samsung-h1-524140",
+      "name": "Brick And Bubble Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Brick_And_Bubble_Revolution_480x800_Samsung_H1_524140_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "brick-and-bubble-revolution-480x800-samsung-i8000-524141",
+      "name": "Brick And Bubble Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Brick_And_Bubble_Revolution_480x800_Samsung_i8000_524141_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "brick-breaker-revolution-2-480x800-htc-hd2-570433",
+      "name": "Brick Breaker Revolution 2",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Brick_Breaker_Revolution_2_480x800_HTC_HD2_570433_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "brick-breaker-revolution-2-480x800-samsung-i8000-570434",
+      "name": "Brick Breaker Revolution 2",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Brick_Breaker_Revolution_2_480x800_Samsung_i8000_570434_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "cake-mania-celebrity-chef-480x800-se-xperia-x1-335310",
+      "name": "Cake Mania Celebrity Chef",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Cake_Mania_Celebrity_Chef_480x800_SE_Xperia_X1_335310_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "cake-mania-my-story-480x800-htc-hd2-543522",
+      "name": "Cake Mania My Story",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Cake_Mania_My_Story_480x800_HTC_HD2_543522_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "captain-america-sentinel-of-liberty-480x800-522118",
+      "name": "Captain America Sentinel Of Liberty",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Captain_America_Sentinel_Of_Liberty_480x800_522118_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "captain-america-sentinel-of-liberty-480x800-se-xperia-x1-574893",
+      "name": "Captain America Sentinel Of Liberty",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Captain_America_Sentinel_Of_Liberty_480x800_SE_Xperia_X1_574893_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "collapse-800x480-se-x1i-375185",
+      "name": "Collapse",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Collapse_800x480_SE_X1i_375185_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "crazy-monkey-spin-480x800-se-x1-364087",
+      "name": "Crazy Monkey Spin",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Crazy_Monkey_Spin_480x800_SE_X1_364087_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "cube-smashers-480x800-se-x1-372794",
+      "name": "Cube Smashers",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Cube_Smashers_480x800_SE_X1_372794_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "dchoc-classics-pyramid-bloxx-480x800-htc-hd2-541089",
+      "name": "Dchoc Classics Pyramid Bloxx",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/DChoc_Classics_Pyramid_Bloxx_480x800_HTC_HD2_541089_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "dchoc-classics-pyramid-bloxx-480x800-samsung-i8000-541090",
+      "name": "Dchoc Classics Pyramid Bloxx",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/DChoc_Classics_Pyramid_Bloxx_480x800_Samsung_i8000_541090_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "demon-killer-480x800-se-x1-421470",
+      "name": "Demon Killer",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Demon_Killer_480x800_SE_X1_421470_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "facebreaker-480x800-x1",
+      "name": "Facebreaker X1",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/FaceBreaker_480x800_x1_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "fantasy-warrior-legends-480x800-htc-touch-diamond2-460828",
+      "name": "Fantasy Warrior Legends",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Fantasy_Warrior_Legends_480x800_HTC_Touch_Diamond2_460828_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "fantasy-warrior-legends-480x800-htc-touch-pro-2-460827",
+      "name": "Fantasy Warrior Legends",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2_460827_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "fantasy-warrior-legends-480x800-samsung-h1-457406",
+      "name": "Fantasy Warrior Legends",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Fantasy_Warrior_Legends_480x800_Samsung_H1_457406_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "fishing-off-the-hook-800x480-se-x1-398637",
+      "name": "Fishing Off The Hook",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Fishing_Off_The_Hook_800x480_SE_X1_398637_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "generator-rex-480x800-531439",
+      "name": "Generator Rex",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Generator_Rex_480x800_531439_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "gorilla-rampage-480x800-443650",
+      "name": "Gorilla Rampage",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Gorilla_Rampage_480x800_443650_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "gorilla-rampage-480x800-samsung-h1-443651",
+      "name": "Gorilla Rampage",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Gorilla_Rampage_480x800_Samsung_H1_443651_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "horny-hentai-girlfriends-480x800-samsung-s8000-574597",
+      "name": "Horny Hentai Girlfriends",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Horny_Hentai_Girlfriends_480x800_Samsung_S8000_574597_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "hungry-cats-800x480-samsung-s8000-574618",
+      "name": "Hungry Cats",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Hungry_Cats_800x480_Samsung_S8000_574618_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "hungry-worms-480x800-570483",
+      "name": "Hungry Worms",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Hungry_Worms_480x800_570483_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "hungry-worms-480x800-se-x1-570484",
+      "name": "Hungry Worms",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Hungry_Worms_480x800_SE_X1_570484_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "johnny-bravo-big-babe-adventure-480x800-se-x1-444054",
+      "name": "Johnny Bravo Big Babe Adventure",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Johnny_Bravo_Big_Babe_Adventure_480x800_SE_X1_444054_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "mind-games-2-480x800-lg-gd900-326192",
+      "name": "Mind Games 2",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Mind_Games_2_480x800_LG_GD900_326192_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "my-little-farm-480x800-samsung-s8000-jet-473817",
+      "name": "My Little Farm",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/My_Little_Farm_480x800_Samsung_S8000_Jet_473817_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "my-little-farm-800x480-samsung-b7610-472980",
+      "name": "My Little Farm",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/My_Little_Farm_800x480_Samsung_B7610_472980_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "phoenix-480x800-lg-531126",
+      "name": "Phoenix",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Phoenix_480x800_LG_531126_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "phoenix-480x800-lg-gt950-543452",
+      "name": "Phoenix",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Phoenix_480x800_LG_GT950_543452_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "phoenix-480x800-samsung-s8000-543453",
+      "name": "Phoenix",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Phoenix_480x800_Samsung_S8000_543453_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "pizza-shop-mania-480x800-396779",
+      "name": "Pizza Shop Mania",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Pizza_Shop_Mania_480x800_396779_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "pony-defender-800x480-1-0-605777",
+      "name": "Pony Defender 1 0",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Pony_Defender_800x480_1_0_605777_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "pyramid-bloxx-480x800-lg-km900-arena-377925",
+      "name": "Pyramid Bloxx",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Pyramid_Bloxx_480x800_LG_KM900_Arena_377925_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "pyramid-bloxx-480x800-se-x1-touchscreen-377932",
+      "name": "Pyramid Bloxx",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Pyramid_Bloxx_480x800_SE_X1_Touchscreen_377932_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "raving-babies-480x800-samsung-s8000-455581",
+      "name": "Raving Babies",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Raving_Babies_480x800_Samsung_S8000_455581_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "red-bull-motocross-480x800-samsung-h1-454247",
+      "name": "Red Bull Motocross",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Red_Bull_Motocross_480x800_Samsung_H1_454247_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "sallys-spa-800x480-se-xperia-x1-294280",
+      "name": "Sallys Spa",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Sallys_Spa_800x480_SE_Xperia_X1_294280_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "shaolin-jump-480x800-htc-hd2-541011",
+      "name": "Shaolin Jump",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Shaolin_Jump_480x800_HTC_HD2_541011_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "shark-or-die-480x800-se-x1-432469",
+      "name": "Shark Or Die",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Shark_Or_Die_480x800_SE_X1_432469_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "snake-revolution-480x800-htc-touch-diamond2-344778",
+      "name": "Snake Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Snake_Revolution_480x800_HTC_Touch_Diamond2_344778_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "snake-revolution-800x480-se-x1-344774",
+      "name": "Snake Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Snake_Revolution_800x480_SE_X1_344774_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "south-park-mega-millionaire-480x800-se-xperia-x1i-342935",
+      "name": "South Park Mega Millionaire",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i_342935_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "team-monster-us-vs-them-480x800-se-x1-421480",
+      "name": "Team Monster Us Vs Them",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Team_Monster_Us_vs_Them_480x800_SE_X1_421480_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "tower-bloxx-revolution-480x800-samsung-s8000-570532",
+      "name": "Tower Bloxx Revolution",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Tower_Bloxx_Revolution_480x800_Samsung_S8000_570532_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "turtle-dash-800x480-htc-hd2-531161",
+      "name": "Turtle Dash",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Turtle_Dash_800x480_HTC_HD2_531161_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "turtle-dash-800x480-samsung-h1-531162",
+      "name": "Turtle Dash",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Turtle_Dash_800x480_Samsung_H1_531162_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "ufo-afterlight-800x480-se-xperia-x1i-301851",
+      "name": "Ufo Afterlight",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/UFO_Afterlight_800x480_SE_Xperia_X1i_301851_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "vegas-casino-cruise-480x800-samsung-i8000-570498",
+      "name": "Vegas Casino Cruise",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Vegas_Casino_Cruise_480x800_Samsung_i8000_570498_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "zip-trix-battle-480x800-se-xperia-x1-543463",
+      "name": "Zip Trix Battle",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Zip_Trix_Battle_480x800_SE_Xperia_X1_543463_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "zombie-mob-defense-480x800-531186",
+      "name": "Zombie Mob Defense",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Zombie_Mob_Defense_480x800_531186_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    },
+    {
+      "id": "zombie-quest-480x800-samsung-i8000-540855",
+      "name": "Zombie Quest",
+      "desktopJar": null,
+      "mobileJar": "games/mobile/Zombie_Quest_480x800_Samsung_i8000_540855_mobile.jar",
+      "hasDesktop": false,
+      "hasMobile": true
+    }
+  ]
+}

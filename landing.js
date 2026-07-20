@@ -281,12 +281,21 @@
     });
   }
 
+  function initLangPill() {
+    const pill = document.querySelector('.lang-pill');
+    if (!pill) return;
+    pill.addEventListener('click', () => {
+      window.location.href = 'test.html';
+    });
+  }
+
   function init() {
     runIntro();
     initParticles();
     initParallax();
     initScrollRing();
     initDeck();
+    initLangPill();
   }
 
   if (document.readyState === 'loading') {
