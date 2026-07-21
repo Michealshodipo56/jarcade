@@ -1,0 +1,59 @@
+DOWNLOAD_RULES: landscape-first / largest-size apply at download time.
+INDEX: append all unique (name, resolution) variants; never edit existing.
+
+Loading existing file_index.json …
+Previous count: 74435
+
+=== STAGE: 320x240 Landscape Java Games (priority) (320x240JavaGames) ===
+  metadata: 1 top-level .jar, 1 .zip
+  320x240 Java Games.zip: 322 jars inside
+  → added 4 new | total now 74439
+  STAGE COMPLETE: 320x240JavaGames — confirm to continue if staged
+
+=== STAGE: J2ME Archives 5000+ games (Over5000MobileGames) ===
+  metadata: 0 top-level .jar, 0 .zip
+  SKIP non-jar archive (cannot list without download): Over 5000 Mobile games.rar
+  → added 0 new | total now 74439
+  STAGE COMPLETE: Over5000MobileGames — confirm to continue if staged
+
+=== STAGE: J2ME 1000 games pack (1000_J2ME_Games_Pack) ===
+  metadata: 0 top-level .jar, 1 .zip
+  1000JavaGames.zip: 2316 jars inside
+  → added 1 new | total now 74440
+  STAGE COMPLETE: 1000_J2ME_Games_Pack — confirm to continue if staged
+
+=== STAGE: Gameloft J2ME Collection (gameloft-j2me-android) ===
+  metadata: 0 top-level .jar, 0 .zip
+  SKIP 442 .apk files (not J2ME .jar)
+  → added 0 new | total now 74440
+  STAGE COMPLETE: gameloft-j2me-android — confirm to continue if staged
+
+=== STAGE: 300+ Java games pack (300mobilejavagames) ===
+  metadata: 320 top-level .jar, 0 .zip
+  → added 50 new | total now 74490
+  STAGE COMPLETE: 300mobilejavagames — confirm to continue if staged
+
+=== STAGE: JAR Mobile Games Collection (mobile-games) ===
+  metadata: 0 top-level .jar, 1 .zip
+  Mobile Games.zip: 159 jars inside
+  → added 0 new | total now 74490
+  STAGE COMPLETE: mobile-games — confirm to continue if staged
+
+=== STAGE: Waptrick dump (dump_waptrick_240x320_128x160) ===
+  metadata: 0 top-level .jar, 7 .zip
+  juegos_101x80_siem55_waptrick.zip: 104 jars inside
+  juegos_128x128_s40_waptrick.zip: 1917 jars inside
+  juegos_128x160_y_240x320_s40_waptrick.zip: 2070 jars inside
+  juegos_176x208_s60_waptrick.zip: 1972 jars inside
+  juegos_176x220_se_waptrick.zip: 2039 jars inside
+  juegos_240x320_s60_waptrick.zip: 3307 jars inside
+  juegos_96x65_s40_waptrick.zip: 380 jars inside
+  → added 3506 new | total now 77996
+  STAGE COMPLETE: dump_waptrick_240x320_128x160 — confirm to continue if staged
+
+--- SUMMARY ---
+Previous count:      74435
+New entries added:   3561
+Total:               77996
+Duplicates skipped:  11346
+Written to:          /home/dell/projects/jarcade-main/jarcade/games/file_index.json
