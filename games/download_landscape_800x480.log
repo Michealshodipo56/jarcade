@@ -1,0 +1,23 @@
+Plan: 12 landscape JARs across 11 game titles -> download_landscape_800x480_plan.json
+[1/12] GET 24_-_Jack_Bauer_800x480_SE_X1-389524.jar -> 24_Jack_Bauer_800x480_SE_X1_389524_mobile_1_mobile.jar
+[2/12] GET Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar -> Beach_Games_12_Pack_800x480_SE_Xperia_X1i_301822_mobile_1_mobile.jar
+[3/12] GET Collapse_800x480_SE_X1i-375185.jar -> Collapse_800x480_SE_X1i_375185_mobile_1_mobile.jar
+[4/12] GET Fishing_Off_The_Hook_800x480_SE_X1-398637.jar -> Fishing_Off_The_Hook_800x480_SE_X1_398637_mobile_1_mobile.jar
+[5/12] GET Hungry_Cats_800x480_Samsung_S8000-574618.jar -> Hungry_Cats_800x480_Samsung_S8000_574618_mobile_1_mobile.jar
+[6/12] GET My_Little_Farm_800x480_Samsung_B7610-472980.jar -> My_Little_Farm_800x480_Samsung_B7610_472980_mobile_1_mobile.jar
+[7/12] GET Pony_Defender_800x480-1.0-605777.jar -> Pony_Defender_800x480_1_0_605777_mobile_1_mobile.jar
+[8/12] GET Sallys_Spa_800x480_SE_Xperia_X1-294280.jar -> Sallys_Spa_800x480_SE_Xperia_X1_294280_mobile_1_mobile.jar
+[9/12] GET Snake_Revolution_800x480_SE_X1-344774.jar -> Snake_Revolution_800x480_SE_X1_344774_mobile_1_mobile.jar
+[10/12] GET Turtle_Dash_800x480_HTC_HD2-531161.jar -> Turtle_Dash_800x480_HTC_HD2_531161_mobile.jar
+[11/12] GET Turtle_Dash_800x480_Samsung_H1-531162.jar -> Turtle_Dash_800x480_Samsung_H1_531162_mobile_1_mobile.jar
+[12/12] GET UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar -> UFO_Afterlight_800x480_SE_Xperia_X1i_301851_mobile_1_mobile.jar
+
+Running landscape-first curation...
+Curate plan: 59 -> 58 JARs (1 to remove) -> curate_mobile_report.json
+  DROP landscape 800x480: Turtle_Dash_800x480_HTC_HD2_531161_mobile.jar
+       KEEP landscape 800x480: Turtle_Dash_800x480_Samsung_H1_531162_mobile.jar
+
+Removed 1 portrait/duplicate JARs.
+Wrote /home/dell/projects/jarcade-main/jarcade/games/test_manifest.json — 58 games (0 desktop, 58 mobile, 0 paired)
+
+Done. downloaded=12 skipped=0 failed=0 landscape_800x480=22 mobile_total=58
