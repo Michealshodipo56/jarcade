@@ -1,0 +1,79 @@
+{
+  "stage": "landscape-800x480-all",
+  "totalJars": 12,
+  "uniqueGames": 11,
+  "games": [
+    {
+      "name": "24_-_Jack_Bauer_800x480_SE_X1-389524.jar",
+      "url": "https://archive.org/download/mobiles24j2me/%23.zip/24_-_Jack_Bauer_800x480_SE_X1-389524.jar",
+      "jar": "24_-_Jack_Bauer_800x480_SE_X1-389524.jar",
+      "gameKey": "24jackbauer"
+    },
+    {
+      "name": "Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar",
+      "url": "https://archive.org/download/mobiles24j2me/B.zip/Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar",
+      "jar": "Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar",
+      "gameKey": "beachgames12pack"
+    },
+    {
+      "name": "Collapse_800x480_SE_X1i-375185.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Collapse_800x480_SE_X1i-375185.jar",
+      "jar": "Collapse_800x480_SE_X1i-375185.jar",
+      "gameKey": "collapse"
+    },
+    {
+      "name": "Fishing_Off_The_Hook_800x480_SE_X1-398637.jar",
+      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fishing_Off_The_Hook_800x480_SE_X1-398637.jar",
+      "jar": "Fishing_Off_The_Hook_800x480_SE_X1-398637.jar",
+      "gameKey": "fishingoffthehook"
+    },
+    {
+      "name": "Hungry_Cats_800x480_Samsung_S8000-574618.jar",
+      "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Cats_800x480_Samsung_S8000-574618.jar",
+      "jar": "Hungry_Cats_800x480_Samsung_S8000-574618.jar",
+      "gameKey": "hungrycats"
+    },
+    {
+      "name": "My_Little_Farm_800x480_Samsung_B7610-472980.jar",
+      "url": "https://archive.org/download/mobiles24j2me/M.zip/My_Little_Farm_800x480_Samsung_B7610-472980.jar",
+      "jar": "My_Little_Farm_800x480_Samsung_B7610-472980.jar",
+      "gameKey": "mylittlefarm"
+    },
+    {
+      "name": "Pony_Defender_800x480-1.0-605777.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pony_Defender_800x480-1.0-605777.jar",
+      "jar": "Pony_Defender_800x480-1.0-605777.jar",
+      "gameKey": "ponydefender10"
+    },
+    {
+      "name": "Sallys_Spa_800x480_SE_Xperia_X1-294280.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/Sallys_Spa_800x480_SE_Xperia_X1-294280.jar",
+      "jar": "Sallys_Spa_800x480_SE_Xperia_X1-294280.jar",
+      "gameKey": "sallysspa"
+    },
+    {
+      "name": "Snake_Revolution_800x480_SE_X1-344774.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/Snake_Revolution_800x480_SE_X1-344774.jar",
+      "jar": "Snake_Revolution_800x480_SE_X1-344774.jar",
+      "gameKey": "snakerevolution"
+    },
+    {
+      "name": "Turtle_Dash_800x480_HTC_HD2-531161.jar",
+      "url": "https://archive.org/download/mobiles24j2me/T.zip/Turtle_Dash_800x480_HTC_HD2-531161.jar",
+      "jar": "Turtle_Dash_800x480_HTC_HD2-531161.jar",
+      "gameKey": "turtledash"
+    },
+    {
+      "name": "Turtle_Dash_800x480_Samsung_H1-531162.jar",
+      "url": "https://archive.org/download/mobiles24j2me/T.zip/Turtle_Dash_800x480_Samsung_H1-531162.jar",
+      "jar": "Turtle_Dash_800x480_Samsung_H1-531162.jar",
+      "gameKey": "turtledash"
+    },
+    {
+      "name": "UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar",
+      "url": "https://archive.org/download/mobiles24j2me/U.zip/UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar",
+      "jar": "UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar",
+      "gameKey": "ufoafterlight"
+    }
+  ]
+}
