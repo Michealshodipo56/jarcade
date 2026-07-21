@@ -64,6 +64,88 @@ def human_name(stem: str) -> str:
     return s.replace("-", " ").title()
 
 
+SIZE_RE = re.compile(r"(\d{2,4})\s*[xX×]\s*(\d{2,4})")
+
+# Legacy portrait frames where the canvas is often landscape-oriented inside.
+ROTATE_MOBILE_SIZES = frozenset(
+    {(240, 320), (176, 220), (176, 208), (128, 160), (128, 128)}
+)
+
+
+def parse_resolution(text: str) -> tuple[int, int] | None:
+    best: tuple[int, int] | None = None
+    best_area = 0
+    for match in SIZE_RE.finditer(text):
+        w, h = int(match.group(1)), int(match.group(2))
+        if w < 50 or h < 50 or w > 2000 or h > 2000:
+            continue
+        area = w * h
+        if area > best_area:
+            best_area = area
+            best = (w, h)
+    return best
+
+
+def mobile_launch_profile(jar_rel: str | None) -> dict[str, str | int | None]:
+    if not jar_rel:
+        return {"mobileCanvasSize": "size-240x320", "mobileRotate": 270}
+
+    res = parse_resolution(Path(jar_rel).name)
+    if not res:
+        return {"mobileCanvasSize": "size-240x320", "mobileRotate": 270}
+
+    w, h = res
+    profile: dict[str, str | int | None] = {
+        "mobileCanvasSize": f"size-{w}x{h}",
+        "mobileRotate": None,
+    }
+    if (w, h) in ROTATE_MOBILE_SIZES:
+        profile["mobileRotate"] = 270
+    return profile
+
+
+def desktop_launch_profile(jar_rel: str | None) -> dict[str, str]:
+    if not jar_rel:
+        return {"desktopCanvasSize": "size-240x320"}
+
+    res = parse_resolution(Path(jar_rel).name)
+    if not res:
+        return {"desktopCanvasSize": "size-240x320"}
+
+    w, h = res
+    return {"desktopCanvasSize": f"size-{w}x{h}"}
+
+
+def game_entry(
+    *,
+    stem: str,
+    desktop_jar: str | None,
+    mobile_jar: str | None,
+    has_desktop: bool,
+    has_mobile: bool,
+    used_ids: set[str],
+) -> dict:
+    game_id = slugify(stem)
+    if game_id in used_ids:
+        suffix = 2
+        while f"{game_id}-{suffix}" in used_ids:
+            suffix += 1
+        game_id = f"{game_id}-{suffix}"
+    used_ids.add(game_id)
+
+    entry = {
+        "id": game_id,
+        "name": human_name(stem),
+        "desktopJar": desktop_jar,
+        "mobileJar": mobile_jar,
+        "hasDesktop": has_desktop,
+        "hasMobile": has_mobile,
+    }
+    entry.update(desktop_launch_profile(desktop_jar))
+    entry.update(mobile_launch_profile(mobile_jar))
+    return entry
+
+
 def index_mobile() -> dict[str, Path]:
     indexed: dict[str, Path] = {}
     if not MOBILE_DIR.is_dir():
@@ -77,6 +159,7 @@ def main() -> int:
     mobile_index = index_mobile()
     games: list[dict] = []
     used_mobile: set[str] = set()
+    used_ids: set[str] = set()
 
     if DESKTOP_DIR.is_dir():
         for desktop_path in sorted(DESKTOP_DIR.glob("*.jar")):
@@ -92,14 +175,14 @@ def main() -> int:
                 f"games/mobile/{mobile_path.name}" if mobile_path else None
             )
             games.append(
-                {
-                    "id": slugify(stem),
-                    "name": human_name(stem),
-                    "desktopJar": f"games/desktop/{desktop_path.name}",
-                    "mobileJar": mobile_rel,
-                    "hasDesktop": True,
-                    "hasMobile": mobile_rel is not None,
-                }
+                game_entry(
+                    stem=stem,
+                    desktop_jar=f"games/desktop/{desktop_path.name}",
+                    mobile_jar=mobile_rel,
+                    has_desktop=True,
+                    has_mobile=mobile_rel is not None,
+                    used_ids=used_ids,
+                )
             )
 
     if MOBILE_DIR.is_dir():
@@ -111,14 +194,14 @@ def main() -> int:
             if stem.endswith("_mobile"):
                 stem = stem[: -len("_mobile")]
             games.append(
-                {
-                    "id": slugify(stem),
-                    "name": human_name(stem),
-                    "desktopJar": None,
-                    "mobileJar": f"games/mobile/{mobile_path.name}",
-                    "hasDesktop": False,
-                    "hasMobile": True,
-                }
+                game_entry(
+                    stem=stem,
+                    desktop_jar=None,
+                    mobile_jar=f"games/mobile/{mobile_path.name}",
+                    has_desktop=False,
+                    has_mobile=True,
+                    used_ids=used_ids,
+                )
             )
 
     games.sort(key=lambda g: g["name"].lower())
