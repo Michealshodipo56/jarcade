@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Stage 1: download all 480×800 (portrait) and 800×480 (landscape) JARs
-from file_index.json into games/mobile/.
+Stage 1: download 480×800 portrait and 800×480 landscape JARs.
 
-These sizes were built for early touch phones (HTC HD2, Samsung S8000,
-Sony Ericsson Xperia X1, etc.).
+Selection policy for later curation / future stages:
+  - Prefer landscape (800×480) when both exist for the same game
+  - Fall back to portrait (480×800) only when no landscape build exists
 """
 
 from __future__ import annotations
