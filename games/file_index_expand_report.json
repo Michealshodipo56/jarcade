@@ -1,0 +1,74 @@
+{
+  "previous_count": 67882,
+  "new_entries_added": 6553,
+  "total": 74435,
+  "duplicates_skipped": 63195,
+  "collections": [
+    {
+      "source": "320x240JavaGames",
+      "found": 323,
+      "added": 311,
+      "duplicates_skipped": 12,
+      "error": null
+    },
+    {
+      "source": "HugeJavaMobileGameDump",
+      "found": 41674,
+      "added": 0,
+      "duplicates_skipped": 41674,
+      "error": null
+    },
+    {
+      "source": "mobiles24j2me",
+      "found": 18893,
+      "added": 0,
+      "duplicates_skipped": 18893,
+      "error": null
+    },
+    {
+      "source": "Over5000MobileGames",
+      "found": 0,
+      "added": 0,
+      "duplicates_skipped": 0,
+      "error": "collection uses RAR (Over 5000 Mobile games.rar) \u2014 not indexed via metadata API"
+    },
+    {
+      "source": "1000_J2ME_Games_Pack",
+      "found": 2316,
+      "added": 239,
+      "duplicates_skipped": 2077,
+      "error": null
+    },
+    {
+      "source": "gameloft-j2me-android",
+      "found": 0,
+      "added": 0,
+      "duplicates_skipped": 0,
+      "error": null
+    },
+    {
+      "source": "300mobilejavagames",
+      "found": 320,
+      "added": 177,
+      "duplicates_skipped": 143,
+      "error": null
+    },
+    {
+      "source": "mobile-games",
+      "found": 159,
+      "added": 0,
+      "duplicates_skipped": 159,
+      "error": null
+    },
+    {
+      "source": "dump_waptrick_240x320_128x160",
+      "found": 6063,
+      "added": 5826,
+      "duplicates_skipped": 237,
+      "error": null
+    }
+  ],
+  "errors": [
+    "Over5000MobileGames: collection uses RAR (Over 5000 Mobile games.rar) \u2014 not indexed via metadata API"
+  ]
+}
