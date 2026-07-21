@@ -668,8 +668,13 @@ function playTestGame(game, platform) {
   const isMobile = platform === 'mobile';
   const baseUrl = isMobile ? 'java/mobile.html' : 'java/main.html';
   const jars = `../${jarRel}`;
-  let url = `${baseUrl}?jars=${encodeURIComponent(jars)}&gamepad=1&canvasSize=size-240x320&gameresize=resize-1`;
-  if (isMobile) url += '&rotate=270';
+  const canvasSize = isMobile
+    ? (game.mobileCanvasSize || 'size-240x320')
+    : (game.desktopCanvasSize || 'size-240x320');
+  let url = `${baseUrl}?jars=${encodeURIComponent(jars)}&gamepad=1&canvasSize=${encodeURIComponent(canvasSize)}&gameresize=resize-1`;
+  if (isMobile && game.mobileRotate) {
+    url += `&rotate=${encodeURIComponent(game.mobileRotate)}`;
+  }
   window.location.assign(url);
 }
 
