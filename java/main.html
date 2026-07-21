@@ -3,6 +3,11 @@
 
 <head>
   <meta charset="UTF-8">
+  <script>
+    window.prompt = function (_message, defaultValue) {
+      return defaultValue == null || String(defaultValue) === 'null' ? '' : String(defaultValue);
+    };
+  </script>
   <link rel="stylesheet" type="text/css" href="style/main.css">
   <link rel="stylesheet" type="text/css" href="style/confirm.css">
   <link rel="stylesheet" type="text/css" href="style/progress_activity.css">
@@ -59,7 +64,7 @@
   <!-- Load the rest of the scripts from the combined script main-all.js
      - to improve startup and runtime performance.  See Makefile for the list
      - of files that get combined into this one. -->
-  <script type="text/javascript" src="bld/main-all.js" defer></script>
+  <script type="text/javascript" src="bld/main-all.js?v=20260721" defer></script>
 
   <script type="text/javascript" src="keymap.js"></script>
 

@@ -9400,23 +9400,28 @@ function trans10to16(num10) { //十进制转十六进制
   };
   
   Native["javax/microedition/lcdui/TextFieldLFImpl.getString0.(ILcom/sun/midp/lcdui/DynamicCharacterArray;)Z"] = function(addr,chars,buffer) {
-    //var textEditor = J2ME.getHandle(buffer);
-	  var methodInfo = CLASSES.getClass("com/sun/midp/lcdui/DynamicCharacterArray").getMethodByNameString("set", "([CII)V");
-    var met = J2ME.getLinkedMethod(methodInfo)
+    var methodInfo = CLASSES.getClass("com/sun/midp/lcdui/DynamicCharacterArray").getMethodByNameString("set", "([CII)V");
+    var met = J2ME.getLinkedMethod(methodInfo);
 
-    //mycontent="123123123"
-    var chararray = J2ME.newCharArray(mycontent.length);
+    var text = "";
+    if (currentlyFocusedTextEditor) {
+      text = currentlyFocusedTextEditor.getContent() || "";
+    } else if (mycontent) {
+      text = mycontent;
+    }
+
+    var chararray = J2ME.newCharArray(text.length);
 
     J2ME.setUncollectable(chararray);
     var array = J2ME.getArrayFromAddr(chararray);
-    for (var n = 0; n < mycontent.length; ++n) {
-        array[n] = mycontent.charCodeAt(n);
-    }  
+    for (var n = 0; n < text.length; ++n) {
+        array[n] = text.charCodeAt(n);
+    }
     J2ME.unsetUncollectable(chararray);
- 
-	  met(buffer,chararray,0,mycontent.length);
+
+	  met(buffer,chararray,0,text.length);
     return true;
-  }; 
+  };
   
   Native["com/nokia/mid/ui/TextEditor.getCaretPosition.()I"] = function(addr) {
     var self = getHandle(addr);
@@ -9765,28 +9770,23 @@ function trans10to16(num10) { //十进制转十六进制
         isSidebarEmpty = false;
       });
 
-      var name = prompt(mytitle, mytitle);
-      if (name != null) { 
-        mycontent=name;
-        sendEvent(okCommand)
-      }else{
-        sendEvent(backCommand) 
-      } 
-    //   document.getElementById("header-drawer-button").style.display = isSidebarEmpty ? "none" : "block";
-    //   var headerBtn = document.getElementById("header-ok-button");
-    //   if (okCommand) {
-    //     headerBtn.style.display = "block";
-    //     headerBtn.onclick = sendEvent.bind(headerBtn, okCommand);
-    //   } else {
-    //     headerBtn.style.display = "none";
-    //   }
-    //   var backBtn = document.getElementById("back-button");
-    //   if (backCommand) {
-    //     backBtn.style.display = "block";
-    //     backBtn.onclick = sendEvent.bind(backBtn, backCommand);
-    //   } else {
-    //     backBtn.style.display = "none";
-    //   }
+      document.getElementById("header-drawer-button").style.display = isSidebarEmpty ? "none" : "block";
+      var headerBtn = document.getElementById("header-ok-button");
+      if (okCommand) {
+        headerBtn.style.display = "block";
+        headerBtn.onclick = sendEvent.bind(headerBtn, okCommand);
+      } else {
+        headerBtn.style.display = "none";
+      }
+      var backBtn = document.getElementById("back-button");
+      if (backBtn) {
+        if (backCommand) {
+          backBtn.style.display = "block";
+          backBtn.onclick = sendEvent.bind(backBtn, backCommand);
+        } else {
+          backBtn.style.display = "none";
+        }
+      }
    }
 
   };
@@ -10105,7 +10105,6 @@ var TextEditorProvider = function() {
   }, deactivate:function() {
     this.textEditorElem.oninput = null;
   }, getContent:function() {
-	return mycontent;
     return this.content;
   }, setContent:function(content) {
     this.content = content;

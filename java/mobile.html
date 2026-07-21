@@ -3,6 +3,12 @@
 
 <head>
   <meta charset="UTF-8">
+  <script>
+    // Prevent legacy emulator prompt() loops ("null" dialogs) from blocking games.
+    window.prompt = function (_message, defaultValue) {
+      return defaultValue == null || String(defaultValue) === 'null' ? '' : String(defaultValue);
+    };
+  </script>
   <link rel="stylesheet" type="text/css" href="style/main.css">
   <link rel="stylesheet" type="text/css" href="style/confirm.css">
   <link rel="stylesheet" type="text/css" href="style/progress_activity.css">
@@ -59,7 +65,7 @@
   <!-- Load the rest of the scripts from the combined script main-all.js
      - to improve startup and runtime performance.  See Makefile for the list
      - of files that get combined into this one. -->
-  <script type="text/javascript" src="bld/main-all.js" defer></script>
+  <script type="text/javascript" src="bld/main-all.js?v=20260721" defer></script>
 
   <script type="text/javascript" src="keymap.js"></script>
 
@@ -649,6 +655,7 @@
           <div id="textarea-editor" class="text-editor" contenteditable="true"></div>
           <!-- The hidden textarea editor is used to measure the content height -->
           <div id="hidden-textarea-editor" class="text-editor"></div>
+          <button id="back-button" style="display:none">Back</button>
         </div>
       </section>
 
@@ -784,6 +791,8 @@
           <option value="size-320x240">Display size: 320x240</option>
           <option value="size-320x480">Display size: 320x480</option>
           <option value="size-480x320">Display size: 480x320</option>
+          <option value="size-480x800">Display size: 480x800</option>
+          <option value="size-800x480">Display size: 800x480</option>
         </select>
         <button id="start">Start</button>
       </section>
