@@ -317,5 +317,6 @@
     wireForm();
     renderMyUploads();
     window.addEventListener('jarcade:uploads-changed', renderMyUploads);
+    document.body.classList.add('is-ready');
   });
 })();
