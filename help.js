@@ -47,28 +47,6 @@
     items.forEach((el) => observer.observe(el));
   }
 
-  /* Floating hero particles */
-  function spawnParticles() {
-    const host = document.getElementById('particles');
-    if (!host || prefersReduced) return;
-    const count = window.innerWidth < 600 ? 10 : 18;
-    const colors = ['#00c8ff', '#ffcc00', '#7b2fff', '#00ff9d'];
-    for (let i = 0; i < count; i++) {
-      const p = document.createElement('span');
-      p.className = 'particle';
-      p.style.left = `${Math.random() * 100}%`;
-      p.style.top = `${50 + Math.random() * 50}%`;
-      p.style.background = colors[i % colors.length];
-      p.style.boxShadow = `0 0 12px ${colors[i % colors.length]}`;
-      const size = 3 + Math.random() * 5;
-      p.style.width = `${size}px`;
-      p.style.height = `${size}px`;
-      p.style.animationDuration = `${5 + Math.random() * 6}s`;
-      p.style.animationDelay = `${Math.random() * 6}s`;
-      host.appendChild(p);
-    }
-  }
-
   /* FAQ accordion */
   function wireFaq() {
     document.querySelectorAll('#faqList .faq-item').forEach((item) => {
@@ -148,10 +126,10 @@
 
   ready(() => {
     wireSidebar();
-    spawnParticles();
     wireReveals();
     wireFaq();
     wireTabs();
     wireQuickNav();
+    document.body.classList.add('is-ready');
   });
 })();
