@@ -4,36 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Upload Game - JARCADE</title>
+  <meta name="description" content="Upload your own .jar game to JARCADE — add a cover, pick a category, and publish it to the arcade.">
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="upload.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
   <script src="notif-inbox.js" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
-  <script src="animations.js" defer></script>
   <script src="auth.js" defer></script>
   <script src="main.js" defer></script>
   <script src="uploads.js" defer></script>
   <script src="upload.js" defer></script>
 </head>
 
-<body>
-  <!-- ===== SITE HEADER ===== -->
-  <header id="site-header">
-    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
+<body class="dashboard-page upload-page">
 
-    <div class="header-page-title">
-      <i class="fa-solid fa-cloud-arrow-up"></i>
-      <span>Upload Game</span>
-    </div>
+  <div class="dash-frame" aria-hidden="true"></div>
+
+  <!-- ===== SITE HEADER ===== -->
+  <header id="site-header" class="upload-header-nosearch">
+    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
 
     <div class="header-actions">
       <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
@@ -92,37 +91,39 @@
       </div>
     </div>
 
-    <!-- ===== MAIN CONTENT ===== -->
+    <!-- ===== MAIN ===== -->
     <main class="main main-with-header upload-main">
 
-      <!-- Hero -->
-      <section class="upload-hero reveal-up">
-        <div class="upload-hero-glow"></div>
-        <h1 class="upload-hero-title">Share Your <span>Game</span></h1>
-        <p class="upload-hero-sub">
-          Upload your own <strong>.jar</strong> game to the JARCADE arena. Pick a category,
-          add a cover, and it instantly shows up under <a href="dashboard.html#new">New</a>.
-        </p>
-      </section>
+      <header class="upload-top">
+        <div class="upload-top-copy">
+          <p class="upload-kicker">Upload</p>
+          <h1 class="upload-title">Publish a .jar game</h1>
+          <p class="upload-lead">
+            Drop your file, add details, and it lands under
+            <a href="dashboard.html#new">New</a> on the home page.
+          </p>
+        </div>
+        <ul class="upload-rules" aria-label="Upload rules">
+          <li><strong>.jar</strong> only</li>
+          <li>Max <strong>25 MB</strong></li>
+          <li>Cover image optional</li>
+        </ul>
+      </header>
 
-      <!-- Upload form -->
-      <section class="upload-card reveal-up">
+      <section class="upload-workspace" aria-label="Upload form">
         <form id="uploadForm" novalidate>
-          <div class="upload-grid">
+          <div class="upload-layout">
 
-            <!-- Left: drop zone -->
-            <div class="upload-col">
-              <label class="upload-field-label"><i class="fa-solid fa-file-zipper"></i> Game File (.jar)</label>
+            <div class="upload-files">
               <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop a .jar file or browse">
                 <input type="file" id="gameFile" accept=".jar,application/java-archive" hidden>
                 <div class="dropzone-inner" id="dropDefault">
-                  <div class="dropzone-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                  <p class="dropzone-title">Drag &amp; drop your <b>.jar</b> here</p>
-                  <p class="dropzone-or">or</p>
+                  <div class="dropzone-icon"><i class="fa-solid fa-file-zipper"></i></div>
+                  <p class="dropzone-title">Drop your <b>.jar</b> here</p>
+                  <p class="dropzone-or">or browse from your device</p>
                   <button type="button" class="import-btn" id="importBtn">
-                    <i class="fa-solid fa-folder-open"></i> Import Game
+                    <i class="fa-solid fa-folder-open"></i> Choose file
                   </button>
-                  <p class="dropzone-hint">Only <b>.jar</b> files are accepted</p>
                 </div>
                 <div class="dropzone-file hidden" id="dropFile">
                   <div class="file-icon"><i class="fa-solid fa-file-zipper"></i></div>
@@ -136,27 +137,27 @@
                 </div>
               </div>
 
-              <!-- Thumbnail (optional) -->
-              <label class="upload-field-label"><i class="fa-solid fa-image"></i> Thumbnail / Cover <span class="optional">(optional)</span></label>
-              <div class="thumb-zone" id="thumbZone" role="button" tabindex="0" aria-label="Upload a thumbnail">
-                <input type="file" id="thumbFile" accept="image/*" hidden>
-                <img id="thumbPreview" class="thumb-preview hidden" alt="Thumbnail preview">
-                <div class="thumb-placeholder" id="thumbPlaceholder">
-                  <i class="fa-solid fa-image"></i>
-                  <span>Click to add a cover image</span>
+              <div class="thumb-block">
+                <label class="upload-field-label" for="thumbFile">Cover image <span class="optional">optional</span></label>
+                <div class="thumb-zone" id="thumbZone" role="button" tabindex="0" aria-label="Upload a thumbnail">
+                  <input type="file" id="thumbFile" accept="image/*" hidden>
+                  <img id="thumbPreview" class="thumb-preview hidden" alt="Thumbnail preview">
+                  <div class="thumb-placeholder" id="thumbPlaceholder">
+                    <i class="fa-regular fa-image"></i>
+                    <span>Add a cover</span>
+                  </div>
+                  <button type="button" class="thumb-remove hidden" id="thumbRemove" aria-label="Remove thumbnail">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
                 </div>
-                <button type="button" class="thumb-remove hidden" id="thumbRemove" aria-label="Remove thumbnail">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
               </div>
             </div>
 
-            <!-- Right: details -->
-            <div class="upload-col">
-              <label class="upload-field-label" for="gameName"><i class="fa-solid fa-signature"></i> Game Name</label>
+            <div class="upload-details">
+              <label class="upload-field-label" for="gameName">Game name</label>
               <input type="text" id="gameName" class="upload-input" placeholder="e.g. Bounce Tales Remix" maxlength="60" required>
 
-              <label class="upload-field-label" for="gameCategory"><i class="fa-solid fa-layer-group"></i> Category</label>
+              <label class="upload-field-label" for="gameCategory">Category</label>
               <div class="select-wrap">
                 <select id="gameCategory" class="upload-input" required>
                   <option value="" disabled selected>Choose a category…</option>
@@ -164,37 +165,35 @@
                 <i class="fa-solid fa-chevron-down select-chevron"></i>
               </div>
 
-              <label class="upload-field-label" for="gameDescription"><i class="fa-solid fa-align-left"></i> Description</label>
-              <textarea id="gameDescription" class="upload-input upload-textarea" placeholder="Tell players what your game is about…" maxlength="300" rows="5"></textarea>
+              <label class="upload-field-label" for="gameDescription">Description</label>
+              <textarea id="gameDescription" class="upload-input upload-textarea" placeholder="What should players know?" maxlength="300" rows="5"></textarea>
               <div class="char-count"><span id="descCount">0</span>/300</div>
 
               <button type="submit" class="upload-submit" id="uploadSubmit">
-                <i class="fa-solid fa-rocket"></i>
-                <span>Publish Game</span>
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Publish game</span>
               </button>
             </div>
+
           </div>
         </form>
       </section>
 
-      <!-- My uploaded games -->
-      <section class="my-uploads reveal-up">
+      <section class="my-uploads" aria-label="Your uploaded games">
         <div class="my-uploads-head">
-          <h2><i class="fa-solid fa-gamepad"></i> My Uploaded Games</h2>
+          <h2>Your uploads</h2>
           <span class="my-uploads-count" id="myUploadsCount">0 games</span>
         </div>
         <div class="my-uploads-grid" id="myUploadsGrid"></div>
         <div class="my-uploads-empty" id="myUploadsEmpty">
-          <i class="fa-solid fa-ghost"></i>
-          <p>You haven't uploaded any games yet.</p>
-          <span>Use the form above to publish your first game.</span>
+          <p>No uploads yet.</p>
+          <span>Publish a .jar above and it will show up here.</span>
         </div>
       </section>
 
     </main>
   </div>
 
-  <!-- Game loader overlay -->
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading game…" aria-hidden="true" aria-live="polite"></div>
 </body>
 </html>
