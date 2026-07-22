@@ -9,13 +9,15 @@
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="help.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
+  <script src="notif-inbox.js" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
   <script src="auth.js" defer></script>
@@ -23,17 +25,18 @@
   <script src="help.js" defer></script>
 </head>
 
-<body>
+<body class="dashboard-page help-page">
+
+  <div class="dash-frame" aria-hidden="true"></div>
+
   <!-- ===== SITE HEADER ===== -->
-  <header id="site-header">
+  <header id="site-header" class="help-header-nosearch">
     <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
 
-    <div class="header-page-title">
-      <i class="fa-solid fa-circle-question"></i>
-      <span>Help Center</span>
-    </div>
-
     <div class="header-actions">
+      <!-- Notification bell -->
+      <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
+
       <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
         <i class="fa-solid fa-right-to-bracket"></i>
         <span>Login</span>
@@ -94,21 +97,20 @@
 
       <!-- HERO -->
       <section class="help-hero" id="top">
-        <div class="help-hero-bg"></div>
-        <div class="help-hero-grid"></div>
-        <div class="particles" id="particles" aria-hidden="true"></div>
-
-        <span class="help-hero-badge"><i class="fa-solid fa-circle"></i> Welcome to the JARCADE Help Center</span>
-        <h1 class="help-hero-title">Relive the <span class="grad">Golden Age</span><br>of Java Gaming</h1>
-        <p class="help-hero-sub">
-          JARCADE lets you discover and play classic <strong>.jar</strong> mobile games right in your
-          browser — no downloads, no installs. This is your guide to getting started, fast.
-        </p>
-        <div class="help-cta-row">
-          <a href="games.html" class="help-btn help-btn-primary"><i class="fa-solid fa-gamepad"></i> Browse Games</a>
-          <a href="#how" class="help-btn help-btn-ghost"><i class="fa-solid fa-circle-play"></i> How it Works</a>
+        <div class="help-hero-inner">
+          <div class="help-hero-copy">
+            <p class="help-hero-kicker">Help Center</p>
+            <h1 class="help-hero-title">Guides, FAQs &amp; fixes</h1>
+            <p class="help-hero-sub">
+              How to play, upload, and sort out common issues — without the marketing fluff.
+            </p>
+          </div>
+          <div class="help-cta-row">
+            <a href="#how" class="help-btn help-btn-primary"><i class="fa-solid fa-circle-play"></i> How it Works</a>
+            <a href="#faq" class="help-btn help-btn-ghost"><i class="fa-solid fa-circle-question"></i> FAQ</a>
+            <a href="#contact" class="help-btn help-btn-ghost"><i class="fa-solid fa-envelope"></i> Contact</a>
+          </div>
         </div>
-        <a href="#how" class="help-scroll-cue" aria-label="Scroll down"><i class="fa-solid fa-chevron-down"></i></a>
       </section>
 
       <!-- QUICK NAV -->
@@ -182,7 +184,7 @@
               <li><i class="fa-solid fa-expand"></i> Tap fullscreen for the most immersive view.</li>
             </ul>
             <div class="device-keys">
-              <span class="key-cap">▲</span><span class="key-cap">▼</span><span class="key-cap">◀</span><span class="key-cap">▶</span>
+              <span class="key-cap">&#9650;</span><span class="key-cap">&#9660;</span><span class="key-cap">&#9664;</span><span class="key-cap">&#9654;</span>
               <span class="key-cap">OK</span><span class="key-cap">A</span><span class="key-cap">B</span>
             </div>
           </div>
@@ -201,7 +203,7 @@
               <li><i class="fa-solid fa-gauge-high"></i> Bigger screen, smoother performance.</li>
             </ul>
             <div class="device-keys">
-              <span class="key-cap">↑</span><span class="key-cap">↓</span><span class="key-cap">←</span><span class="key-cap">→</span>
+              <span class="key-cap">&uarr;</span><span class="key-cap">&darr;</span><span class="key-cap">&larr;</span><span class="key-cap">&rarr;</span>
               <span class="key-cap">Enter</span><span class="key-cap">2 4 6 8</span>
             </div>
           </div>
