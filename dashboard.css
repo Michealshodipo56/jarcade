@@ -260,6 +260,7 @@
   box-shadow: 0 8px 24px rgba(56, 189, 248, 0.18);
 }
 
+.dashboard-page .sc.active::after,
 .dashboard-page .sc.active.home-link::after {
   display: none;
 }
