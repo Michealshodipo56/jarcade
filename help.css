@@ -137,42 +137,76 @@
   gap: 10px;
   justify-content: flex-start;
   flex: 0 1 auto;
+  position: relative;
+  z-index: 1;
 }
-.help-btn {
-  display: inline-flex;
+.help-page .help-cta-row .help-btn,
+.help-page .help-cta-row .help-btn-primary,
+.help-page .help-cta-row .help-btn-ghost,
+.help-page .community-card .help-btn,
+.help-page .help-final .help-btn {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: auto !important;
+  display: inline-flex !important;
   align-items: center;
   gap: 8px;
-  padding: 11px 18px;
-  border-radius: 10px;
+  width: auto;
+  height: auto;
+  padding: 11px 18px !important;
+  border-radius: 10px !important;
   font-family: "Outfit", system-ui, sans-serif;
-  font-size: 0.8rem;
+  font-size: 0.8rem !important;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
-  border: none;
-  transition: transform 0.25s var(--ease), box-shadow 0.25s ease, background 0.25s ease, filter 0.25s ease;
+  animation: none !important;
+  box-shadow: none;
+  transform: none;
+  white-space: nowrap;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s ease, background 0.25s ease, filter 0.25s ease, border-color 0.25s ease;
 }
-.help-btn-primary {
-  color: #041018;
-  background: linear-gradient(135deg, #a5e9ff 0%, #7dd3fc 28%, var(--accent) 55%, var(--accent-deep) 100%);
-  box-shadow: 0 4px 18px rgba(14, 165, 233, 0.28);
+.help-page .help-cta-row .help-btn-primary,
+.help-page .help-final .help-btn-primary {
+  color: #041018 !important;
+  background: linear-gradient(135deg, #a5e9ff 0%, #7dd3fc 28%, var(--accent) 55%, var(--accent-deep) 100%) !important;
+  border: none !important;
+  box-shadow: 0 4px 18px rgba(14, 165, 233, 0.28) !important;
 }
-.help-btn-primary:hover {
-  transform: translateY(-1px);
+.help-page .help-cta-row .help-btn-primary:hover,
+.help-page .help-final .help-btn-primary:hover {
+  transform: translateY(-1px) !important;
   filter: brightness(1.05);
+  color: #041018 !important;
+  background: linear-gradient(135deg, #a5e9ff 0%, #7dd3fc 28%, var(--accent) 55%, var(--accent-deep) 100%) !important;
+  border-color: transparent !important;
 }
-.help-btn-primary:active { transform: scale(0.98); }
-.help-btn-ghost {
-  color: #fff;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+.help-page .help-cta-row .help-btn-primary:active,
+.help-page .help-final .help-btn-primary:active { transform: scale(0.98) !important; }
+.help-page .help-cta-row .help-btn-ghost,
+.help-page .community-card .help-btn-ghost,
+.help-page .help-final .help-btn-ghost {
+  color: #fff !important;
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: none !important;
 }
-.help-btn-ghost:hover {
-  transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: #fff;
+.help-page .help-cta-row .help-btn-ghost:hover,
+.help-page .community-card .help-btn-ghost:hover,
+.help-page .help-final .help-btn-ghost:hover {
+  transform: translateY(-1px) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: #fff !important;
+  color: #fff !important;
+}
+.help-page .help-btn i {
+  font-size: 0.95em;
+  margin: 0;
 }
 
 /* ── STICKY QUICK NAV ───────────────────────────────────── */
