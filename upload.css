@@ -4,11 +4,6 @@
 
 .hidden { display: none !important; }
 
-.upload-page.dashboard-page .dash-particle-canvas,
-.upload-page.dashboard-page .dash-vignette {
-  display: none;
-}
-
 .upload-page .upload-header-nosearch {
   justify-content: flex-end;
 }
