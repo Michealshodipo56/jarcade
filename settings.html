@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - JARCADE</title>
+  <meta name="description" content="Manage JARCADE playback, notifications, and local data preferences.">
+  <link rel="icon" type="image/webp" href="images/icon.webp">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="ghost-loader.css">
+  <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="settings.css">
+  <script src="config.js"></script>
+  <script src="notifications.js" defer></script>
+  <script src="notif-inbox.js" defer></script>
+  <script src="ghost-loader.js" defer></script>
+  <script src="ui-shell.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="main.js" defer></script>
+  <script src="dash-particles.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+
+<body class="dashboard-page settings-page">
+
+  <canvas id="dashParticleCanvas" class="dash-particle-canvas" aria-hidden="true"></canvas>
+  <div class="dash-vignette" aria-hidden="true"></div>
+  <div class="dash-frame" aria-hidden="true"></div>
+
+  <header id="site-header" class="settings-header-nosearch">
+    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
+
+    <div class="header-actions">
+      <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
+      <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span>Login</span>
+      </button>
+      <a href="favourite.html" class="header-fav-btn" id="headerFavBtn" aria-label="Favourites" title="Favourites" aria-hidden="true">
+        <i class="fa-solid fa-heart"></i>
+      </a>
+      <a href="profile.html" class="header-profile" id="headerProfile" aria-label="Account" title="Account">
+        <span class="header-avatar" id="headerAvatar"><span>JA</span></span>
+        <span class="header-profile-text">
+          <span class="header-profile-name" id="headerProfileName">Player</span>
+          <span class="header-profile-role" id="headerProfileRole">Player</span>
+        </span>
+        <i class="fa-solid fa-chevron-down header-profile-caret" aria-hidden="true"></i>
+      </a>
+    </div>
+  </header>
+
+  <div id="notification" class="notification"></div>
+
+  <div class="container">
+    <div class="side-div">
+      <div class="side-bar" id="sidebar">
+        <div class="line"></div>
+        <div class="line2"></div>
+        <div class="line3"></div>
+        <div class="remove" id="removeBtn">&times;</div>
+
+        <div class="logo">
+          <a href="index.html"><img src="images/logo.webp" alt="Jarcade Logo" class="logo-img"></a>
+        </div>
+
+        <nav class="section">
+          <a href="dashboard.html" class="sc"><i class="fa-solid fa-house"></i><span>Home</span></a>
+          <a href="games.html" class="sc"><i class="fa-solid fa-gamepad"></i><span>Games</span></a>
+          <a href="help.html" class="sc"><i class="fa-solid fa-circle-question"></i><span>Help</span></a>
+          <a href="settings.html" class="sc active"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+          <a href="upload.html" class="sc upload-link"><i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Game</span></a>
+        </nav>
+
+        <hr class="hr hr-bottom">
+        <nav class="section section-secondary">
+          <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc"><i class="fa-solid fa-users"></i><span>Community</span></a>
+          <a href="" class="sc"><i class="fa-solid fa-rss"></i><span>News</span></a>
+          <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
+            <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
+          </button>
+          <button class="sidebar-login-btn sidebar-logout-btn sc" onclick="toggleLogin()" type="button" aria-label="Logout">
+            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <main class="main main-with-header settings-main">
+
+      <header class="settings-top">
+        <div class="settings-top-copy">
+          <p class="settings-kicker">Settings</p>
+          <h1 class="settings-title">Preferences</h1>
+          <p class="settings-lead">Tune playback, notifications, and what’s stored on this device.</p>
+        </div>
+        <p class="settings-save-hint" id="settingsSaveHint" aria-live="polite">Changes save automatically</p>
+      </header>
+
+      <div class="settings-layout">
+
+        <section class="settings-panel" aria-labelledby="settings-playback">
+          <h2 id="settings-playback" class="settings-panel-title">Playback</h2>
+          <div class="settings-rows">
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Game sound</span>
+                <span class="settings-row-desc">Start games with audio enabled when possible</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingSound" data-key="sound">
+            </label>
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">On-screen gamepad</span>
+                <span class="settings-row-desc">Show touch controls by default on mobile launches</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingGamepad" data-key="gamepad">
+            </label>
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Fit canvas to screen</span>
+                <span class="settings-row-desc">Auto-resize the game view to fill the player</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingResize" data-key="autoResize">
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-panel" aria-labelledby="settings-experience">
+          <h2 id="settings-experience" class="settings-panel-title">Experience</h2>
+          <div class="settings-rows">
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Floating particles</span>
+                <span class="settings-row-desc">Ambient dust on dashboard-style pages</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingParticles" data-key="particles">
+            </label>
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Reduce motion</span>
+                <span class="settings-row-desc">Prefer calmer transitions on this device</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingReduceMotion" data-key="reduceMotion">
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-panel" aria-labelledby="settings-notifications">
+          <h2 id="settings-notifications" class="settings-panel-title">Notifications</h2>
+          <div class="settings-rows">
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Activity alerts</span>
+                <span class="settings-row-desc">Show the bell badge for new uploads and system notes</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingNotifs" data-key="activityAlerts">
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-panel" aria-labelledby="settings-privacy">
+          <h2 id="settings-privacy" class="settings-panel-title">Privacy</h2>
+          <p class="settings-panel-note">Control what others can see from your activity on JARCADE.</p>
+          <div class="settings-rows">
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Private uploads</span>
+                <span class="settings-row-desc">Hide your uploaded games from the public arcade feed</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingPrivateUploads" data-key="privateUploads">
+            </label>
+            <label class="settings-row">
+              <span class="settings-row-copy">
+                <span class="settings-row-label">Private play history</span>
+                <span class="settings-row-desc">Hide games you’ve played from your public profile</span>
+              </span>
+              <input type="checkbox" class="settings-toggle" id="settingPrivatePlays" data-key="privatePlayHistory">
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-panel" aria-labelledby="settings-account">
+          <h2 id="settings-account" class="settings-panel-title">Account</h2>
+          <div class="settings-account-card">
+            <div class="settings-account-avatar" id="settingsAccountAvatar"><span>JA</span></div>
+            <div class="settings-account-meta">
+              <p class="settings-account-name" id="settingsAccountName">Guest</p>
+              <p class="settings-account-status" id="settingsAccountStatus">Not signed in</p>
+            </div>
+            <div class="settings-account-actions">
+              <a href="profile.html" class="settings-btn settings-btn-ghost" id="settingsProfileBtn">Profile</a>
+              <a href="login.html" class="settings-btn settings-btn-primary" id="settingsAuthBtn">Sign in</a>
+            </div>
+          </div>
+          <div class="settings-account-danger" id="settingsDeleteWrap" hidden>
+            <p class="settings-panel-note">Permanently remove your account and sign out on this device.</p>
+            <button type="button" class="settings-btn settings-btn-danger" id="deleteAccountBtn">
+              <i class="fa-solid fa-user-xmark"></i> Delete account
+            </button>
+          </div>
+        </section>
+
+        <section class="settings-panel settings-panel-danger" aria-labelledby="settings-data">
+          <h2 id="settings-data" class="settings-panel-title">Local data</h2>
+          <p class="settings-panel-note">These actions only affect this browser. Your account login is not deleted unless you sign out.</p>
+          <div class="settings-actions">
+            <button type="button" class="settings-btn settings-btn-ghost" id="clearFavouritesBtn">
+              <i class="fa-solid fa-heart"></i> Clear favourites
+            </button>
+            <button type="button" class="settings-btn settings-btn-ghost" id="clearRecentBtn">
+              <i class="fa-solid fa-clock-rotate-left"></i> Clear recent plays
+            </button>
+            <button type="button" class="settings-btn settings-btn-ghost" id="clearNotifsBtn">
+              <i class="fa-solid fa-bell-slash"></i> Clear notifications
+            </button>
+            <button type="button" class="settings-btn settings-btn-danger" id="resetSettingsBtn">
+              <i class="fa-solid fa-rotate-left"></i> Reset preferences
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>
