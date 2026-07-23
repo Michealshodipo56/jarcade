@@ -25,6 +25,8 @@
 
   function readRecentPlays() {
     try {
+      const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+      if (settings.privatePlayHistory) return [];
       const list = JSON.parse(localStorage.getItem('jarcadeRecentPlays') || '[]');
       return Array.isArray(list) ? list : [];
     } catch {
@@ -34,6 +36,9 @@
 
   function readUploadsCount() {
     try {
+      if (typeof window.JarcadeUploads?.getMine === 'function') {
+        return (window.JarcadeUploads.getMine() || []).length;
+      }
       if (typeof window.JarcadeUploads?.getAll === 'function') {
         const all = window.JarcadeUploads.getAll() || [];
         const owner = window.JarcadeAuth?.getUser?.()?.id
@@ -113,10 +118,35 @@
     fillGrid('profileFavGrid', favs.length ? favs : []);
 
     const gamesEmpty = document.getElementById('profileGamesEmpty');
-    if (gamesEmpty) gamesEmpty.hidden = recent.length > 0;
+    if (gamesEmpty) {
+      try {
+        const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+        if (settings.privatePlayHistory) {
+          gamesEmpty.textContent = 'Play history is private — change this in Settings.';
+          gamesEmpty.hidden = false;
+        } else {
+          gamesEmpty.textContent = 'No recent plays yet — jump into a game from the arcade.';
+          gamesEmpty.hidden = recent.length > 0;
+        }
+      } catch {
+        gamesEmpty.hidden = recent.length > 0;
+      }
+    }
 
     const favEmpty = document.getElementById('profileFavEmpty');
     if (favEmpty) favEmpty.hidden = favs.length > 0;
+
+    const uploadsCard = document.querySelector('#panel-uploads .profile-empty-card p');
+    if (uploadsCard) {
+      try {
+        const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+        uploadsCard.textContent = settings.privateUploads
+          ? 'Your uploads are private — they stay off the public arcade feed. Manage this in Settings.'
+          : 'Upload your favourite J2ME jars and grow the arcade.';
+      } catch {
+        /* keep default copy */
+      }
+    }
   }
 
   function initTabs() {
