@@ -101,8 +101,26 @@
     }
   }
 
+  function privacySettings() {
+    try {
+      return JSON.parse(localStorage.getItem('jarcadeSettings') || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function isPrivateUploadsEnabled() {
+    return !!privacySettings().privateUploads;
+  }
+
+  function publicVisible(list) {
+    if (!isPrivateUploadsEnabled()) return list;
+    const me = currentOwner();
+    return list.filter((g) => g.owner !== me);
+  }
+
   function getAll() {
-    return readAll();
+    return publicVisible(readAll());
   }
 
   function getMine() {
@@ -111,7 +129,7 @@
   }
 
   function getByCategory(key) {
-    return readAll().filter((g) => g.category === key).sort(byNewest);
+    return publicVisible(readAll().filter((g) => g.category === key)).sort(byNewest);
   }
 
   async function addUpload(game) {
