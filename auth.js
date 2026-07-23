@@ -228,6 +228,47 @@
     clearSession();
   }
 
+  function clearLocalAccountData() {
+    try {
+      const owner = getUser()?.id ? `user-${getUser().id}` : 'guest';
+      const uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
+      if (Array.isArray(uploads)) {
+        localStorage.setItem(
+          'jarcadeUploadedGames',
+          JSON.stringify(uploads.filter((g) => g?.owner && g.owner !== owner))
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+    localStorage.removeItem('jarcadeRecentPlays');
+    localStorage.removeItem('favourites');
+    localStorage.removeItem('jarcadeNotifications');
+  }
+
+  async function deleteAccount() {
+    const token = getToken();
+    if (!token) {
+      throw new Error('You must be signed in to delete your account.');
+    }
+
+    // Prefer server delete when available; always wipe local session afterward
+    if (!isDevSession(token)) {
+      try {
+        await api('/auth/account', { method: 'DELETE' });
+      } catch (err) {
+        // If the API route is not deployed yet, still allow local wipe for mock/dev UX
+        const msg = String(err?.message || '');
+        if (!/404|not found|failed to fetch|network/i.test(msg)) {
+          throw err;
+        }
+      }
+    }
+
+    clearLocalAccountData();
+    clearSession();
+  }
+
   async function restoreSession() {
     const token = getToken();
     if (!token) {
@@ -310,6 +351,7 @@
     mockSignIn,
     loginWithGoogle,
     logout,
+    deleteAccount,
     forgotPassword,
     resetPassword,
     restoreSession,
