@@ -76,7 +76,7 @@
           <a href="dashboard.html" class="sc"><i class="fa-solid fa-house"></i><span>Home</span></a>
           <a href="games.html" class="sc"><i class="fa-solid fa-gamepad"></i><span>Games</span></a>
           <a href="help.html" class="sc"><i class="fa-solid fa-circle-question"></i><span>Help</span></a>
-          <a href="" class="sc"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+          <a href="settings.html" class="sc"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
           <a href="upload.html" class="sc upload-link active"><i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Game</span></a>
         </nav>
 
@@ -109,7 +109,7 @@
         <ul class="upload-rules" aria-label="Upload rules">
           <li><strong>.jar</strong> only</li>
           <li>Max <strong>25 MB</strong></li>
-          <li>Cover image optional</li>
+          <li>Cover image</li>
         </ul>
       </header>
 
@@ -141,7 +141,7 @@
               </div>
 
               <div class="thumb-block">
-                <label class="upload-field-label" for="thumbFile">Cover image <span class="optional">optional</span></label>
+                <label class="upload-field-label" for="thumbFile">Cover image</label>
                 <div class="thumb-zone" id="thumbZone" role="button" tabindex="0" aria-label="Upload a thumbnail">
                   <input type="file" id="thumbFile" accept="image/*" hidden>
                   <img id="thumbPreview" class="thumb-preview hidden" alt="Thumbnail preview">
@@ -189,6 +189,9 @@
         </div>
         <div class="my-uploads-grid" id="myUploadsGrid"></div>
         <div class="my-uploads-empty" id="myUploadsEmpty">
+          <div class="uploads-empty-ghost" aria-hidden="true">
+            <i class="fa-solid fa-ghost"></i>
+          </div>
           <p>No uploads yet.</p>
           <span>Publish a .jar above and it will show up here.</span>
         </div>
