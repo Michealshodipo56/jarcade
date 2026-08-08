@@ -66,7 +66,7 @@
 
   function cardHTML(game) {
     const name = esc(game.name || game.n || 'Game');
-    const img = esc(game.img || 'images/game7.jpg');
+    const img = esc(game.img || 'images/images (7).jfif');
     let play = game.play || game.onclick || '';
     if (!play && game.jar && game.className && game.canvasSize) {
       play = `openChoiceModal('${game.jar}', '${game.className}', '${game.canvasSize}')`;
