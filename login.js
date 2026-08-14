@@ -71,8 +71,7 @@
   }
 
   function goToDashboard(message) {
-    JarcadeAuth.showAuthSuccess(message);
-    setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+    JarcadeAuth.redirectAfterAuth(message);
   }
 
   window.signInWithGoogle = function () {

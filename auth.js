@@ -563,6 +563,7 @@
       try {
         const data = await api('/auth/me');
         await setSession(data.user, token);
+        redirectAfterAuth('Welcome back!');
       } catch {
         clearSession();
         notify('Could not complete sign-in. Try again.', 'error');
@@ -572,10 +573,34 @@
 
     try {
       await completeSocialSignIn(accessToken);
+      redirectAfterAuth('Welcome back!');
     } catch (err) {
       clearSession();
       notify(err.message || 'Could not complete sign-in. Try again.', 'error');
     }
+  }
+
+  function isLoginPage() {
+    const path = String(window.location.pathname || '').toLowerCase();
+    return path.endsWith('/login.html')
+      || path.endsWith('/login')
+      || path === '/login';
+  }
+
+  function redirectAfterAuth(message) {
+    if (!isLoginPage() || !getToken()) return;
+
+    if (message) notify(message, 'success');
+
+    const go = () => {
+      if (window.JarcadeUI?.navigateWithLoader) {
+        window.JarcadeUI.navigateWithLoader('dashboard.html', 'Welcome back…');
+        return;
+      }
+      window.location.replace('dashboard.html');
+    };
+
+    window.setTimeout(go, message ? 350 : 0);
   }
 
   function oauthStartUrl(provider) {
@@ -607,6 +632,11 @@
       await setSession(data.user, token);
       return getUser();
     } catch {
+      const cached = getUser();
+      if (cached && token) {
+        applyAuthUI(cached);
+        return cached;
+      }
       clearSession();
       return null;
     }
@@ -671,6 +701,7 @@
     compressAvatar,
     loginWithGoogle,
     oauthStartUrl,
+    redirectAfterAuth,
     logout,
     deleteAccount,
     forgotPassword,
@@ -694,9 +725,7 @@
       await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     }
     await restoreSession();
-    if (window.location.pathname.endsWith('login.html') && getToken()) {
-      window.location.replace('dashboard.html');
-    }
+    redirectAfterAuth();
   })();
 
   JarcadeAuth.whenReady = () => authReady;
