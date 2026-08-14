@@ -11,6 +11,7 @@
   const DEV_TOKEN_PREFIX = 'dev-mock-';
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
+  const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
 
   function detectApiBase() {
     if (window.JARCADE_API_URL) {
@@ -216,15 +217,19 @@
   async function signup({ email, password, confirmPassword, display, username }) {
     const data = await api('/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({
-        email,
-        password,
-        confirmPassword,
-        display: display || username || '',
-        username: username || display || '',
-      }),
+      body: JSON.stringify({ email, password, confirmPassword }),
     });
     await setSession(data.user, data.token);
+
+    const name = String(display || username || '').trim();
+    if (name) {
+      try {
+        await updateProfile({ display: name });
+      } catch {
+        /* profile API unavailable until backend is redeployed */
+      }
+    }
+
     return getUser();
   }
 
@@ -397,7 +402,9 @@
 
   function oauthStartUrl(provider) {
     const returnTo = `${window.location.origin}${window.location.pathname}`;
-    return `${API_BASE}/auth/${encodeURIComponent(provider)}/start?return=${encodeURIComponent(returnTo)}`;
+    const supabaseUrl = String(window.JARCADE_SUPABASE_URL || PROD_SUPABASE_URL).replace(/\/$/, '');
+    const q = new URLSearchParams({ provider, redirect_to: returnTo });
+    return `${supabaseUrl}/auth/v1/authorize?${q.toString()}`;
   }
 
   async function restoreSession() {
