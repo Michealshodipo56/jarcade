@@ -418,35 +418,38 @@
 
       let gameW = canvas.width;
       let gameH = canvas.height;
+      const rotate = new URLSearchParams(window.location.search).get('rotate');
+      const rotateRight = rotate === '90';
+      const rotateLeft = rotate === '270' || rotate === '-90';
+      const isRotated = rotateRight || rotateLeft;
 
-      // 1% ENGINEER FIX: Wait for the cake to bake!
       // A default blank HTML canvas is exactly 300x150.
       if (gameW === 0 || gameW === 300) return;
 
-      // Wrap the container tightly around the true game size
       display.style.width = gameW + "px";
       display.style.height = gameH + "px";
 
-      // Calculate the absolute maximum zoom possible
+      const visualW = isRotated ? gameH : gameW;
+      const visualH = isRotated ? gameW : gameH;
       const scale = Math.min(
-        window.innerWidth / gameW,
-        window.innerHeight / gameH
+        window.innerWidth / visualW,
+        window.innerHeight / visualH
       );
 
-      // --- EXACT PIXEL MATH FOR FLAWLESS CENTERING ---
-      // 1. Calculate how much screen is leftover AFTER we zoom the game
-      const emptySpaceX = window.innerWidth - (gameW * scale);
-      const emptySpaceY = window.innerHeight - (gameH * scale);
+      const left = (window.innerWidth - (visualW * scale)) / 2;
+      const top = (window.innerHeight - (visualH * scale)) / 2;
 
       display.style.position = "absolute";
-      display.style.transformOrigin = "top left"; // Always grow from the top left
-      
-      // 2. Push the game right and down by exactly half of the empty space
-      display.style.left = (emptySpaceX / 2) + "px";
-      display.style.top = (emptySpaceY / 2) + "px";
-      
-      // 3. Apply the zoom
-      display.style.transform = `scale(${scale})`;
+      display.style.left = left + "px";
+      display.style.top = top + "px";
+      display.style.transformOrigin = "top left";
+      if (rotateRight) {
+        display.style.transform = `scale(${scale}) rotate(90deg) translate(0, -${gameH}px)`;
+      } else if (rotateLeft) {
+        display.style.transform = `scale(${scale}) rotate(-90deg) translate(-${gameW}px, 0)`;
+      } else {
+        display.style.transform = `scale(${scale})`;
+      }
     }
 
     window.addEventListener("resize", scaleGame);

@@ -23,9 +23,19 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
   if (className && !isLocalJar) {
     url += `&midletClassName=${className}`;
   }
-  url += `&gamepad=1&canvasSize=${canvasSize}&gameresize=resize-1&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
-  if (isMobile) {
-    url += '&rotate=270';
+  const profile = window.JarcadeDisplayProfiles?.resolve({
+    canvasSize,
+    jar: currentPendingGame?.fileName || jar,
+    platform,
+  }) || {
+    canvasSize,
+    rotate: isMobile ? 270 : null,
+    gameresize: 'resize-1',
+  };
+
+  url += `&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
+  if (profile.rotate) {
+    url += `&rotate=${encodeURIComponent(profile.rotate)}`;
   }
 
   requestAnimationFrame(() => {
@@ -720,13 +730,23 @@ const GAME_REGISTRY = {
 let currentPendingGame = null;
 
 function openUploadedGame(meta) {
+  const hints = {
+    canvasSize: meta.canvasSize,
+    jar: meta.fileName || meta.jarName,
+  };
+  const desktop = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'desktop' });
+  const mobile = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'mobile' });
+  const canvasSize = desktop?.canvasSize || meta.canvasSize || 'size-no';
+  const mobileCanvasSize = mobile?.canvasSize || canvasSize;
+
   currentPendingGame = {
     jar: meta.jarName,
+    fileName: meta.fileName || '',
     className: '',
-    canvasSize: meta.canvasSize || 'size-no',
+    canvasSize,
     mobileJar: meta.jarName,
     mobileClassName: '',
-    mobileCanvasSize: meta.canvasSize || 'size-no',
+    mobileCanvasSize,
     localJar: true,
     uploadId: meta.uploadId || '',
     title: meta.name || 'Uploaded game',

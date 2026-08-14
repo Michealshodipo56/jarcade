@@ -484,13 +484,26 @@
           jarName,
           uploadId: id,
           name,
+          fileName: game.fileName || '',
           description: game.description,
           thumbnail: game.thumbnail,
           category: categoryLabel(game.category),
+          canvasSize: window.JarcadeDisplayProfiles?.resolve({
+            jar: game.fileName || jarName,
+            canvasSize: game.canvasSize,
+            platform: 'desktop',
+          }).canvasSize,
         });
         return;
       }
-      window.location.assign(`java/main.html?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=size-no&gameresize=resize-1`);
+      const fallback = window.JarcadeDisplayProfiles?.resolve({
+        jar: game.fileName || jarName,
+        canvasSize: game.canvasSize,
+        platform: 'desktop',
+      }) || { canvasSize: 'size-no', gameresize: 'resize-1', rotate: null };
+      let playUrl = `java/main.html?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
+      if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
+      window.location.assign(playUrl);
     } catch (err) {
       if (overlay) {
         overlay.classList.remove('active');

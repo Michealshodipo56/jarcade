@@ -760,6 +760,7 @@
     <span>No games match your filter.</span>
   </div>
 
+<script src="display-profiles.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    JARCADE Game Test Lab  ·  v1.0  ·  Internal Dev Tool
@@ -778,8 +779,41 @@ const ISSUE_TYPES = [
   { id: 'other',         label: 'Other',                hint: 'Other issue — add notes below' },
 ];
 
-/* ── All games — loaded from games/test_manifest.json ── */
+/* ── Test lab games (deployed jars in java/jar/) ── */
+const TEST_GAMES = [
+  {
+    id: 'spider-man-ultimate',
+    name: 'Spider-Man: Ultimate Power',
+    hasDesktop: true,
+    hasMobile: true,
+    desktopJar: 'jar/spider-man_ultimate_480x800_193868.jar',
+    mobileJar: 'jar/spider-man_ultimate_480x800_193868.jar',
+    desktopClassName: 'GloftSMIM',
+    mobileClassName: 'GloftSMIM',
+    desktopCanvasSize: 'size-480x800',
+    mobileCanvasSize: 'size-480x800',
+  },
+  {
+    id: 'gangstar-rio-touch',
+    name: 'Gangstar Rio: City of Saints',
+    hasDesktop: true,
+    hasMobile: true,
+    desktopJar: 'jar/gangstar_rio_city_touch_480x800.jar',
+    mobileJar: 'jar/gangstar_rio_city_touch_480x800.jar',
+    desktopClassName: 'GloftGRIO',
+    mobileClassName: 'GloftGRIO',
+    desktopCanvasSize: 'size-480x800',
+    mobileCanvasSize: 'size-480x800',
+  },
+];
+
 let GAMES = [];
+
+function jarLaunchPath(jarRel) {
+  if (!jarRel) return '';
+  if (jarRel.startsWith('jar/')) return jarRel;
+  return `../${jarRel}`;
+}
 
 function playTestGame(game, platform) {
   const jarRel = platform === 'mobile' ? game.mobileJar : game.desktopJar;
@@ -787,13 +821,25 @@ function playTestGame(game, platform) {
 
   const isMobile = platform === 'mobile';
   const baseUrl = isMobile ? 'java/mobile.html' : 'java/main.html';
-  const jars = `../${jarRel}`;
+  const className = isMobile
+    ? (game.mobileClassName || game.desktopClassName || '')
+    : (game.desktopClassName || game.mobileClassName || '');
   const canvasSize = isMobile
-    ? (game.mobileCanvasSize || 'size-240x320')
-    : (game.desktopCanvasSize || 'size-240x320');
-  let url = `${baseUrl}?jars=${encodeURIComponent(jars)}&gamepad=1&canvasSize=${encodeURIComponent(canvasSize)}&gameresize=resize-1`;
-  if (isMobile && game.mobileRotate) {
-    url += `&rotate=${encodeURIComponent(game.mobileRotate)}`;
+    ? (game.mobileCanvasSize || 'size-480x800')
+    : (game.desktopCanvasSize || 'size-480x800');
+  const jars = jarLaunchPath(jarRel);
+  const profile = window.JarcadeDisplayProfiles?.resolve({
+    canvasSize,
+    jar: jarRel,
+    platform: isMobile ? 'mobile' : 'desktop',
+  }) || { canvasSize, rotate: null, gameresize: 'resize-1' };
+
+  let url = `${baseUrl}?jars=${encodeURIComponent(jars)}`;
+  if (className) url += `&midletClassName=${encodeURIComponent(className)}`;
+  url += `&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}`;
+  const rotate = (isMobile ? game.mobileRotate : game.desktopRotate) ?? profile.rotate;
+  if (rotate) {
+    url += `&rotate=${encodeURIComponent(rotate)}`;
   }
   window.location.assign(url);
 }
@@ -813,11 +859,8 @@ function buildCount(game) {
 let manifestMeta = { pairedCount: 0 };
 
 async function loadGames() {
-  const res = await fetch('games/test_manifest.json', { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Manifest HTTP ${res.status}`);
-  const data = await res.json();
-  GAMES = Array.isArray(data.games) ? data.games : [];
-  manifestMeta.pairedCount = data.pairedCount ?? GAMES.filter(g => hasDesktop(g) && hasMobile(g)).length;
+  GAMES = TEST_GAMES.slice();
+  manifestMeta.pairedCount = GAMES.filter(g => hasDesktop(g) && hasMobile(g)).length;
   return GAMES;
 }
 
@@ -1323,12 +1366,12 @@ function migrateStoredData() {
 /* ── Init ── */
 async function init() {
   const list = document.getElementById('gameList');
-  list.innerHTML = '<li class="loading-row">Loading downloaded games…</li>';
+  list.innerHTML = '<li class="loading-row">Loading test games…</li>';
 
   try {
     await loadGames();
   } catch (err) {
-    list.innerHTML = `<li class="loading-row">Failed to load games/test_manifest.json — run games/build_test_manifest.py</li>`;
+    list.innerHTML = `<li class="loading-row">Failed to load test games.</li>`;
     console.error(err);
     return;
   }
