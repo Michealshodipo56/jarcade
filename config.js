@@ -3,5 +3,5 @@
  */
 window.JARCADE_API_URL = 'https://jarcade-backend.onrender.com/api';
 
-// Google / GitHub sign-in is handled by the API OAuth routes.
-// Set GOOGLE_* and GITHUB_* secrets on the backend — no client IDs needed here.
+// Google / GitHub sign-in goes through Supabase Auth.
+// Enable those providers in the Supabase dashboard — no client IDs needed here.

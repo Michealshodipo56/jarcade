@@ -347,27 +347,51 @@
 
   async function consumeOAuthRedirect() {
     const params = new URLSearchParams(window.location.search);
-    const error = params.get('oauth_error');
+    const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+    const error = params.get('oauth_error')
+      || params.get('error_description')
+      || params.get('error')
+      || hash.get('error_description')
+      || hash.get('error');
     const token = params.get('oauth_token');
-    if (!error && !token) return;
+    const accessToken = hash.get('access_token');
+
+    if (!error && !token && !accessToken) return;
 
     const clean = new URL(window.location.href);
     clean.searchParams.delete('oauth_error');
     clean.searchParams.delete('oauth_token');
-    history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
+    clean.searchParams.delete('error');
+    clean.searchParams.delete('error_description');
+    clean.searchParams.delete('error_code');
+    history.replaceState({}, '', clean.pathname + clean.search);
 
     if (error) {
-      notify(error, 'error');
+      notify(String(error).replace(/\+/g, ' '), 'error');
       return;
     }
 
-    localStorage.setItem(TOKEN_KEY, token);
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+      try {
+        const data = await api('/auth/me');
+        await setSession(data.user, token);
+      } catch {
+        clearSession();
+        notify('Could not complete sign-in. Try again.', 'error');
+      }
+      return;
+    }
+
     try {
-      const data = await api('/auth/me');
-      await setSession(data.user, token);
-    } catch {
+      const data = await api('/auth/oauth', {
+        method: 'POST',
+        body: JSON.stringify({ accessToken }),
+      });
+      await setSession(data.user, data.token);
+    } catch (err) {
       clearSession();
-      notify('Could not complete sign-in. Try again.', 'error');
+      notify(err.message || 'Could not complete sign-in. Try again.', 'error');
     }
   }
 
