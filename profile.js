@@ -90,14 +90,42 @@
     grid.innerHTML = games.map(cardHTML).join('');
   }
 
-  function fillProfile(user) {
+  function applyAvatar(user) {
+    const wrap = document.getElementById('profileAvatar');
+    const img = document.getElementById('profileAvatarImg');
+    const initialsEl = document.getElementById('profileAvatarInitials');
     const name = displayName(user);
     const initials = user?.initials || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
+    if (user?.avatarUrl) {
+      if (img) {
+        img.src = user.avatarUrl;
+        img.hidden = false;
+      }
+      wrap?.classList.add('has-photo');
+      if (initialsEl) initialsEl.hidden = true;
+    } else {
+      if (img) {
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+      wrap?.classList.remove('has-photo');
+      if (initialsEl) {
+        initialsEl.hidden = false;
+        initialsEl.textContent = initials;
+      }
+    }
+    return initials;
+  }
+
+  function fillProfile(user) {
+    const name = displayName(user);
+    const initials = applyAvatar(user);
     const email = user?.email || 'player@jarcade.local';
     const role = user?.role || 'Player';
     const favs = readFavourites();
     const recent = readRecentPlays();
     const uploads = readUploadsCount();
+    const bio = (user?.bio || '').trim();
 
     const setText = (id, value) => {
       const el = document.getElementById(id);
@@ -106,13 +134,13 @@
 
     setText('profileAvatarInitials', initials);
     setText('profileDisplayName', name);
-    setText('profileBio', `${role} · Classic J2ME collector · Arcade explorer`);
+    setText('profileBio', bio || `${role} · Classic J2ME collector · Arcade explorer`);
     setText('profileStatPlayed', String(recent.length || 0));
     setText('profileStatUploads', String(uploads));
     setText('profileEmail', email);
     setText('profileRoleAbout', role);
-    setText('profileAboutText', `${name} is rediscovering the golden age of Java mobile games on JARCADE.`);
-    setText('profileJoined', formatJoinDate(user?.joinedAt));
+    setText('profileAboutText', bio || `${name} is rediscovering the golden age of Java mobile games on JARCADE.`);
+    setText('profileJoined', formatJoinDate(user?.joinedAt || user?.createdAt));
 
     fillGrid('profileGamesGrid', recent);
     fillGrid('profileFavGrid', favs.length ? favs : []);
@@ -176,13 +204,118 @@
     });
   }
 
-  function initActions() {
-    const editBtn = document.getElementById('profileEditBtn');
-    if (editBtn) {
-      editBtn.addEventListener('click', () => {
-        window.JarcadeAuth?.showAuthSuccess?.('Profile editing is coming soon.');
-      });
+  function setPreviewAvatar(el, initialsEl, avatarUrl, initials) {
+    if (!el) return;
+    if (avatarUrl) {
+      el.style.backgroundImage = `url("${avatarUrl}")`;
+      el.classList.add('has-photo');
+      if (initialsEl) initialsEl.hidden = true;
+    } else {
+      el.style.backgroundImage = '';
+      el.classList.remove('has-photo');
+      if (initialsEl) {
+        initialsEl.hidden = false;
+        initialsEl.textContent = initials;
+      }
     }
+  }
+
+  function initEditProfile() {
+    const modal = document.getElementById('editProfileModal');
+    const form = document.getElementById('editProfileForm');
+    const nameInput = document.getElementById('editDisplayName');
+    const bioInput = document.getElementById('editBio');
+    const bioCount = document.getElementById('editBioCount');
+    const fileInput = document.getElementById('editAvatarFile');
+    const preview = document.getElementById('editAvatarPreview');
+    const previewInitials = document.getElementById('editAvatarInitials');
+    const clearBtn = document.getElementById('editAvatarClear');
+    const saveBtn = document.getElementById('editProfileSave');
+    let pendingAvatar;
+    let openedWithAvatar = '';
+
+    function syncCount() {
+      if (bioCount) bioCount.textContent = String((bioInput?.value || '').length);
+    }
+
+    function closeModal() {
+      modal?.classList.remove('show');
+      modal?.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+    }
+
+    function openModal() {
+      const user = window.JarcadeAuth?.getUser?.() || {};
+      const name = displayName(user);
+      const initials = user.initials || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
+      if (nameInput) nameInput.value = name;
+      if (bioInput) bioInput.value = user.bio || '';
+      pendingAvatar = user.avatarUrl || '';
+      openedWithAvatar = pendingAvatar;
+      setPreviewAvatar(preview, previewInitials, pendingAvatar, initials);
+      if (clearBtn) clearBtn.hidden = !pendingAvatar;
+      syncCount();
+      modal?.classList.add('show');
+      modal?.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      nameInput?.focus();
+    }
+
+    document.getElementById('profileEditBtn')?.addEventListener('click', openModal);
+    modal?.querySelectorAll('[data-edit-close]').forEach((el) => {
+      el.addEventListener('click', closeModal);
+    });
+    document.getElementById('editAvatarBtn')?.addEventListener('click', () => fileInput?.click());
+    bioInput?.addEventListener('input', syncCount);
+
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      try {
+        pendingAvatar = await window.JarcadeAuth.compressAvatar(file);
+        const initials = previewInitials?.textContent || 'JA';
+        setPreviewAvatar(preview, previewInitials, pendingAvatar, initials);
+        if (clearBtn) clearBtn.hidden = false;
+      } catch (err) {
+        window.JarcadeAuth?.showAuthError?.(err.message || 'Could not use that image.');
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      pendingAvatar = '';
+      const user = window.JarcadeAuth?.getUser?.() || {};
+      const initials = user.initials || displayName(user).slice(0, 2).toUpperCase();
+      setPreviewAvatar(preview, previewInitials, '', initials);
+      clearBtn.hidden = true;
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const display = nameInput?.value.trim();
+      const bio = bioInput?.value.trim();
+      if (!display) {
+        window.JarcadeAuth?.showAuthError?.('Enter a display name.');
+        return;
+      }
+      window.JarcadeAuth?.setButtonLoading?.(saveBtn, true, 'Saving…');
+      try {
+        const payload = { display, bio };
+        if (pendingAvatar !== openedWithAvatar) payload.avatarUrl = pendingAvatar;
+        const user = await window.JarcadeAuth.updateProfile(payload);
+        fillProfile(user);
+        window.JarcadeAuth?.showAuthSuccess?.('Profile updated.');
+        closeModal();
+      } catch (err) {
+        window.JarcadeAuth?.showAuthError?.(err.message || 'Could not save profile.');
+      } finally {
+        window.JarcadeAuth?.setButtonLoading?.(saveBtn, false);
+      }
+    });
+  }
+
+  function initActions() {
+    initEditProfile();
   }
 
   function initSidebar() {

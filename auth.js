@@ -44,6 +44,43 @@
     return user?.display || user?.email?.split('@')[0] || 'Player';
   }
 
+  function initialsFrom(user) {
+    const source = displayName(user).replace(/[^a-zA-Z0-9]/g, '');
+    return (user?.initials || source.slice(0, 2) || 'JA').toUpperCase();
+  }
+
+  function normalizeUser(user) {
+    if (!user) return null;
+    const display = displayName(user);
+    return {
+      ...user,
+      display,
+      initials: initialsFrom({ ...user, display }),
+      role: user.role || 'Player',
+      bio: typeof user.bio === 'string' ? user.bio : '',
+      avatarUrl: user.avatarUrl || '',
+      joinedAt: user.joinedAt || user.createdAt || new Date().toISOString(),
+    };
+  }
+
+  function applyAvatar(el, user) {
+    if (!el) return;
+    const span = el.querySelector('span');
+    const photo = user?.avatarUrl;
+    if (photo) {
+      el.style.backgroundImage = `url("${photo}")`;
+      el.classList.add('has-photo');
+      if (span) span.hidden = true;
+    } else {
+      el.style.backgroundImage = '';
+      el.classList.remove('has-photo');
+      if (span) {
+        span.hidden = false;
+        span.textContent = initialsFrom(user);
+      }
+    }
+  }
+
   function isLoggedIn() {
     return !!getToken() && document.body.getAttribute('data-logged-in') === 'true';
   }
@@ -52,12 +89,7 @@
     const loggedIn = !!user;
     document.body.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
 
-    const avatar = document.getElementById('headerAvatar');
-    if (avatar) {
-      const span = avatar.querySelector('span');
-      if (span) span.textContent = user?.initials || 'JA';
-      avatar.title = 'Account';
-    }
+    applyAvatar(document.getElementById('headerAvatar'), user);
 
     const nameEl = document.getElementById('headerProfileName');
     if (nameEl) nameEl.textContent = displayName(user) || 'Player';
@@ -80,6 +112,8 @@
     if (sidebarLogin) {
       sidebarLogin.textContent = loggedIn ? displayName(user) : 'Login';
     }
+
+    document.dispatchEvent(new CustomEvent('jarcade:auth-changed', { detail: { user, loggedIn } }));
   }
 
   function notify(message, type) {
@@ -134,7 +168,7 @@
 
   async function setSession(user, token) {
     const existing = getUser();
-    const next = { ...(user || {}) };
+    const next = normalizeUser({ ...(existing || {}), ...(user || {}) });
     if (!next.joinedAt) {
       next.joinedAt = existing?.joinedAt || new Date().toISOString();
     }
@@ -144,6 +178,7 @@
     if (typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer();
     }
+    return next;
   }
 
   function clearSession() {
@@ -178,13 +213,19 @@
     });
   }
 
-  async function signup({ email, password, confirmPassword }) {
+  async function signup({ email, password, confirmPassword, display, username }) {
     const data = await api('/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ email, password, confirmPassword }),
+      body: JSON.stringify({
+        email,
+        password,
+        confirmPassword,
+        display: display || username || '',
+        username: username || display || '',
+      }),
     });
     await setSession(data.user, data.token);
-    return data.user;
+    return getUser();
   }
 
   async function login({ email, password }) {
@@ -193,10 +234,54 @@
       body: JSON.stringify({ email, password }),
     });
     await setSession(data.user, data.token);
-    return data.user;
+    return getUser();
   }
 
-  /** Temporary local sign-in until real auth is wired up. */
+  async function updateProfile({ display, bio, avatarUrl }) {
+    const body = { display, bio };
+    if (avatarUrl !== undefined) body.avatarUrl = avatarUrl;
+    const data = await api('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    const token = getToken();
+    await setSession(data.user, token);
+    return getUser();
+  }
+
+  function compressAvatar(file, size = 256) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith('image/')) {
+        reject(new Error('Choose an image file.'));
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        reject(new Error('Image must be smaller than 8 MB.'));
+        return;
+      }
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not read that image.'));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  /** @deprecated Temporary local sign-in — kept only for old sessions. */
   async function mockSignIn({ email, username, display } = {}) {
     const name = String(username || display || email?.split('@')[0] || 'Player').trim() || 'Player';
     const mail = String(email || `${name.toLowerCase().replace(/\s+/g, '')}@jarcade.local`).trim();
@@ -252,24 +337,48 @@
       throw new Error('You must be signed in to delete your account.');
     }
 
-    // Prefer server delete when available; always wipe local session afterward
     if (!isDevSession(token)) {
-      try {
-        await api('/auth/account', { method: 'DELETE' });
-      } catch (err) {
-        // If the API route is not deployed yet, still allow local wipe for mock/dev UX
-        const msg = String(err?.message || '');
-        if (!/404|not found|failed to fetch|network/i.test(msg)) {
-          throw err;
-        }
-      }
+      await api('/auth/account', { method: 'DELETE' });
     }
 
     clearLocalAccountData();
     clearSession();
   }
 
+  async function consumeOAuthRedirect() {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('oauth_error');
+    const token = params.get('oauth_token');
+    if (!error && !token) return;
+
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('oauth_error');
+    clean.searchParams.delete('oauth_token');
+    history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
+
+    if (error) {
+      notify(error, 'error');
+      return;
+    }
+
+    localStorage.setItem(TOKEN_KEY, token);
+    try {
+      const data = await api('/auth/me');
+      await setSession(data.user, token);
+    } catch {
+      clearSession();
+      notify('Could not complete sign-in. Try again.', 'error');
+    }
+  }
+
+  function oauthStartUrl(provider) {
+    const returnTo = `${window.location.origin}${window.location.pathname}`;
+    return `${API_BASE}/auth/${encodeURIComponent(provider)}/start?return=${encodeURIComponent(returnTo)}`;
+  }
+
   async function restoreSession() {
+    await consumeOAuthRedirect();
+
     const token = getToken();
     if (!token) {
       applyAuthUI(null);
@@ -279,15 +388,15 @@
     const cached = getUser();
     if (cached) applyAuthUI(cached);
 
-    // Keep temporary mock sessions without hitting the API
     if (isDevSession(token)) {
-      return cached || getUser();
+      clearSession();
+      return null;
     }
 
     try {
       const data = await api('/auth/me');
       await setSession(data.user, token);
-      return data.user;
+      return getUser();
     } catch {
       clearSession();
       return null;
@@ -349,8 +458,10 @@
     isLoggedIn,
     signup,
     login,
-    mockSignIn,
+    updateProfile,
+    compressAvatar,
     loginWithGoogle,
+    oauthStartUrl,
     logout,
     deleteAccount,
     forgotPassword,

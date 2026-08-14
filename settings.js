@@ -105,6 +105,28 @@
     return user?.display || user?.email?.split('@')[0] || 'Player';
   }
 
+  function applyPhoto(el, user) {
+    if (!el) return;
+    const span = el.querySelector('span');
+    if (user?.avatarUrl) {
+      el.style.backgroundImage = `url("${user.avatarUrl}")`;
+      el.classList.add('has-photo');
+      if (span) span.hidden = true;
+    } else {
+      el.style.backgroundImage = '';
+      el.classList.remove('has-photo');
+      if (span) {
+        span.hidden = false;
+        span.textContent = loggedInInitials(user);
+      }
+    }
+  }
+
+  function loggedInInitials(user) {
+    if (!user) return 'JA';
+    return user.initials || displayName(user).replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
+  }
+
   function syncAccount() {
     const user = window.JarcadeAuth?.getUser?.() || null;
     const loggedIn = !!window.JarcadeAuth?.getToken?.() && !!user;
@@ -113,6 +135,8 @@
     const avatarEl = $('settingsAccountAvatar');
     const authBtn = $('settingsAuthBtn');
     const deleteWrap = $('settingsDeleteWrap');
+    const profilePanel = $('settingsProfilePanel');
+    const profileForm = $('settingsProfileForm');
 
     if (nameEl) nameEl.textContent = loggedIn ? displayName(user) : 'Guest';
     if (statusEl) {
@@ -120,11 +144,27 @@
         ? (user?.email || user?.role || 'Signed in')
         : 'Not signed in — favourites stay on this device';
     }
-    if (avatarEl) {
+    applyPhoto(avatarEl, loggedIn ? user : null);
+    if (!loggedIn && avatarEl) {
       const span = avatarEl.querySelector('span');
-      if (span) span.textContent = loggedIn ? (user?.initials || displayName(user).slice(0, 2).toUpperCase()) : 'JA';
+      if (span) {
+        span.hidden = false;
+        span.textContent = 'JA';
+      }
     }
     if (deleteWrap) deleteWrap.hidden = !loggedIn;
+    if (profilePanel) profilePanel.hidden = !loggedIn;
+    if (profileForm) {
+      const nameInput = $('settingsDisplayName');
+      const bioInput = $('settingsBio');
+      if (nameInput && loggedIn) nameInput.value = displayName(user);
+      if (bioInput && loggedIn) bioInput.value = user?.bio || '';
+      applyPhoto($('settingsProfileAvatar'), loggedIn ? user : null);
+      const count = $('settingsBioCount');
+      if (count) count.textContent = String((bioInput?.value || '').length);
+      const clearBtn = $('settingsAvatarClear');
+      if (clearBtn) clearBtn.hidden = !(loggedIn && user?.avatarUrl);
+    }
     if (authBtn) {
       if (loggedIn) {
         authBtn.textContent = 'Sign out';
@@ -142,6 +182,90 @@
         authBtn.onclick = null;
       }
     }
+  }
+
+  function wireProfileForm() {
+    const form = $('settingsProfileForm');
+    if (!form) return;
+    const fileInput = $('settingsAvatarFile');
+    const bioInput = $('settingsBio');
+    const clearBtn = $('settingsAvatarClear');
+    const saveBtn = $('settingsProfileSave');
+    let pendingAvatar;
+    let openedWithAvatar = '';
+
+    function currentUser() {
+      return window.JarcadeAuth?.getUser?.() || {};
+    }
+
+    function syncFromUser() {
+      const user = currentUser();
+      pendingAvatar = user.avatarUrl || '';
+      openedWithAvatar = pendingAvatar;
+    }
+
+    syncFromUser();
+    document.addEventListener('jarcade:auth-changed', syncFromUser);
+
+    bioInput?.addEventListener('input', () => {
+      const count = $('settingsBioCount');
+      if (count) count.textContent = String(bioInput.value.length);
+    });
+
+    $('settingsAvatarBtn')?.addEventListener('click', () => fileInput?.click());
+
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      try {
+        pendingAvatar = await window.JarcadeAuth.compressAvatar(file);
+        applyPhoto($('settingsProfileAvatar'), { avatarUrl: pendingAvatar, initials: loggedInInitials(currentUser()) });
+        if (clearBtn) clearBtn.hidden = false;
+      } catch (err) {
+        notify(err.message || 'Could not use that image.', 'error');
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      pendingAvatar = '';
+      applyPhoto($('settingsProfileAvatar'), { initials: loggedInInitials(currentUser()) });
+      clearBtn.hidden = true;
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!window.JarcadeAuth?.getToken?.()) {
+        notify('Sign in to edit your profile.', 'error');
+        return;
+      }
+      const display = $('settingsDisplayName')?.value.trim();
+      const bio = $('settingsBio')?.value.trim() || '';
+      if (!display) {
+        notify('Enter a display name.', 'error');
+        return;
+      }
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.classList.add('is-loading');
+      }
+      try {
+        const payload = { display, bio };
+        if (pendingAvatar !== openedWithAvatar) payload.avatarUrl = pendingAvatar;
+        await window.JarcadeAuth.updateProfile(payload);
+        syncFromUser();
+        syncAccount();
+        flashSaved();
+        notify('Profile updated.', 'success');
+      } catch (err) {
+        notify(err.message || 'Could not save profile.', 'error');
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.classList.remove('is-loading');
+        }
+      }
+    });
   }
 
   async function confirmAction({ title, message, confirmText, danger }) {
@@ -262,7 +386,12 @@
     syncToggles(settings);
     wireToggles();
     wireDataActions();
+    wireProfileForm();
     syncAccount();
+    if (window.JarcadeAuth?.whenReady) {
+      window.JarcadeAuth.whenReady().then(syncAccount).catch(() => {});
+    }
+    document.addEventListener('jarcade:auth-changed', syncAccount);
     applyExperience(settings);
     if (settings.particles && window.JarcadeDashParticles) {
       window.JarcadeDashParticles.init('dashParticleCanvas');

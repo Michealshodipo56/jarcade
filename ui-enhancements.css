@@ -370,6 +370,12 @@ html {
   transition: box-shadow 0.25s ease;
 }
 
+.header-avatar.has-photo {
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
+
 .header-profile:hover .header-avatar {
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
 }

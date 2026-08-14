@@ -3,5 +3,5 @@
  */
 window.JARCADE_API_URL = 'https://jarcade-backend.onrender.com/api';
 
-// Optional — enables Google account picker on login (set up OAuth client in Google Cloud Console)
-// window.JARCADE_GOOGLE_CLIENT_ID = 'your-client-id.apps.googleusercontent.com';
+// Google / GitHub sign-in is handled by the API OAuth routes.
+// Set GOOGLE_* and GITHUB_* secrets on the backend — no client IDs needed here.

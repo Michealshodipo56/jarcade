@@ -66,44 +66,58 @@
     setMode(false);
   };
 
-  // Wire switchBtn after functions exist
   if (switchBtn) {
     switchBtn.onclick = window.switchToSignup;
   }
 
+  function goToDashboard(message) {
+    JarcadeAuth.showAuthSuccess(message);
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+  }
+
   window.signInWithGoogle = function () {
-    enterAsSignedIn({ email: 'google@jarcade.local', username: 'Google Player' });
+    const btn = document.querySelector('.social-btn[aria-label="Continue with Google"]');
+    JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
+    window.location.href = JarcadeAuth.oauthStartUrl('google');
   };
 
   window.signInWithGitHub = function () {
-    enterAsSignedIn({ email: 'github@jarcade.local', username: 'GitHub Player' });
+    const btn = document.querySelector('.social-btn[aria-label="Continue with GitHub"]');
+    JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
+    window.location.href = JarcadeAuth.oauthStartUrl('github');
   };
 
-  /* ============================================================
-     AUTH — temporary mock sign-in (real API later)
-     ============================================================ */
-  async function enterAsSignedIn({ email, username } = {}, btn, successMsg) {
-    JarcadeAuth.setButtonLoading(btn, true, 'Entering…');
-    try {
-      await JarcadeAuth.mockSignIn({ email, username });
-      JarcadeAuth.showAuthSuccess(successMsg || 'Welcome!');
-      setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
-    } catch (err) {
-      JarcadeAuth.showAuthError(err.message || 'Could not sign in.');
-      JarcadeAuth.setButtonLoading(btn, false);
-    }
-  }
-
   if (loginForm) {
+    const remembered = window.JarcadeUI?.getRememberedLoginEmail?.();
+    if (remembered) {
+      const emailInput = document.getElementById('loginEmail');
+      const remember = document.getElementById('rememberMe');
+      if (emailInput && !emailInput.value) emailInput.value = remembered;
+      if (remember) remember.checked = true;
+    }
+
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('elBtn');
-      const login = document.getElementById('loginEmail').value.trim();
-      await enterAsSignedIn(
-        { email: login || 'player@jarcade.local', username: login || 'Player' },
-        btn,
-        'Welcome back!'
-      );
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const remember = document.getElementById('rememberMe')?.checked;
+
+      if (!email || !password) {
+        JarcadeAuth.showAuthError('Enter your email and password.');
+        return;
+      }
+
+      JarcadeAuth.setButtonLoading(btn, true, 'Signing in…');
+      try {
+        await JarcadeAuth.login({ email, password });
+        if (remember) window.JarcadeUI?.rememberLoginEmail?.(email);
+        else window.JarcadeUI?.clearRememberedLoginEmail?.();
+        goToDashboard('Welcome back!');
+      } catch (err) {
+        JarcadeAuth.showAuthError(err.message || 'Could not sign in.');
+        JarcadeAuth.setButtonLoading(btn, false);
+      }
     });
   }
 
@@ -113,28 +127,64 @@
       const btn = document.getElementById('signupBtn');
       const username = document.getElementById('signupUsername').value.trim();
       const email = document.getElementById('signupEmail').value.trim();
-      await enterAsSignedIn(
-        {
-          email: email || `${(username || 'player').toLowerCase()}@jarcade.local`,
-          username: username || email?.split('@')[0] || 'Player',
-        },
-        btn,
-        'Account created! Welcome to JARCADE.'
-      );
+      const password = document.getElementById('signupPassword').value;
+      const confirmPassword = document.getElementById('signupConfirm')?.value || password;
+
+      if (!email || !password) {
+        JarcadeAuth.showAuthError('Email and password are required.');
+        return;
+      }
+      if (password.length < 6) {
+        JarcadeAuth.showAuthError('Password must be at least 6 characters.');
+        return;
+      }
+      if (document.getElementById('signupConfirm') && password !== confirmPassword) {
+        JarcadeAuth.showAuthError('Passwords do not match.');
+        return;
+      }
+
+      JarcadeAuth.setButtonLoading(btn, true, 'Creating account…');
+      try {
+        await JarcadeAuth.signup({
+          email,
+          password,
+          confirmPassword,
+          username,
+          display: username,
+        });
+        goToDashboard('Account created! Welcome to JARCADE.');
+      } catch (err) {
+        JarcadeAuth.showAuthError(err.message || 'Could not create account.');
+        JarcadeAuth.setButtonLoading(btn, false);
+      }
     });
   }
 
   const forgotLink = document.getElementById('forgotLink');
   if (forgotLink) {
-    forgotLink.addEventListener('click', (e) => {
+    forgotLink.addEventListener('click', async (e) => {
       e.preventDefault();
-      JarcadeAuth.showAuthSuccess('Password reset will be available once auth is connected.');
+      let email = document.getElementById('loginEmail')?.value.trim() || '';
+      if (!email) {
+        email = window.prompt('Enter the email for your JARCADE account:') || '';
+        email = email.trim();
+      }
+      if (!email) {
+        JarcadeAuth.showAuthError('Enter your email to reset your password.');
+        return;
+      }
+      try {
+        const data = await JarcadeAuth.forgotPassword(email);
+        JarcadeAuth.showAuthSuccess(data.message || 'Check your email for reset instructions.');
+        if (data.resetUrl && window.confirm('Open the password reset page now?')) {
+          window.location.href = data.resetUrl;
+        }
+      } catch (err) {
+        JarcadeAuth.showAuthError(err.message || 'Could not start password reset.');
+      }
     });
   }
 
-  /* ============================================================
-     PASSWORD TOGGLE
-     ============================================================ */
   window.togglePassword = function (inputId, btn) {
     const input = document.getElementById(inputId);
     const icon = btn.querySelector('i');
