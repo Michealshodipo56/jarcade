@@ -9,6 +9,7 @@
   const USER_KEY = 'jarcadeUser';
   const LOCAL_FAV_KEY = 'favourites';
   const DEV_TOKEN_PREFIX = 'dev-mock-';
+  const OAUTH_PASS_PREFIX = 'jarcadeOAuthPass:';
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
@@ -126,6 +127,14 @@
   }
 
   async function api(path, options = {}) {
+    const result = await apiRequest(path, options);
+    if (!result.ok) {
+      throw new Error(result.data.error || `Request failed (${result.status})`);
+    }
+    return result.data;
+  }
+
+  async function apiRequest(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -149,10 +158,83 @@
       data = {};
     }
 
-    if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function decodeBase64Url(value) {
+    const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    return atob(padded);
+  }
+
+  function profileFromSupabaseToken(accessToken) {
+    const parts = String(accessToken || '').split('.');
+    if (parts.length !== 3) {
+      throw new Error('Could not read your social sign-in details.');
     }
-    return data;
+
+    let payload;
+    try {
+      payload = JSON.parse(decodeBase64Url(parts[1]));
+    } catch {
+      throw new Error('Could not read your social sign-in details.');
+    }
+
+    const meta = payload.user_metadata || {};
+    const email = String(payload.email || meta.email || '').trim();
+    if (!email) {
+      throw new Error('Your social account did not share an email address.');
+    }
+
+    const name = String(
+      meta.full_name
+      || meta.name
+      || meta.user_name
+      || meta.preferred_username
+      || email.split('@')[0]
+    ).trim();
+
+    const avatarUrl = String(meta.avatar_url || meta.picture || '').trim();
+
+    return { email, name, avatarUrl };
+  }
+
+  function oauthPasswordStorageKey(email) {
+    return `${OAUTH_PASS_PREFIX}${String(email || '').trim().toLowerCase()}`;
+  }
+
+  function rememberOAuthPassword(email, password) {
+    if (!email || !password) return;
+    localStorage.setItem(oauthPasswordStorageKey(email), password);
+  }
+
+  function readOAuthPassword(email) {
+    return localStorage.getItem(oauthPasswordStorageKey(email));
+  }
+
+  function createOAuthPassword() {
+    if (window.crypto?.randomUUID) {
+      return `${window.crypto.randomUUID()}${window.crypto.randomUUID()}`;
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  function mergeSessionProfile(user, profile = {}) {
+    if (!user) return user;
+    const next = { ...user };
+    const display = String(profile.display || profile.name || '').trim();
+    if (display) {
+      next.display = display;
+      next.displayName = display;
+    }
+    if (profile.avatarUrl) next.avatarUrl = profile.avatarUrl;
+    return normalizeUser(next);
+  }
+
+  async function persistSession(user, token, profile = {}) {
+    const merged = mergeSessionProfile(user, profile);
+    await setSession(merged, token);
+    return getUser();
   }
 
   function readLocalFavourites() {
@@ -215,13 +297,30 @@
   }
 
   async function signup({ email, password, confirmPassword, display, username }) {
-    const data = await api('/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, confirmPassword }),
-    });
-    await setSession(data.user, data.token);
-
     const name = String(display || username || '').trim();
+    const payload = { email, password, confirmPassword };
+    if (name) {
+      payload.display = name;
+      payload.username = name;
+    }
+
+    let result = await apiRequest('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!result.ok && name && result.status === 400) {
+      result = await apiRequest('/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, confirmPassword }),
+      });
+    }
+
+    if (!result.ok) {
+      throw new Error(result.data.error || `Request failed (${result.status})`);
+    }
+
+    await persistSession(result.data.user, result.data.token, { display: name });
     if (name) {
       try {
         await updateProfile({ display: name });
@@ -350,6 +449,65 @@
     clearSession();
   }
 
+  async function completeSocialSignIn(accessToken) {
+    const profile = profileFromSupabaseToken(accessToken);
+
+    let result = await apiRequest('/auth/oauth', {
+      method: 'POST',
+      body: JSON.stringify({ accessToken }),
+    });
+    if (result.ok) {
+      return persistSession(result.data.user, result.data.token, profile);
+    }
+
+    result = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ supabaseAccessToken: accessToken }),
+    });
+    if (result.ok) {
+      return persistSession(result.data.user, result.data.token, profile);
+    }
+
+    let password = readOAuthPassword(profile.email);
+    if (!password) {
+      password = createOAuthPassword();
+      result = await apiRequest('/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: profile.email,
+          password,
+          confirmPassword: password,
+        }),
+      });
+
+      if (result.ok) {
+        rememberOAuthPassword(profile.email, password);
+        return persistSession(result.data.user, result.data.token, profile);
+      }
+
+      if (result.status !== 409) {
+        throw new Error(result.data.error || `Request failed (${result.status})`);
+      }
+    }
+
+    if (!password) {
+      throw new Error('This email is already registered. Sign in with your password below.');
+    }
+
+    result = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: profile.email, password }),
+    });
+    if (!result.ok) {
+      throw new Error(
+        result.data.error
+        || 'Could not finish social sign-in. Use email and password, or reset your password.'
+      );
+    }
+
+    return persistSession(result.data.user, result.data.token, profile);
+  }
+
   async function consumeOAuthRedirect() {
     const params = new URLSearchParams(window.location.search);
     const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
@@ -389,11 +547,7 @@
     }
 
     try {
-      const data = await api('/auth/oauth', {
-        method: 'POST',
-        body: JSON.stringify({ accessToken }),
-      });
-      await setSession(data.user, data.token);
+      await completeSocialSignIn(accessToken);
     } catch (err) {
       clearSession();
       notify(err.message || 'Could not complete sign-in. Try again.', 'error');
