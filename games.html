@@ -373,10 +373,7 @@
       const moreBtn = section.querySelector(".section-see-more-btn");
       const lessBtn = section.querySelector(".section-see-less-btn");
       const loading = section.querySelector(".section-loading");
-      const countEl = section.querySelector(".cat-count");
-
       if (loading) loading.remove();
-      if (countEl) countEl.textContent = "(" + games.length.toLocaleString() + ")";
 
       const currentCount = grid.childElementCount;
       const target       = state.visible;
@@ -462,7 +459,6 @@
         section.innerHTML = `
           <div class="games-type">
             <h2 class="games-cat-title">${escHtml(meta.label)}</h2>
-            <span class="cat-count"></span>
           </div>
           <div class="section-loading">
             <i class="fa-solid fa-circle-notch"></i> Loading games…
@@ -598,9 +594,6 @@
         section.querySelector(".section-see-less-btn").classList.add("hidden");
         section.querySelector(".no-more-label")?.remove();
 
-        // Update count label
-        const countEl = section.querySelector(".cat-count");
-        if (countEl) countEl.textContent = "(" + matched.length.toLocaleString() + " match" + (matched.length !== 1 ? "es" : "") + ")";
       });
     }
 

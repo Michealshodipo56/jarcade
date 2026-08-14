@@ -298,10 +298,11 @@
     return readLocalFavourites();
   }
 
-  async function addFavourite({ name, img, onclick }) {
+  async function addFavourite({ name, img, onclick, playArgs }) {
     const list = readLocalFavourites();
     const idx = list.findIndex((f) => f.name === name);
     const item = { name, img: img || '', onclick: onclick || '' };
+    if (Array.isArray(playArgs) && playArgs.length) item.playArgs = playArgs;
     if (idx >= 0) list[idx] = item;
     else list.push(item);
     writeLocalFavourites(list);

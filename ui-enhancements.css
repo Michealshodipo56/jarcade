@@ -474,9 +474,9 @@ body:not([data-logged-in="true"]) .header-notif-btn { display: none; }
 }
 
 .page-transition-label {
-  font-family: 'Dynamix', 'Orbitron', Arial, sans-serif;
-  font-size: 1.1rem;
-  letter-spacing: 3px;
+  font-family: 'Bebas Neue', 'Outfit', sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.5);
   text-transform: uppercase;
   animation: jarcadeLoaderPulse 1.2s ease-in-out infinite;

@@ -202,6 +202,14 @@ async function toggleFavourite(element) {
   const gameImg = gameCard.querySelector('img')?.src || '';
   const playOverlay = gameCard.querySelector('.play-overlay');
   const onclickAttr = playOverlay?.getAttribute('onclick') || '';
+  let playArgs = null;
+  if (playOverlay?.dataset.playArgs) {
+    try {
+      playArgs = JSON.parse(playOverlay.dataset.playArgs);
+    } catch {
+      playArgs = null;
+    }
+  }
 
   let favourites = getFavourites();
   const existingIndex = favourites.findIndex((f) => f.name === gameName);
@@ -210,7 +218,7 @@ async function toggleFavourite(element) {
   try {
     if (window.JarcadeAuth?.getToken()) {
       if (isAdding) {
-        await JarcadeAuth.addFavourite({ name: gameName, img: gameImg, onclick: onclickAttr });
+        await JarcadeAuth.addFavourite({ name: gameName, img: gameImg, onclick: onclickAttr, playArgs });
       } else {
         await JarcadeAuth.removeFavourite(gameName);
       }
@@ -218,7 +226,7 @@ async function toggleFavourite(element) {
       saveFavourites(favourites);
     } else {
       if (isAdding) {
-        favourites.push({ name: gameName, img: gameImg, onclick: onclickAttr });
+        favourites.push({ name: gameName, img: gameImg, onclick: onclickAttr, playArgs });
       } else {
         favourites.splice(existingIndex, 1);
       }

@@ -143,15 +143,6 @@
   background-clip: text;
 }
 
-.games-page .cat-count {
-  display: inline;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.4);
-  letter-spacing: 0.04em;
-  margin: 0;
-}
-
 .games-page .games-section-line {
   margin: 18px 0 22px;
   border: none;

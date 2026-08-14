@@ -1,0 +1,225 @@
+/* ============================================================
+   JARCADE Favourites — dashboard cyan / Outfit redesign
+   ============================================================ */
+
+.favourites-page .favourites-main {
+  padding: 16px 18px 36px 10px;
+  padding-top: calc(var(--header-h) + 12px) !important;
+  position: relative;
+  z-index: 1;
+}
+
+.favourites-page-head {
+  margin: 0 0 1.35rem;
+  max-width: 720px;
+}
+
+.favourites-page-title {
+  margin: 0 0 0.35rem;
+  font-family: "Bebas Neue", "Outfit", sans-serif;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.favourites-page-sub {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.favourites-page .favourites-count {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 77, 109, 0.85);
+}
+
+.favourites-page .favourites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.favourites-page .favourites-grid .game {
+  width: 100%;
+  margin: 0;
+  border-radius: 16px;
+  background: rgba(12, 18, 32, 0.85);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  transition:
+    transform 0.35s var(--ease),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    background 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.favourites-page .favourites-grid .game.is-removing {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.favourites-page .favourites-grid .game .game-img-div {
+  height: 120px;
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+
+.favourites-page .favourites-grid .game-text {
+  padding: 11px 12px 14px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.favourites-page .favourites-grid .name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #fff;
+  letter-spacing: 0.01em;
+}
+
+.favourites-page .favourites-grid .game:hover:not(:has(.card-rating:hover)) {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(14, 22, 40, 0.95);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 22px rgba(56, 189, 248, 0.15);
+}
+
+.favourites-page .play-overlay i {
+  color: var(--accent);
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+
+.favourites-page .favourites-empty {
+  text-align: left;
+  padding: 36px 4px 48px;
+  color: rgba(255, 255, 255, 0.42);
+  overflow: hidden;
+  max-width: 420px;
+}
+
+.favourites-page .favourites-empty-ghost {
+  position: relative;
+  height: 42px;
+  margin: 0 0 14px;
+  overflow: hidden;
+}
+
+.favourites-page .favourites-empty-ghost i {
+  position: absolute;
+  top: 0;
+  font-size: 1.8rem;
+  color: rgba(255, 77, 109, 0.75);
+  filter: drop-shadow(0 0 10px rgba(255, 77, 109, 0.35));
+  animation: favouritesGhostCruise 8s linear infinite;
+}
+
+@keyframes favouritesGhostCruise {
+  0% { left: -2rem; }
+  100% { left: 100%; }
+}
+
+.favourites-page .favourites-empty p {
+  margin: 0 0 6px;
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.favourites-page .favourites-empty span {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.favourites-page .favourites-empty a {
+  color: #7dd3fc;
+  text-decoration: none;
+}
+
+.favourites-page .favourites-empty a:hover {
+  text-decoration: underline;
+}
+
+.favourites-page .favourites-main .site-footer {
+  margin: 28px -18px 0 -10px;
+  width: calc(100% + 28px);
+  border-top: 1px solid var(--border);
+  background: #02040a;
+}
+
+.favourites-page .footer-logo {
+  filter: drop-shadow(0 2px 12px rgba(56, 189, 248, 0.28));
+}
+
+.favourites-page .footer-logo:hover {
+  filter: drop-shadow(0 2px 18px rgba(56, 189, 248, 0.45));
+}
+
+.favourites-page .footer-socials a:hover {
+  color: #7dd3fc;
+  filter: drop-shadow(0 4px 8px rgba(56, 189, 248, 0.35));
+}
+
+.favourites-page .footer-nav a:hover {
+  color: #7dd3fc;
+}
+
+@media (max-width: 850px) {
+  .favourites-page .favourites-main {
+    padding: 12px 12px 28px !important;
+    padding-top: calc(56px + 14px) !important;
+  }
+
+  .favourites-page .favourites-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+  }
+
+  .favourites-page .favourites-grid .game .game-img-div {
+    height: 112px;
+  }
+
+  .favourites-page .favourites-main .site-footer {
+    margin-left: -12px;
+    margin-right: -12px;
+    width: calc(100% + 24px);
+  }
+}
+
+@media (max-width: 480px) {
+  .favourites-page .favourites-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .favourites-page .favourites-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favourites-page .favourites-empty-ghost i {
+    animation: none;
+    left: 0;
+  }
+
+  .favourites-page .favourites-grid .game {
+    transition: none !important;
+  }
+}

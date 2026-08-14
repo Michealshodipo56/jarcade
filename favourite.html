@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Favourites - JARCADE</title>
+  <title>JARCADE — Favourites</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="favourite.css">
   <script src="config.js"></script>
   <script src="notifications.js" defer></script>
   <script src="notif-inbox.js" defer></script>
@@ -21,43 +22,22 @@
   <script src="animations.js" defer></script>
   <script src="auth.js" defer></script>
   <script src="main.js" defer></script>
-  <style>
-    .fav-title {
-      font-size: 2em;
-      margin: 1.2em 0 0.5em;
-      text-align: center;
-      background: linear-gradient(135deg, #ffcc00, #007bff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      font-family: 'Orbitron', sans-serif;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-    .game-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      padding: 20px;
-      justify-content: center;
-    }
-    .no-favs {
-      text-align: center;
-      font-size: 1.2em;
-      margin-top: 50px;
-      color: #888;
-    }
-  </style>
+  <script src="dash-particles.js" defer></script>
+  <script src="favourite.js" defer></script>
 </head>
 
-<body>
+<body class="dashboard-page favourites-page">
 
+  <canvas id="dashParticleCanvas" class="dash-particle-canvas" aria-hidden="true"></canvas>
+  <div class="dash-vignette" aria-hidden="true"></div>
+  <div class="dash-frame" aria-hidden="true"></div>
+
+  <div id="notification" class="notification"></div>
 
   <!-- ===== SITE HEADER ===== -->
   <header id="site-header">
-    <div class="menu" id="menuBtn">
-      <i class="fa-solid fa-bars"></i>
-    </div>
+    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
+
     <div class="header-search-wrap" id="headerSearchWrap">
       <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
       <input
@@ -69,15 +49,19 @@
         autocomplete="off"
       >
     </div>
+
     <div class="header-actions">
       <button class="header-search-toggle" id="headerSearchToggle" aria-label="Toggle search" type="button">
         <i class="fa-solid fa-magnifying-glass"></i>
       </button>
+
       <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
-      <button class="header-login-btn" id="headerLoginBtn" onclick="toggleLogin()" type="button" aria-label="Login">
+
+      <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
         <i class="fa-solid fa-right-to-bracket"></i>
         <span>Login</span>
       </button>
+
       <a href="favourite.html" class="header-fav-btn" id="headerFavBtn" aria-label="Favourites" title="Favourites" aria-hidden="true">
         <i class="fa-solid fa-heart"></i>
       </a>
@@ -93,150 +77,108 @@
     </div>
   </header>
 
-  <!-- Notification Popup -->
-  <div id="notification" class="notification"></div>
-
   <div class="container">
+    <!-- ===== SIDEBAR ===== -->
     <div class="side-div">
-      <div class="side-bar">
+      <div class="side-bar" id="sidebar">
         <div class="line"></div>
         <div class="line2"></div>
         <div class="line3"></div>
-        <div class="remove">&times;</div>
+        <div class="remove" id="removeBtn">&times;</div>
+
         <div class="logo">
           <a href="index.html">
             <img src="images/logo.webp" alt="Jarcade Logo" class="logo-img">
           </a>
         </div>
+
         <nav class="section">
-          <a href="dashboard.html" class="sc">
-            <i class="fa-solid fa-house"></i> <span>Home</span>
+          <a href="dashboard.html" class="sc home-link">
+            <i class="fa-solid fa-house"></i><span>Home</span>
           </a>
-          <a href="games.html" class="sc">
-            <i class="fa-solid fa-gamepad"></i> <span>Games</span>
+          <a href="games.html" class="sc games-link">
+            <i class="fa-solid fa-gamepad"></i><span>Games</span>
           </a>
           <a href="help.html" class="sc">
-            <i class="fa-solid fa-circle-question"></i> <span>Help</span>
+            <i class="fa-solid fa-circle-question"></i><span>Help</span>
           </a>
           <a href="settings.html" class="sc">
-            <i class="fa-solid fa-gear"></i> <span>Settings</span>
+            <i class="fa-solid fa-gear"></i><span>Settings</span>
           </a>
           <a href="upload.html" class="sc upload-link">
-            <i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload Game</span>
+            <i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Game</span>
           </a>
         </nav>
+
         <hr class="hr hr-bottom">
+
         <nav class="section section-secondary">
           <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
-            <i class="fa-solid fa-users"></i> <span>Community</span>
+            <i class="fa-solid fa-users"></i><span>Community</span>
           </a>
           <a href="" class="sc">
-            <i class="fa-solid fa-rss"></i> <span>News</span>
+            <i class="fa-solid fa-rss"></i><span>News</span>
           </a>
-          <!-- Login/Logout in sidebar -->
-          <button class="sidebar-login-btn sidebar-login-link sc" onclick="toggleLogin()" type="button" aria-label="Login">
-            <i class="fa-solid fa-right-to-bracket"></i> <span>Login</span>
+          <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
+            <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
           </button>
           <button class="sidebar-login-btn sidebar-logout-btn sc" onclick="toggleLogin()" type="button" aria-label="Logout">
-            <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
+            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
           </button>
         </nav>
+
+        <aside class="dash-promo" aria-label="Upload promo">
+          <h3>Share a Classic</h3>
+          <p>Upload your favourite J2ME jars and grow the arcade.</p>
+          <a href="upload.html" class="dash-promo-btn">Upload Now</a>
+        </aside>
       </div>
     </div>
 
-    <div class="main main-with-header">
-      <div class="fav-title">Your Favourite Games</div>
-      <div id="favourite-list" class="game-grid">
-        <!-- Favourites will be loaded here -->
-      </div>
-    </div>
-  </div>
+    <main class="main favourites-main main-with-header">
+      <header class="favourites-page-head reveal-up">
+        <h1 class="favourites-page-title">Favourites</h1>
+        <p class="favourites-page-sub">Your saved games — heart a title from the arcade to add it here.</p>
+        <span class="favourites-count" id="favouritesCount" hidden></span>
+      </header>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      if (window.JarcadeAuth?.whenReady) {
-        JarcadeAuth.whenReady().then(() => syncFavouritesFromServer().then(renderFavourites)).catch(renderFavourites);
-      } else {
-        syncFavouritesFromServer().then(renderFavourites).catch(renderFavourites);
-      }
-    });
+      <div id="favourite-list" class="favourites-grid" aria-live="polite"></div>
 
-    function renderFavourites() {
-      const favList = document.getElementById('favourite-list');
-      const favourites = getFavourites();
-
-      if (favourites.length === 0) {
-        favList.innerHTML = '<div class="no-favs">You haven\'t added any games to your favourites yet!</div>';
-        return;
-      }
-
-      favList.innerHTML = '';
-
-      favourites.forEach(game => {
-        const gameDiv = document.createElement('div');
-        gameDiv.className = 'game';
-        gameDiv.dataset.gameName = game.name;
-        gameDiv.innerHTML = `
-          <div class="game-img-div">
-            <img loading="lazy" src="${game.img}" alt="${game.name}">
-            <div onclick="${game.onclick}" class="play-overlay"><i class="fa-solid fa-gamepad"></i></div>
-          </div>
-          <div class="game-text">
-            <div class="name">${game.name}</div>
-            <div class="star">
-               <div class="stars-group">
-                <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-                <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-                <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-                <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-                <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              </div>
-              <i class="fa-solid fa-heart favourite-icon active"></i>
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div class="footer-brand">
+            <a href="index.html" class="footer-logo" aria-label="JARCADE Home">
+              <img src="images/logo.webp" alt="JARCADE Logo" class="footer-logo-img">
+            </a>
+            <p class="footer-tagline">Classic Java games, reborn in your browser.</p>
+            <div class="footer-socials">
+              <a href="https://www.facebook.com/profile.php?id=61577225696695" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
+              <a href="" aria-label="Twitter / X"><i class="fa-brands fa-x-twitter"></i></a>
+              <a href="" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+              <a href="" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
             </div>
           </div>
-        `;
+          <nav class="footer-nav" aria-label="Footer navigation">
+            <a href="games.html">All Games</a>
+            <a href="favourite.html">Favourites</a>
+            <a href="help.html">Help</a>
+            <a href="help.html#contact">Support</a>
+            <a href="upload.html">Upload</a>
+            <a href="settings.html">Settings</a>
+            <a href="">Privacy Policy</a>
+            <a href="">Terms &amp; Conditions</a>
+          </nav>
+          <p class="footer-desc">
+            JARCADE is home to classic J2ME mobile games playable directly in your browser — no downloads, no installs required. From action and adventure to racing and strategy, rediscover the golden era of mobile gaming.
+          </p>
+          <div class="footer-bottom">
+            <span>&copy; 2026 JARCADE. All rights reserved.</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
 
-        const heart = gameDiv.querySelector('.favourite-icon');
-        heart.addEventListener('click', (event) => {
-          event.stopPropagation();
-          removeFromFavs(game.name, gameDiv, heart);
-        });
-
-        favList.appendChild(gameDiv);
-      });
-
-      initializeGameVotes(favList);
-    }
-
-    function removeFromFavs(name, gameCard, heart) {
-      const remove = async () => {
-        try {
-          if (window.JarcadeAuth?.getToken()) {
-            await JarcadeAuth.removeFavourite(name);
-            const favourites = await JarcadeAuth.fetchFavourites();
-            saveFavourites(favourites);
-          } else {
-            let favourites = getFavourites().filter((f) => f.name !== name);
-            saveFavourites(favourites);
-          }
-        } catch (err) {
-          showNotification(err.message || 'Could not remove favourite.', 'error');
-          return;
-        }
-
-        setFavouriteState(heart, false);
-        gameCard.style.opacity = '0';
-        gameCard.style.transform = 'scale(0.8)';
-
-        setTimeout(() => {
-          renderFavourites();
-        }, 300);
-
-        showNotification(`Removed ${name} from favourites!`, 'success');
-      };
-      remove();
-    }
-  </script>
   <!-- Platform Selection Modal -->
   <div id="choiceModal" class="modal">
     <div class="modal-content">
@@ -257,13 +199,11 @@
   </div>
 
   <!-- Info Modal -->
-  <!-- Info Modal -->
   <div id="infoModal" class="modal">
     <div class="modal-content info-modal-content">
       <button class="info-close-btn" onclick="closeInfoModal()" aria-label="Close">&#x2715;</button>
 
       <div class="info-body">
-        <!-- LEFT COLUMN -->
         <div class="info-left-col">
           <div class="info-game-img-wrap">
             <img loading="lazy" id="infoThumb" src="" alt="" class="info-game-img">
@@ -294,7 +234,6 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN -->
         <div class="info-right-col">
           <div class="info-top-badges">
             <span class="info-genre-badge" id="infoGenreBadge">ACTION</span>
@@ -315,10 +254,8 @@
           </button>
         </div>
       </div>
-
     </div>
   </div>
-
 
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading game…" aria-hidden="true" aria-live="polite"></div>
 
