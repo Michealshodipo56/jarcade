@@ -134,7 +134,7 @@
     return result.data;
   }
 
-  async function apiRequest(path, options = {}) {
+  async function apiRequest(path, options = {}, attempt = 0) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -142,12 +142,17 @@
     let res;
     try {
       res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-    } catch {
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+        return apiRequest(path, options, attempt + 1);
+      }
+
       const origin = window.location.origin && window.location.origin !== 'null'
         ? window.location.origin
         : 'your site URL';
       throw new Error(
-        `Cannot reach the API (${API_BASE}). Add "${origin}" to CORS_ORIGIN on Render, then redeploy the backend.`
+        `Could not reach the JARCADE API (${API_BASE}). The server may be waking up — wait a moment and try again. If it keeps failing, confirm CORS_ORIGIN on Render includes "${origin}" (no trailing slash) and redeploy.`
       );
     }
 
@@ -156,6 +161,11 @@
       data = await res.json();
     } catch {
       data = {};
+    }
+
+    if (res.status >= 502 && attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+      return apiRequest(path, options, attempt + 1);
     }
 
     return { ok: res.ok, status: res.status, data };
@@ -449,7 +459,21 @@
     clearSession();
   }
 
+  async function wakeUpApi() {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const res = await fetch(`${API_BASE}/health`, { method: 'GET' });
+        if (res.ok) return true;
+      } catch {
+        /* retry while Render cold-starts */
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+    }
+    return false;
+  }
+
   async function completeSocialSignIn(accessToken) {
+    await wakeUpApi();
     const profile = profileFromSupabaseToken(accessToken);
 
     let result = await apiRequest('/auth/oauth', {
