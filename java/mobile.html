@@ -435,7 +435,8 @@
     }
 
     function setupLauncherMode() {
-      if (new URLSearchParams(window.location.search).has('jars')) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('jars') || params.has('localjar')) {
         return;
       }
 

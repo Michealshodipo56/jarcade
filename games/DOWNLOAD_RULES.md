@@ -15,16 +15,16 @@ Each **game title** should have up to **two builds**:
 
 For **both** mobile and desktop builds:
 
-1. **Prefer landscape** (width > height), e.g. `800×480`, `640×360`, `320×240`.
-2. **Only if no landscape build exists** for that title → use **portrait** (height > width), e.g. `480×800`, `360×640`, `240×320`.
+1. **Prefer landscape** (width > height), e.g. `800×480`, `640×360`, `400×240`, `320×240`.
+2. **Only if no landscape build exists** for that title → use **portrait** (height > width), e.g. `480×800`, `360×640`, `240×400`, `240×320`.
 
-Landscape is the main priority. Portrait is a fallback, never the first choice when a landscape build is available.
+Landscape is the main objective for every device. Portrait is a fallback, never the first choice when a landscape build is available.
 
 ---
 
 ## 2. Resolution — largest available, then step down
 
-Within the chosen orientation (landscape or portrait):
+Within the chosen orientation (landscape, or portrait only as fallback):
 
 1. **Download the largest screen size available** for that title and control type.
 2. If that exact size is **not** available → download the **next largest** size that is available.
@@ -49,7 +49,15 @@ Within the chosen orientation (landscape or portrait):
 | 3 | 240×400 | Next largest portrait |
 | … | … | Keep stepping down |
 
-Size is taken from the filename, folder path, or JAR manifest when possible.
+Size is taken from the filename, folder path, `resolution` field, or JAR path when possible.
+
+Selection is implemented in `mobile_selection.py` and used by every downloader. Scoring order:
+
+1. Landscape beats portrait
+2. Larger screen beats smaller screen
+3. Touch beats non-touch (mobile)
+
+If a landscape build is later found for a title that only had portrait, **replace** the portrait file.
 
 ---
 
@@ -119,4 +127,4 @@ For each game title in the catalog:
 
 ---
 
-*Last updated: 2026-07-21*
+*Last updated: 2026-08-14*

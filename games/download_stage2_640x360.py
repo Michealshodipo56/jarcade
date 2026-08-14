@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Stage 2: download 640×360 landscape and 360×640 portrait JARs.
+Stage 2 helper: download 640×360 landscape and 360×640 portrait JARs.
 
 Policy per game title:
   1. Prefer 640×360 landscape
-  2. Fall back to 360×640 portrait
-  3. Skip titles that already have a mobile JAR unless the new build is
-     landscape and the existing file is portrait-only (then replace)
+  2. Fall back to 360×640 portrait only if landscape is missing
+  3. Replace an existing file when the new build scores higher
+     (landscape over portrait, then larger size, then touch)
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from mobile_selection import (
     candidate_from_index_entry,
     candidate_from_path,
     group_by_game,
+    is_better_candidate,
     normalize_game_key,
     pick_best_variant,
 )
@@ -147,12 +148,7 @@ def download_jar(url: str, dest: Path, retries: int = 3) -> None:
 
 
 def should_skip(existing: Path, winner: JarCandidate) -> bool:
-    existing_c = candidate_from_path(existing)
-    if winner.is_landscape and existing_c.is_portrait:
-        return False
-    if winner.area > existing_c.area:
-        return False
-    return True
+    return not is_better_candidate(winner, candidate_from_path(existing))
 
 
 def main() -> int:

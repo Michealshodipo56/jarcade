@@ -55,7 +55,7 @@ def main() -> int:
         "totalBefore": len(paths),
         "totalAfter": len(keep),
         "removedCount": len(remove),
-        "policy": "landscape-first-then-portrait",
+        "policy": "landscape-first-largest-size-then-portrait",
         "keep": keep,
         "remove": remove,
     }

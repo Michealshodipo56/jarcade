@@ -1,457 +1,609 @@
 {
-  "stage": "1-480x800-touch",
-  "total": 64,
-  "portrait480x800": 52,
+  "stage": "1-landscape-800x480-then-portrait-480x800",
+  "total": 60,
+  "portrait480x800": 48,
   "landscape800x480": 12,
-  "touchHinted": 43,
+  "touchHinted": 40,
   "games": [
-    {
-      "name": "3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402.jar",
-      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402"
-    },
-    {
-      "name": "3D_Rollercoaster_Rush_480x800_Samsung-508540.jar",
-      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3D_Rollercoaster_Rush_480x800_Samsung-508540.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "3D_Rollercoaster_Rush_480x800_Samsung-508540"
-    },
-    {
-      "name": "3in1_Puzzle_Games_480x800_HTC_HD2-543429.jar",
-      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3in1_Puzzle_Games_480x800_HTC_HD2-543429.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "3in1_Puzzle_Games_480x800_HTC_HD2-543429"
-    },
-    {
-      "name": "3in1_Puzzle_Games_480x800_Samsung_H1-543430.jar",
-      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3in1_Puzzle_Games_480x800_Samsung_H1-543430.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "3in1_Puzzle_Games_480x800_Samsung_H1-543430"
-    },
-    {
-      "name": "Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984.jar",
-      "url": "https://archive.org/download/mobiles24j2me/A.zip/Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984"
-    },
-    {
-      "name": "Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985.jar",
-      "url": "https://archive.org/download/mobiles24j2me/A.zip/Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985"
-    },
-    {
-      "name": "Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911.jar",
-      "url": "https://archive.org/download/mobiles24j2me/A.zip/Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911"
-    },
-    {
-      "name": "Brick_And_Bubble_Revolution_480x800_HTC-524139.jar",
-      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_And_Bubble_Revolution_480x800_HTC-524139.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Brick_And_Bubble_Revolution_480x800_HTC-524139"
-    },
-    {
-      "name": "Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140.jar",
-      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140"
-    },
-    {
-      "name": "Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141.jar",
-      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141"
-    },
-    {
-      "name": "Brick_Breaker_Revolution_2_480x800_HTC_HD2-570433.jar",
-      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_Breaker_Revolution_2_480x800_HTC_HD2-570433.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Brick_Breaker_Revolution_2_480x800_HTC_HD2-570433"
-    },
-    {
-      "name": "Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434.jar",
-      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434"
-    },
-    {
-      "name": "Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310"
-    },
-    {
-      "name": "Cake_Mania_-_My_Story_480x800_HTC_HD2-543522.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cake_Mania_-_My_Story_480x800_HTC_HD2-543522.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Cake_Mania_-_My_Story_480x800_HTC_HD2-543522"
-    },
-    {
-      "name": "Captain_America_-_Sentinel_Of_Liberty_480x800-522118.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Captain_America_-_Sentinel_Of_Liberty_480x800-522118.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Captain_America_-_Sentinel_Of_Liberty_480x800-522118"
-    },
-    {
-      "name": "Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893"
-    },
-    {
-      "name": "Crazy_Monkey_Spin_480x800_SE_X1-364087.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Crazy_Monkey_Spin_480x800_SE_X1-364087.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Crazy_Monkey_Spin_480x800_SE_X1-364087"
-    },
-    {
-      "name": "Cube_Smashers_480x800_SE_X1-372794.jar",
-      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cube_Smashers_480x800_SE_X1-372794.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Cube_Smashers_480x800_SE_X1-372794"
-    },
-    {
-      "name": "DChoc_Classics_-_Pyramid_Bloxx_480x800_HTC_HD2-541089.jar",
-      "url": "https://archive.org/download/mobiles24j2me/D.zip/DChoc_Classics_-_Pyramid_Bloxx_480x800_HTC_HD2-541089.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "DChoc_Classics_-_Pyramid_Bloxx_480x800_HTC_HD2-541089"
-    },
-    {
-      "name": "DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090.jar",
-      "url": "https://archive.org/download/mobiles24j2me/D.zip/DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090"
-    },
-    {
-      "name": "Demon_Killer_480x800_SE_X1-421470.jar",
-      "url": "https://archive.org/download/mobiles24j2me/D.zip/Demon_Killer_480x800_SE_X1-421470.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Demon_Killer_480x800_SE_X1-421470"
-    },
-    {
-      "name": "_2A_2ASpecial Games Collection/Best New Java Games Pack (128x128 240x320)/FaceBreaker (480x800) x1 - Mastiwap.Com.jar",
-      "url": "https://archive.org/download/HugeJavaMobileGameDump/Huge%20Java%20Mobile%20Game%20Dump%20%28mastiwap%20dir%201%29.zip/_2A_2ASpecial%20Games%20Collection%2FBest%20New%20Java%20Games%20Pack%20%28128x128%20240x320%29%2FFaceBreaker%20%28480x800%29%20x1%20-%20Mastiwap.Com.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "FaceBreaker (480x800) x1"
-    },
-    {
-      "name": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Diamond2-460828.jar",
-      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fantasy_Warrior_Legends_480x800_HTC_Touch_Diamond2-460828.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Diamond2-460828"
-    },
-    {
-      "name": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827.jar",
-      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827"
-    },
-    {
-      "name": "Fantasy_Warrior_Legends_480x800_Samsung_H1-457406.jar",
-      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fantasy_Warrior_Legends_480x800_Samsung_H1-457406.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Fantasy_Warrior_Legends_480x800_Samsung_H1-457406"
-    },
-    {
-      "name": "Generator_Rex_480x800-531439.jar",
-      "url": "https://archive.org/download/mobiles24j2me/G.zip/Generator_Rex_480x800-531439.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Generator_Rex_480x800-531439"
-    },
-    {
-      "name": "Gorilla_Rampage_480x800-443650.jar",
-      "url": "https://archive.org/download/mobiles24j2me/G.zip/Gorilla_Rampage_480x800-443650.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Gorilla_Rampage_480x800-443650"
-    },
-    {
-      "name": "Gorilla_Rampage_480x800_Samsung_H1-443651.jar",
-      "url": "https://archive.org/download/mobiles24j2me/G.zip/Gorilla_Rampage_480x800_Samsung_H1-443651.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Gorilla_Rampage_480x800_Samsung_H1-443651"
-    },
-    {
-      "name": "Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597.jar",
-      "url": "https://archive.org/download/mobiles24j2me/H.zip/Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597"
-    },
-    {
-      "name": "Hungry_Worms_480x800-570483.jar",
-      "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Worms_480x800-570483.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Hungry_Worms_480x800-570483"
-    },
-    {
-      "name": "Hungry_Worms_480x800_SE_X1-570484.jar",
-      "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Worms_480x800_SE_X1-570484.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Hungry_Worms_480x800_SE_X1-570484"
-    },
-    {
-      "name": "Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054.jar",
-      "url": "https://archive.org/download/mobiles24j2me/J.zip/Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054"
-    },
-    {
-      "name": "Mind_Games_2_480x800_LG_GD900-326192.jar",
-      "url": "https://archive.org/download/mobiles24j2me/M.zip/Mind_Games_2_480x800_LG_GD900-326192.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Mind_Games_2_480x800_LG_GD900-326192"
-    },
-    {
-      "name": "My_Little_Farm_480x800_Samsung_S8000_Jet-473817.jar",
-      "url": "https://archive.org/download/mobiles24j2me/M.zip/My_Little_Farm_480x800_Samsung_S8000_Jet-473817.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "My_Little_Farm_480x800_Samsung_S8000_Jet-473817"
-    },
-    {
-      "name": "Phoenix_480x800_LG-531126.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_LG-531126.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Phoenix_480x800_LG-531126"
-    },
-    {
-      "name": "Phoenix_480x800_LG_GT950-543452.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_LG_GT950-543452.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Phoenix_480x800_LG_GT950-543452"
-    },
-    {
-      "name": "Phoenix_480x800_Samsung_S8000-543453.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_Samsung_S8000-543453.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Phoenix_480x800_Samsung_S8000-543453"
-    },
-    {
-      "name": "Pizza_Shop_Mania_480x800-396779.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pizza_Shop_Mania_480x800-396779.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Pizza_Shop_Mania_480x800-396779"
-    },
-    {
-      "name": "Pyramid_Bloxx_480x800_LG_KM900_Arena-377925.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pyramid_Bloxx_480x800_LG_KM900_Arena-377925.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Pyramid_Bloxx_480x800_LG_KM900_Arena-377925"
-    },
-    {
-      "name": "Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932.jar",
-      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932"
-    },
-    {
-      "name": "Raving_Babies_480x800_Samsung_S8000-455581.jar",
-      "url": "https://archive.org/download/mobiles24j2me/R.zip/Raving_Babies_480x800_Samsung_S8000-455581.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Raving_Babies_480x800_Samsung_S8000-455581"
-    },
-    {
-      "name": "Red_Bull_Motocross_480x800_Samsung_H1-454247.jar",
-      "url": "https://archive.org/download/mobiles24j2me/R.zip/Red_Bull_Motocross_480x800_Samsung_H1-454247.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Red_Bull_Motocross_480x800_Samsung_H1-454247"
-    },
-    {
-      "name": "Shaolin_Jump_480x800_HTC_HD2-541011.jar",
-      "url": "https://archive.org/download/mobiles24j2me/S.zip/Shaolin_Jump_480x800_HTC_HD2-541011.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Shaolin_Jump_480x800_HTC_HD2-541011"
-    },
-    {
-      "name": "Shark_Or_Die_480x800_SE_X1-432469.jar",
-      "url": "https://archive.org/download/mobiles24j2me/S.zip/Shark_Or_Die_480x800_SE_X1-432469.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Shark_Or_Die_480x800_SE_X1-432469"
-    },
-    {
-      "name": "Snake_Revolution_480x800_HTC_Touch_Diamond2-344778.jar",
-      "url": "https://archive.org/download/mobiles24j2me/S.zip/Snake_Revolution_480x800_HTC_Touch_Diamond2-344778.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Snake_Revolution_480x800_HTC_Touch_Diamond2-344778"
-    },
-    {
-      "name": "South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935.jar",
-      "url": "https://archive.org/download/mobiles24j2me/S.zip/South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935"
-    },
-    {
-      "name": "Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480.jar",
-      "url": "https://archive.org/download/mobiles24j2me/T.zip/Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480"
-    },
-    {
-      "name": "Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532.jar",
-      "url": "https://archive.org/download/mobiles24j2me/T.zip/Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532"
-    },
-    {
-      "name": "Vegas_Casino_Cruise_480x800_Samsung_i8000-570498.jar",
-      "url": "https://archive.org/download/mobiles24j2me/V.zip/Vegas_Casino_Cruise_480x800_Samsung_i8000-570498.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Vegas_Casino_Cruise_480x800_Samsung_i8000-570498"
-    },
-    {
-      "name": "Zip_Trix_Battle_480x800_SE_Xperia_X1-543463.jar",
-      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zip_Trix_Battle_480x800_SE_Xperia_X1-543463.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Zip_Trix_Battle_480x800_SE_Xperia_X1-543463"
-    },
-    {
-      "name": "Zombie_Mob_Defense_480x800-531186.jar",
-      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zombie_Mob_Defense_480x800-531186.jar",
-      "orient": "portrait",
-      "touchHint": false,
-      "jar": "Zombie_Mob_Defense_480x800-531186"
-    },
-    {
-      "name": "Zombie_Quest_480x800_Samsung_i8000-540855.jar",
-      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zombie_Quest_480x800_Samsung_i8000-540855.jar",
-      "orient": "portrait",
-      "touchHint": true,
-      "jar": "Zombie_Quest_480x800_Samsung_i8000-540855"
-    },
     {
       "name": "24_-_Jack_Bauer_800x480_SE_X1-389524.jar",
       "url": "https://archive.org/download/mobiles24j2me/%23.zip/24_-_Jack_Bauer_800x480_SE_X1-389524.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "24_-_Jack_Bauer_800x480_SE_X1-389524"
+      "jar": "24_-_Jack_Bauer_800x480_SE_X1-389524",
+      "width": 800,
+      "height": 480,
+      "gameKey": "24jackbauersex1"
     },
     {
       "name": "Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar",
       "url": "https://archive.org/download/mobiles24j2me/B.zip/Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822"
+      "jar": "Beach_Games_12-Pack_800x480_SE_Xperia_X1i-301822",
+      "width": 800,
+      "height": 480,
+      "gameKey": "beachgames12packse"
     },
     {
       "name": "Collapse_800x480_SE_X1i-375185.jar",
       "url": "https://archive.org/download/mobiles24j2me/C.zip/Collapse_800x480_SE_X1i-375185.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Collapse_800x480_SE_X1i-375185"
+      "jar": "Collapse_800x480_SE_X1i-375185",
+      "width": 800,
+      "height": 480,
+      "gameKey": "collapsesex1i"
     },
     {
       "name": "Fishing_Off_The_Hook_800x480_SE_X1-398637.jar",
       "url": "https://archive.org/download/mobiles24j2me/F.zip/Fishing_Off_The_Hook_800x480_SE_X1-398637.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Fishing_Off_The_Hook_800x480_SE_X1-398637"
+      "jar": "Fishing_Off_The_Hook_800x480_SE_X1-398637",
+      "width": 800,
+      "height": 480,
+      "gameKey": "fishingoffthehooksex1"
     },
     {
       "name": "Hungry_Cats_800x480_Samsung_S8000-574618.jar",
       "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Cats_800x480_Samsung_S8000-574618.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Hungry_Cats_800x480_Samsung_S8000-574618"
+      "jar": "Hungry_Cats_800x480_Samsung_S8000-574618",
+      "width": 800,
+      "height": 480,
+      "gameKey": "hungrycats00"
     },
     {
       "name": "My_Little_Farm_800x480_Samsung_B7610-472980.jar",
       "url": "https://archive.org/download/mobiles24j2me/M.zip/My_Little_Farm_800x480_Samsung_B7610-472980.jar",
       "orient": "landscape",
       "touchHint": false,
-      "jar": "My_Little_Farm_800x480_Samsung_B7610-472980"
+      "jar": "My_Little_Farm_800x480_Samsung_B7610-472980",
+      "width": 800,
+      "height": 480,
+      "gameKey": "mylittlefarm"
     },
     {
       "name": "Pony_Defender_800x480-1.0-605777.jar",
       "url": "https://archive.org/download/mobiles24j2me/P.zip/Pony_Defender_800x480-1.0-605777.jar",
       "orient": "landscape",
       "touchHint": false,
-      "jar": "Pony_Defender_800x480-1.0-605777"
+      "jar": "Pony_Defender_800x480-1.0-605777",
+      "width": 800,
+      "height": 480,
+      "gameKey": "ponydefender"
     },
     {
       "name": "Sallys_Spa_800x480_SE_Xperia_X1-294280.jar",
       "url": "https://archive.org/download/mobiles24j2me/S.zip/Sallys_Spa_800x480_SE_Xperia_X1-294280.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Sallys_Spa_800x480_SE_Xperia_X1-294280"
+      "jar": "Sallys_Spa_800x480_SE_Xperia_X1-294280",
+      "width": 800,
+      "height": 480,
+      "gameKey": "sallysspase"
     },
     {
       "name": "Snake_Revolution_800x480_SE_X1-344774.jar",
       "url": "https://archive.org/download/mobiles24j2me/S.zip/Snake_Revolution_800x480_SE_X1-344774.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Snake_Revolution_800x480_SE_X1-344774"
+      "jar": "Snake_Revolution_800x480_SE_X1-344774",
+      "width": 800,
+      "height": 480,
+      "gameKey": "snakerevolutionsex1"
     },
     {
       "name": "Turtle_Dash_800x480_HTC_HD2-531161.jar",
       "url": "https://archive.org/download/mobiles24j2me/T.zip/Turtle_Dash_800x480_HTC_HD2-531161.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "Turtle_Dash_800x480_HTC_HD2-531161"
+      "jar": "Turtle_Dash_800x480_HTC_HD2-531161",
+      "width": 800,
+      "height": 480,
+      "gameKey": "turtledash"
     },
     {
       "name": "Turtle_Dash_800x480_Samsung_H1-531162.jar",
       "url": "https://archive.org/download/mobiles24j2me/T.zip/Turtle_Dash_800x480_Samsung_H1-531162.jar",
       "orient": "landscape",
       "touchHint": false,
-      "jar": "Turtle_Dash_800x480_Samsung_H1-531162"
+      "jar": "Turtle_Dash_800x480_Samsung_H1-531162",
+      "width": 800,
+      "height": 480,
+      "gameKey": "turtledashh1"
     },
     {
       "name": "UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar",
       "url": "https://archive.org/download/mobiles24j2me/U.zip/UFO_Afterlight_800x480_SE_Xperia_X1i-301851.jar",
       "orient": "landscape",
       "touchHint": true,
-      "jar": "UFO_Afterlight_800x480_SE_Xperia_X1i-301851"
+      "jar": "UFO_Afterlight_800x480_SE_Xperia_X1i-301851",
+      "width": 800,
+      "height": 480,
+      "gameKey": "ufoafterlightse"
+    },
+    {
+      "name": "3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402.jar",
+      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "3D_Mini_Golf_World_Tour_480x800_Samsung_S8000-454402",
+      "width": 480,
+      "height": 800,
+      "gameKey": "3dminigolfworldtour00"
+    },
+    {
+      "name": "3D_Rollercoaster_Rush_480x800_Samsung-508540.jar",
+      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3D_Rollercoaster_Rush_480x800_Samsung-508540.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "3D_Rollercoaster_Rush_480x800_Samsung-508540",
+      "width": 480,
+      "height": 800,
+      "gameKey": "3drollercoasterrush"
+    },
+    {
+      "name": "3in1_Puzzle_Games_480x800_HTC_HD2-543429.jar",
+      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3in1_Puzzle_Games_480x800_HTC_HD2-543429.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "3in1_Puzzle_Games_480x800_HTC_HD2-543429",
+      "width": 480,
+      "height": 800,
+      "gameKey": "3in1puzzlegames"
+    },
+    {
+      "name": "3in1_Puzzle_Games_480x800_Samsung_H1-543430.jar",
+      "url": "https://archive.org/download/mobiles24j2me/%23.zip/3in1_Puzzle_Games_480x800_Samsung_H1-543430.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "3in1_Puzzle_Games_480x800_Samsung_H1-543430",
+      "width": 480,
+      "height": 800,
+      "gameKey": "3in1puzzlegamesh1"
+    },
+    {
+      "name": "Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984.jar",
+      "url": "https://archive.org/download/mobiles24j2me/A.zip/Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Advanced_Brain_Trainer_2_480x800_HTC_HD2-540984",
+      "width": 480,
+      "height": 800,
+      "gameKey": "advancedbraintrainer2"
+    },
+    {
+      "name": "Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985.jar",
+      "url": "https://archive.org/download/mobiles24j2me/A.zip/Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Advanced_Brain_Trainer_2_480x800_Samsung_H1-540985",
+      "width": 480,
+      "height": 800,
+      "gameKey": "advancedbraintrainer2h1"
+    },
+    {
+      "name": "Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911.jar",
+      "url": "https://archive.org/download/mobiles24j2me/A.zip/Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Amateur_Housewives_Fantasies_480x800_Samsung_S8000-574911",
+      "width": 480,
+      "height": 800,
+      "gameKey": "amateurhousewivesfantasies00"
+    },
+    {
+      "name": "Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140.jar",
+      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Brick_And_Bubble_Revolution_480x800_Samsung_H1-524140",
+      "width": 480,
+      "height": 800,
+      "gameKey": "brickandbubblerevolutionh1"
+    },
+    {
+      "name": "Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141.jar",
+      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Brick_And_Bubble_Revolution_480x800_Samsung_i8000-524141",
+      "width": 480,
+      "height": 800,
+      "gameKey": "brickandbubblerevolution"
+    },
+    {
+      "name": "Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434.jar",
+      "url": "https://archive.org/download/mobiles24j2me/B.zip/Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Brick_Breaker_Revolution_2_480x800_Samsung_i8000-570434",
+      "width": 480,
+      "height": 800,
+      "gameKey": "brickbreakerrevolution2"
+    },
+    {
+      "name": "Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Cake_Mania_-_Celebrity_Chef_480x800_SE_Xperia_X1-335310",
+      "width": 480,
+      "height": 800,
+      "gameKey": "cakemaniacelebritychefse"
+    },
+    {
+      "name": "Cake_Mania_-_My_Story_480x800_HTC_HD2-543522.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cake_Mania_-_My_Story_480x800_HTC_HD2-543522.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Cake_Mania_-_My_Story_480x800_HTC_HD2-543522",
+      "width": 480,
+      "height": 800,
+      "gameKey": "cakemaniamystory"
+    },
+    {
+      "name": "Captain_America_-_Sentinel_Of_Liberty_480x800-522118.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Captain_America_-_Sentinel_Of_Liberty_480x800-522118.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Captain_America_-_Sentinel_Of_Liberty_480x800-522118",
+      "width": 480,
+      "height": 800,
+      "gameKey": "captainamericasentinelofliberty"
+    },
+    {
+      "name": "Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Captain_America_-_Sentinel_Of_Liberty_480x800_SE_Xperia_X1-574893",
+      "width": 480,
+      "height": 800,
+      "gameKey": "captainamericasentineloflibertyse"
+    },
+    {
+      "name": "Crazy_Monkey_Spin_480x800_SE_X1-364087.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Crazy_Monkey_Spin_480x800_SE_X1-364087.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Crazy_Monkey_Spin_480x800_SE_X1-364087",
+      "width": 480,
+      "height": 800,
+      "gameKey": "crazymonkeyspinsex1"
+    },
+    {
+      "name": "Cube_Smashers_480x800_SE_X1-372794.jar",
+      "url": "https://archive.org/download/mobiles24j2me/C.zip/Cube_Smashers_480x800_SE_X1-372794.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Cube_Smashers_480x800_SE_X1-372794",
+      "width": 480,
+      "height": 800,
+      "gameKey": "cubesmasherssex1"
+    },
+    {
+      "name": "DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090.jar",
+      "url": "https://archive.org/download/mobiles24j2me/D.zip/DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "DChoc_Classics_-_Pyramid_Bloxx_480x800_Samsung_i8000-541090",
+      "width": 480,
+      "height": 800,
+      "gameKey": "dchocclassicspyramidbloxx"
+    },
+    {
+      "name": "Demon_Killer_480x800_SE_X1-421470.jar",
+      "url": "https://archive.org/download/mobiles24j2me/D.zip/Demon_Killer_480x800_SE_X1-421470.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Demon_Killer_480x800_SE_X1-421470",
+      "width": 480,
+      "height": 800,
+      "gameKey": "demonkillersex1"
+    },
+    {
+      "name": "Mobile_Games/_2A_2ASpecial Games Collection/Best New Java Games Pack (128x128 240x320)/FaceBreaker (480x800) x1 - Mastiwap.Com.jar",
+      "url": "https://archive.org/download/HugeJavaMobileGameDump/Huge%20Java%20Mobile%20Game%20Dump%20%28mastiwap%20dir%202%29.zip/Mobile_Games%2F_2A_2ASpecial%20Games%20Collection%2FBest%20New%20Java%20Games%20Pack%20%28128x128%20240x320%29%2FFaceBreaker%20%28480x800%29%20x1%20-%20Mastiwap.Com.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "FaceBreaker (480x800) x1",
+      "width": 480,
+      "height": 800,
+      "gameKey": "facebreakerx1"
+    },
+    {
+      "name": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827.jar",
+      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Fantasy_Warrior_Legends_480x800_HTC_Touch_Pro_2-460827",
+      "width": 480,
+      "height": 800,
+      "gameKey": "fantasywarriorlegends"
+    },
+    {
+      "name": "Fantasy_Warrior_Legends_480x800_Samsung_H1-457406.jar",
+      "url": "https://archive.org/download/mobiles24j2me/F.zip/Fantasy_Warrior_Legends_480x800_Samsung_H1-457406.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Fantasy_Warrior_Legends_480x800_Samsung_H1-457406",
+      "width": 480,
+      "height": 800,
+      "gameKey": "fantasywarriorlegendsh1"
+    },
+    {
+      "name": "Generator_Rex_480x800-531439.jar",
+      "url": "https://archive.org/download/mobiles24j2me/G.zip/Generator_Rex_480x800-531439.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Generator_Rex_480x800-531439",
+      "width": 480,
+      "height": 800,
+      "gameKey": "generatorrex"
+    },
+    {
+      "name": "Gorilla_Rampage_480x800-443650.jar",
+      "url": "https://archive.org/download/mobiles24j2me/G.zip/Gorilla_Rampage_480x800-443650.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Gorilla_Rampage_480x800-443650",
+      "width": 480,
+      "height": 800,
+      "gameKey": "gorillarampage"
+    },
+    {
+      "name": "Gorilla_Rampage_480x800_Samsung_H1-443651.jar",
+      "url": "https://archive.org/download/mobiles24j2me/G.zip/Gorilla_Rampage_480x800_Samsung_H1-443651.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Gorilla_Rampage_480x800_Samsung_H1-443651",
+      "width": 480,
+      "height": 800,
+      "gameKey": "gorillarampageh1"
+    },
+    {
+      "name": "Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597.jar",
+      "url": "https://archive.org/download/mobiles24j2me/H.zip/Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Horny_Hentai_Girlfriends_480x800_Samsung_S8000-574597",
+      "width": 480,
+      "height": 800,
+      "gameKey": "hornyhentaigirlfriends00"
+    },
+    {
+      "name": "Hungry_Worms_480x800-570483.jar",
+      "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Worms_480x800-570483.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Hungry_Worms_480x800-570483",
+      "width": 480,
+      "height": 800,
+      "gameKey": "hungryworms"
+    },
+    {
+      "name": "Hungry_Worms_480x800_SE_X1-570484.jar",
+      "url": "https://archive.org/download/mobiles24j2me/H.zip/Hungry_Worms_480x800_SE_X1-570484.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Hungry_Worms_480x800_SE_X1-570484",
+      "width": 480,
+      "height": 800,
+      "gameKey": "hungrywormssex1"
+    },
+    {
+      "name": "Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054.jar",
+      "url": "https://archive.org/download/mobiles24j2me/J.zip/Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Johnny_Bravo_-_Big_Babe_Adventure_480x800_SE_X1-444054",
+      "width": 480,
+      "height": 800,
+      "gameKey": "johnnybravobigbabeadventuresex1"
+    },
+    {
+      "name": "Mind_Games_2_480x800_LG_GD900-326192.jar",
+      "url": "https://archive.org/download/mobiles24j2me/M.zip/Mind_Games_2_480x800_LG_GD900-326192.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Mind_Games_2_480x800_LG_GD900-326192",
+      "width": 480,
+      "height": 800,
+      "gameKey": "mindgames2gd900"
+    },
+    {
+      "name": "My_Little_Farm_480x800_Samsung_S8000_Jet-473817.jar",
+      "url": "https://archive.org/download/mobiles24j2me/M.zip/My_Little_Farm_480x800_Samsung_S8000_Jet-473817.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "My_Little_Farm_480x800_Samsung_S8000_Jet-473817",
+      "width": 480,
+      "height": 800,
+      "gameKey": "mylittlefarm00jet"
+    },
+    {
+      "name": "Phoenix_480x800_LG-531126.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_LG-531126.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Phoenix_480x800_LG-531126",
+      "width": 480,
+      "height": 800,
+      "gameKey": "phoenixlg"
+    },
+    {
+      "name": "Phoenix_480x800_LG_GT950-543452.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_LG_GT950-543452.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Phoenix_480x800_LG_GT950-543452",
+      "width": 480,
+      "height": 800,
+      "gameKey": "phoenixgt950"
+    },
+    {
+      "name": "Phoenix_480x800_Samsung_S8000-543453.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Phoenix_480x800_Samsung_S8000-543453.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Phoenix_480x800_Samsung_S8000-543453",
+      "width": 480,
+      "height": 800,
+      "gameKey": "phoenix00"
+    },
+    {
+      "name": "Pizza_Shop_Mania_480x800-396779.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pizza_Shop_Mania_480x800-396779.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Pizza_Shop_Mania_480x800-396779",
+      "width": 480,
+      "height": 800,
+      "gameKey": "pizzashopmania"
+    },
+    {
+      "name": "Pyramid_Bloxx_480x800_LG_KM900_Arena-377925.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pyramid_Bloxx_480x800_LG_KM900_Arena-377925.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Pyramid_Bloxx_480x800_LG_KM900_Arena-377925",
+      "width": 480,
+      "height": 800,
+      "gameKey": "pyramidbloxxkm900arena"
+    },
+    {
+      "name": "Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932.jar",
+      "url": "https://archive.org/download/mobiles24j2me/P.zip/Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Pyramid_Bloxx_480x800_SE_X1_Touchscreen-377932",
+      "width": 480,
+      "height": 800,
+      "gameKey": "pyramidbloxxsex1"
+    },
+    {
+      "name": "Raving_Babies_480x800_Samsung_S8000-455581.jar",
+      "url": "https://archive.org/download/mobiles24j2me/R.zip/Raving_Babies_480x800_Samsung_S8000-455581.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Raving_Babies_480x800_Samsung_S8000-455581",
+      "width": 480,
+      "height": 800,
+      "gameKey": "ravingbabies00"
+    },
+    {
+      "name": "Red_Bull_Motocross_480x800_Samsung_H1-454247.jar",
+      "url": "https://archive.org/download/mobiles24j2me/R.zip/Red_Bull_Motocross_480x800_Samsung_H1-454247.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Red_Bull_Motocross_480x800_Samsung_H1-454247",
+      "width": 480,
+      "height": 800,
+      "gameKey": "redbullmotocrossh1"
+    },
+    {
+      "name": "Shaolin_Jump_480x800_HTC_HD2-541011.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/Shaolin_Jump_480x800_HTC_HD2-541011.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Shaolin_Jump_480x800_HTC_HD2-541011",
+      "width": 480,
+      "height": 800,
+      "gameKey": "shaolinjump"
+    },
+    {
+      "name": "Shark_Or_Die_480x800_SE_X1-432469.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/Shark_Or_Die_480x800_SE_X1-432469.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Shark_Or_Die_480x800_SE_X1-432469",
+      "width": 480,
+      "height": 800,
+      "gameKey": "sharkordiesex1"
+    },
+    {
+      "name": "Snake_Revolution_480x800_HTC_Touch_Diamond2-344778.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/Snake_Revolution_480x800_HTC_Touch_Diamond2-344778.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Snake_Revolution_480x800_HTC_Touch_Diamond2-344778",
+      "width": 480,
+      "height": 800,
+      "gameKey": "snakerevolution"
+    },
+    {
+      "name": "South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935.jar",
+      "url": "https://archive.org/download/mobiles24j2me/S.zip/South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "South_Park_Mega_Millionaire_480x800_SE_Xperia_X1i-342935",
+      "width": 480,
+      "height": 800,
+      "gameKey": "southparkmegamillionairese"
+    },
+    {
+      "name": "Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480.jar",
+      "url": "https://archive.org/download/mobiles24j2me/T.zip/Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Team_Monster_-_Us_vs_Them_480x800_SE_X1-421480",
+      "width": 480,
+      "height": 800,
+      "gameKey": "teammonsterusvsthemsex1"
+    },
+    {
+      "name": "Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532.jar",
+      "url": "https://archive.org/download/mobiles24j2me/T.zip/Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Tower_Bloxx_-_Revolution_480x800_Samsung_S8000-570532",
+      "width": 480,
+      "height": 800,
+      "gameKey": "towerbloxxrevolution00"
+    },
+    {
+      "name": "Vegas_Casino_Cruise_480x800_Samsung_i8000-570498.jar",
+      "url": "https://archive.org/download/mobiles24j2me/V.zip/Vegas_Casino_Cruise_480x800_Samsung_i8000-570498.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Vegas_Casino_Cruise_480x800_Samsung_i8000-570498",
+      "width": 480,
+      "height": 800,
+      "gameKey": "vegascasinocruise"
+    },
+    {
+      "name": "Zip_Trix_Battle_480x800_SE_Xperia_X1-543463.jar",
+      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zip_Trix_Battle_480x800_SE_Xperia_X1-543463.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Zip_Trix_Battle_480x800_SE_Xperia_X1-543463",
+      "width": 480,
+      "height": 800,
+      "gameKey": "ziptrixbattlese"
+    },
+    {
+      "name": "Zombie_Mob_Defense_480x800-531186.jar",
+      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zombie_Mob_Defense_480x800-531186.jar",
+      "orient": "portrait",
+      "touchHint": false,
+      "jar": "Zombie_Mob_Defense_480x800-531186",
+      "width": 480,
+      "height": 800,
+      "gameKey": "zombiemobdefense"
+    },
+    {
+      "name": "Zombie_Quest_480x800_Samsung_i8000-540855.jar",
+      "url": "https://archive.org/download/mobiles24j2me/Z.zip/Zombie_Quest_480x800_Samsung_i8000-540855.jar",
+      "orient": "portrait",
+      "touchHint": true,
+      "jar": "Zombie_Quest_480x800_Samsung_i8000-540855",
+      "width": 480,
+      "height": 800,
+      "gameKey": "zombiequest"
     }
   ]
 }

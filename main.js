@@ -1,4 +1,12 @@
 function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') {
+  const isLocalJar = !!currentPendingGame?.localJar;
+  if (!isLocalJar && window.JarcadeJars?.isLoaded?.() && !window.JarcadeJars.has(jar)) {
+    if (typeof showNotification === 'function') {
+      showNotification('This game is not available yet.', 'info');
+    }
+    return;
+  }
+
   const overlay = document.getElementById('game-loader-overlay');
   if (overlay) {
     overlay.classList.add('active');
@@ -9,8 +17,10 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
 
   const isMobile = platform === 'mobile';
   const baseUrl = isMobile ? 'java/mobile.html' : 'java/main.html';
-  let url = `${baseUrl}?jars=jar/${jar}`;
-  if (className) {
+  let url = isLocalJar
+    ? `${baseUrl}?localjar=${encodeURIComponent(jar)}`
+    : `${baseUrl}?jars=jar/${jar}`;
+  if (className && !isLocalJar) {
     url += `&midletClassName=${className}`;
   }
   url += `&gamepad=1&canvasSize=${canvasSize}&gameresize=resize-1&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
@@ -23,6 +33,69 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
       window.location.assign(url);
     });
   });
+}
+
+const JarcadeJars = {
+  _set: null,
+  _loading: null,
+
+  load() {
+    if (!this._loading) {
+      this._loading = fetch('java/jar/manifest.json')
+        .then((response) => (response.ok ? response.json() : { jars: [] }))
+        .then((data) => {
+          this._set = new Set((data.jars || []).map((jar) => String(jar).toLowerCase()));
+          document.dispatchEvent(new CustomEvent('jarcade:jars-ready'));
+        })
+        .catch(() => {
+          this._set = new Set();
+          document.dispatchEvent(new CustomEvent('jarcade:jars-ready'));
+        });
+    }
+    return this._loading;
+  },
+
+  isLoaded() {
+    return this._set instanceof Set;
+  },
+
+  has(jar) {
+    return !!jar && this._set instanceof Set && this._set.has(String(jar).toLowerCase());
+  },
+
+  canPlay(jar, _className, _canvasSize, mobileJar = null, _mobileClassName = null, _mobileCanvasSize = null) {
+    if (!this.isLoaded()) return true;
+    const desktopOk = this.has(jar);
+    const mobileOk = mobileJar ? this.has(mobileJar) : desktopOk;
+    return desktopOk || mobileOk;
+  },
+
+  platformAvailable(platform, game) {
+    if (!game) return false;
+    if (!this.isLoaded()) return true;
+    if (platform === 'mobile' && game.mobileJar) return this.has(game.mobileJar);
+    return this.has(game.jar);
+  },
+};
+
+window.JarcadeJars = JarcadeJars;
+
+function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
+  if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
+    if (typeof showNotification === 'function') {
+      showNotification('This game is not available yet.', 'info');
+    }
+    return;
+  }
+  openChoiceModal(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize);
+}
+
+window.requestPlayGame = requestPlayGame;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => JarcadeJars.load());
+} else {
+  JarcadeJars.load();
 }
 
 const VOTE_STORAGE_KEY = 'gameCardVotes';
@@ -622,6 +695,12 @@ const GAME_REGISTRY = {
     touch: false,
     desc: 'Enter the gritty underworld of 1930s America. Climb the ranks of the Scarlotti crime family, pull off daring bank heists, engage in intense drive-by shootouts, and defend your territory from rival mob factions.'
   },
+  'assassins-creed-brotherhood': {
+    company: 'Gameloft',
+    lang: 'English, French, Spanish, Italian',
+    touch: true,
+    desc: 'Step into the hood of Ezio Auditore and master parkour, stealth, and combat across Renaissance Italy. Eliminate Templar targets, explore open districts, and rebuild the Assassin Brotherhood in this mobile classic.'
+  },
   'doodle-jump': {
     company: 'Lima Sky',
     lang: 'English',
@@ -632,7 +711,61 @@ const GAME_REGISTRY = {
 
 let currentPendingGame = null;
 
+function openUploadedGame(meta) {
+  currentPendingGame = {
+    jar: meta.jarName,
+    className: '',
+    canvasSize: meta.canvasSize || 'size-no',
+    mobileJar: meta.jarName,
+    mobileClassName: '',
+    mobileCanvasSize: meta.canvasSize || 'size-no',
+    localJar: true,
+    uploadId: meta.uploadId || '',
+    title: meta.name || 'Uploaded game',
+    desc: meta.description || 'A community-uploaded J2ME game.',
+    img: meta.thumbnail || 'images/logo.webp',
+    platform: 'desktop',
+    category: meta.category || 'Arcade',
+  };
+
+  const modal = document.getElementById('choiceModal');
+  if (modal) {
+    modal.classList.add('show');
+    syncPlatformCards();
+    syncModalState();
+    return;
+  }
+
+  playGame(meta.jarName, '', currentPendingGame.canvasSize, 'desktop');
+}
+
+window.openUploadedGame = openUploadedGame;
+
+const UNIFIED_MOBILE_GAMES = {
+  'gangstar_rio_city_touch_480x800.jar': {
+    jar: 'gangstar_rio_city_touch_480x800.jar',
+    className: 'GloftGRIO',
+    canvasSize: 'size-480x800',
+  },
+};
+
+function unifiedMobileProfile(jar, mobileJar) {
+  return UNIFIED_MOBILE_GAMES[String(jar || '').toLowerCase()]
+    || UNIFIED_MOBILE_GAMES[String(mobileJar || '').toLowerCase()]
+    || null;
+}
+
 function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
+  if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
+    const unified = unifiedMobileProfile(jar, mobileJar);
+    if (!unified || !window.JarcadeJars.has(unified.jar)) {
+      if (typeof showNotification === 'function') {
+        showNotification('This game is not available yet.', 'info');
+      }
+      return;
+    }
+  }
+
   currentPendingGame = {
     jar,
     className,
@@ -675,9 +808,37 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     }
   }
 
+  const unified = unifiedMobileProfile(jar, mobileJar);
+  if (unified) {
+    currentPendingGame.jar = unified.jar;
+    currentPendingGame.className = unified.className || className;
+    currentPendingGame.canvasSize = unified.canvasSize;
+    currentPendingGame.mobileJar = unified.jar;
+    currentPendingGame.mobileClassName = unified.className || mobileClassName || className;
+    currentPendingGame.mobileCanvasSize = unified.canvasSize;
+    selectPlatform('mobile');
+    return;
+  }
+
   const modal = document.getElementById('choiceModal');
   if (modal) modal.classList.add('show');
+  syncPlatformCards();
   syncModalState();
+}
+
+function syncPlatformCards() {
+  const cards = document.querySelectorAll('#choiceModal .platform-card');
+  if (!cards.length || !currentPendingGame) return;
+
+  cards.forEach((card) => {
+    const label = card.querySelector('span')?.textContent?.trim().toLowerCase() || '';
+    const platform = label.includes('mobile') ? 'mobile' : 'desktop';
+    const available = currentPendingGame.localJar
+      ? true
+      : window.JarcadeJars.platformAvailable(platform, currentPendingGame);
+    card.classList.toggle('is-unavailable', !available);
+    card.setAttribute('aria-disabled', available ? 'false' : 'true');
+  });
 }
 
 function closeChoiceModal() {
@@ -700,6 +861,13 @@ function startActualGame() {
   const selectedClassName = useMobileVersion ? (currentPendingGame.mobileClassName || currentPendingGame.className) : currentPendingGame.className;
   const selectedCanvasSize = useMobileVersion ? (currentPendingGame.mobileCanvasSize || currentPendingGame.canvasSize) : currentPendingGame.canvasSize;
 
+  if (!currentPendingGame.localJar && window.JarcadeJars.isLoaded() && !window.JarcadeJars.has(selectedJar)) {
+    if (typeof showNotification === 'function') {
+      showNotification('This game version is not available yet.', 'info');
+    }
+    return;
+  }
+
   try {
     const key = 'jarcadeRecentPlays';
     const prev = JSON.parse(localStorage.getItem(key) || '[]');
@@ -710,7 +878,9 @@ function startActualGame() {
       className: selectedClassName,
       canvasSize: selectedCanvasSize,
       playedAt: new Date().toISOString(),
-      play: `openChoiceModal('${selectedJar}', '${selectedClassName}', '${selectedCanvasSize}')`,
+      play: currentPendingGame.localJar && currentPendingGame.uploadId
+        ? `JarcadeUploads.play('${currentPendingGame.uploadId}')`
+        : `openChoiceModal('${selectedJar}', '${selectedClassName}', '${selectedCanvasSize}')`,
     };
     const next = [entry, ...(Array.isArray(prev) ? prev : [])]
       .filter((g, i, arr) => arr.findIndex((x) => x.name === g.name) === i)
@@ -726,6 +896,12 @@ function startActualGame() {
 
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
+  if (!currentPendingGame.localJar && window.JarcadeJars.isLoaded() && !window.JarcadeJars.platformAvailable(platform, currentPendingGame)) {
+    if (typeof showNotification === 'function') {
+      showNotification('This version is not available yet.', 'info');
+    }
+    return;
+  }
   currentPendingGame.platform = platform;
 
   const key = slugify(currentPendingGame.title);

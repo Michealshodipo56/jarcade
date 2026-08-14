@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Download every 800×480 landscape JAR from file_index.json into games/mobile/,
-then remove portrait builds when a landscape version exists for the same game.
+Download 800×480 landscape JARs (one winner per title, touch preferred)
+into games/mobile/, then remove portrait builds of the same games.
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ import requests
 
 from mobile_selection import (
     candidate_from_index_entry,
-    group_by_game,
+    candidate_from_path,
+    existing_by_key,
     normalize_game_key,
     pick_best_variant,
 )
@@ -65,14 +66,14 @@ def collect_landscape_entries() -> list[dict]:
         index = json.load(f)
 
     seen_urls: set[str] = set()
-    entries: list[dict] = []
+    grouped: dict[str, list] = {}
 
     for item in index:
         name = item.get("name") or ""
         url = item.get("url") or ""
         if not url.lower().endswith(".jar"):
             continue
-        if not is_landscape_800x480_jar(name):
+        if not is_landscape_800x480_jar(name) and not is_landscape_800x480_jar(url):
             continue
         if url in seen_urls:
             continue
@@ -81,16 +82,24 @@ def collect_landscape_entries() -> list[dict]:
         candidate = candidate_from_index_entry(item)
         if not candidate:
             continue
+        key = normalize_game_key(candidate.path.stem)
+        if not key:
+            continue
+        grouped.setdefault(key, []).append(candidate)
+
+    entries: list[dict] = []
+    for key in sorted(grouped):
+        winner = pick_best_variant(grouped[key])
+        if not winner:
+            continue
         entries.append(
             {
-                "name": name,
-                "url": url,
-                "jar": name.split("/")[-1],
-                "gameKey": normalize_game_key(name.split("/")[-1].replace(".jar", "")),
+                "name": winner.name,
+                "url": winner.url,
+                "jar": winner.path.name,
+                "gameKey": key,
             }
         )
-
-    entries.sort(key=lambda e: (e["gameKey"], e["jar"].lower()))
     return entries
 
 
@@ -139,18 +148,16 @@ def download_jar(url: str, dest: Path, retries: int = 3) -> None:
 
 def remove_portraits_replaced_by_landscape(entries: list[dict]) -> list[str]:
     landscape_keys = {e["gameKey"] for e in entries}
+    owned = existing_by_key(MOBILE_DIR)
     removed: list[str] = []
-    for path in sorted(MOBILE_DIR.glob("*.jar")):
-        key = normalize_game_key(path.stem)
+    for key, path in list(owned.items()):
         if key not in landscape_keys:
             continue
-        res_match = LANDSCAPE_800X480_RE.search(path.name)
-        if not res_match:
+        existing = candidate_from_path(path)
+        if existing.is_landscape:
             continue
-        w, h = int(res_match.group(1)), int(res_match.group(2))
-        if w == 480 and h == 800:
-            path.unlink()
-            removed.append(path.name)
+        path.unlink()
+        removed.append(path.name)
     return removed
 
 

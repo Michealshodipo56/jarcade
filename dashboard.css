@@ -1004,6 +1004,28 @@
   filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
 }
 
+.dashboard-page .game.is-unavailable {
+  opacity: 0.72;
+}
+
+.dashboard-page .play-overlay.is-unavailable {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dashboard-page .spot-card.is-unavailable {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.platform-card.is-unavailable {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+  filter: grayscale(0.35);
+}
+
 /* Soften remaining rows */
 .dashboard-page .scroll:not(.trending-scroll) .game {
   border-radius: 16px;

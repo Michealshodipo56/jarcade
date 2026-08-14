@@ -235,11 +235,22 @@
           <h3 class="my-upload-name">${esc(g.name)}</h3>
           <p class="my-upload-date"><i class="fa-regular fa-calendar"></i> ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
           <p class="my-upload-desc">${esc(g.description || 'No description provided.')}</p>
-          <button type="button" class="my-upload-delete" data-id="${g.id}">
-            <i class="fa-solid fa-trash"></i> Remove
-          </button>
+          <div class="my-upload-actions">
+            <button type="button" class="my-upload-play" data-id="${g.id}">
+              <i class="fa-solid fa-play"></i> Play
+            </button>
+            <button type="button" class="my-upload-delete" data-id="${g.id}">
+              <i class="fa-solid fa-trash"></i> Remove
+            </button>
+          </div>
         </div>`;
       grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('.my-upload-play').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.JarcadeUploads.play(btn.dataset.id);
+      });
     });
 
     grid.querySelectorAll('.my-upload-delete').forEach((btn) => {
@@ -290,14 +301,14 @@
           fileName: selectedFile.name,
           fileSize: selectedFile.size,
           thumbnail: thumbnailDataUrl,
-        });
+        }, selectedFile);
 
         form.reset();
         clearFile();
         clearThumb();
         $('descCount').textContent = '0';
         renderMyUploads();
-        notify(`"${name}" published! Find it under New.`, 'success');
+        notify(`"${name}" published! Play it below, or find it under New.`, 'success');
         document.getElementById('myUploadsGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch {
         notify('Could not publish that game. Try again.', 'error');

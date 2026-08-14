@@ -3,8 +3,8 @@
 Download mobile-resolution JAR variants for games that exist in games/desktop
 but not yet in games/mobile.
 
-Uses file_index.json to find phone-friendly builds (240x320, touch, 176x220, etc.)
-of the same title. Falls back to copying the desktop JAR when no alternate exists.
+Uses file_index.json and the shared landscape-first / largest-size / touch policy.
+Falls back to copying the desktop JAR when no alternate exists.
 """
 
 from __future__ import annotations
@@ -20,6 +20,12 @@ from urllib.parse import unquote
 
 import requests
 
+from mobile_selection import (
+    candidate_from_index_entry,
+    normalize_game_key,
+    pick_best_variant,
+)
+
 ROOT = Path(__file__).resolve().parent
 DESKTOP_DIR = ROOT / "desktop"
 MOBILE_DIR = ROOT / "mobile"
@@ -27,35 +33,6 @@ INDEX_FILE = ROOT / "file_index.json"
 PROGRESS_FILE = ROOT / "download_progress.json"
 
 JAR_MAGIC = b"PK\x03\x04"
-
-MOBILE_HINTS: list[tuple[str, int]] = [
-    ("touch", 120),
-    ("480x800", 115),
-    ("360x640", 110),
-    ("320x240", 105),
-    ("240x320", 100),
-    ("240x400", 98),
-    ("208x208", 95),
-    ("176x220", 92),
-    ("176x208", 90),
-    ("128x160", 85),
-    ("128x128", 80),
-    ("5800", 75),
-    ("n97", 70),
-    ("xpressmusic", 68),
-    ("s40v2", 45),
-    ("s40v3", 42),
-    ("s60v3", 38),
-]
-
-DESKTOP_HINTS: list[tuple[str, int]] = [
-    ("352x416", -45),
-    ("640x480", -40),
-    ("800x480", -40),
-    ("1024x", -35),
-    ("n80", -25),
-    ("e60", -25),
-]
 
 
 def load_progress() -> dict:
@@ -86,13 +63,11 @@ def has_mobile_variant(desktop_path: Path) -> bool:
     if dest.exists():
         return True
 
-    desktop_key = norm(desktop_path.stem.replace("_desktop", ""))
+    desktop_key = normalize_game_key(desktop_path.stem)
+    if not desktop_key:
+        return False
     for mobile_path in MOBILE_DIR.glob("*.jar"):
-        mobile_key = norm(mobile_path.stem.replace("_mobile", ""))
-        if not desktop_key or not mobile_key:
-            continue
-        shorter, longer = sorted((desktop_key, mobile_key), key=len)
-        if len(shorter) >= 10 and shorter in longer:
+        if normalize_game_key(mobile_path.stem) == desktop_key:
             return True
     return False
 
@@ -111,29 +86,10 @@ def path_keys_from_url(url: str) -> dict[str, str]:
 
 def keys_from_desktop_stem(stem: str) -> dict[str, str]:
     base = stem.replace("_desktop", "")
-    # Prefer trailing game slug after collection prefixes.
     parts = re.split(r"(?<=[a-z])(?=[A-Z])|_", base)
     tail = "".join(parts[-3:]) if parts else base
     tail = norm(tail)
     return {"folder": tail, "jar": tail}
-
-
-def score_entry(entry: dict) -> int:
-    text = (entry.get("name", "") + " " + entry.get("url", "")).lower()
-    score = 0
-    for hint, pts in MOBILE_HINTS:
-        if hint in text:
-            score += pts
-    for hint, pts in DESKTOP_HINTS:
-        if hint in text:
-            score += pts
-    if "/mobile_games/" in text or "mobile games" in text:
-        score += 8
-    if "nokia games" in text:
-        score += 6
-    if "samsung" in text and "240x320" in text:
-        score += 10
-    return score
 
 
 def entry_keys(entry: dict) -> dict[str, str]:
@@ -152,14 +108,12 @@ def jars_match(a: str, b: str, min_len: int = 8) -> bool:
 
 
 def build_search_index(index: list[dict]) -> dict[str, list[dict]]:
-    """Map normalized jar stems to candidate index entries."""
     lookup: dict[str, list[dict]] = {}
     for entry in index:
         jar_key = entry_keys(entry)["jar"]
         if len(jar_key) < 6:
             continue
         lookup.setdefault(jar_key, []).append(entry)
-        # Also index significant substrings for near-miss jar names.
         for length in (12, 10, 8):
             if len(jar_key) >= length:
                 lookup.setdefault(jar_key[:length], []).append(entry)
@@ -183,7 +137,7 @@ def find_mobile_candidate(
         return None, source
 
     seen_urls: set[str] = set()
-    candidates: list[tuple[int, dict]] = []
+    jar_candidates = []
 
     probe_keys = {jar_key}
     for length in (14, 12, 10, 8):
@@ -201,23 +155,17 @@ def find_mobile_candidate(
             if not jars_match(jar_key, entry_jar):
                 continue
             seen_urls.add(url)
-            candidates.append((score_entry(entry), entry))
+            candidate = candidate_from_index_entry(entry)
+            if candidate:
+                jar_candidates.append(candidate)
 
-    if not candidates:
+    if not jar_candidates:
         return None, source
 
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    best_score, best = candidates[0]
-
-    if desktop_url:
-        desktop_score = score_entry({"name": desktop_url, "url": desktop_url})
-        if best_score <= desktop_score:
-            for score, entry in candidates[1:]:
-                if score > desktop_score:
-                    return entry, source
-            return None, source
-
-    return best, source
+    winner = pick_best_variant(jar_candidates)
+    if not winner:
+        return None, source
+    return {"name": winner.name, "url": winner.url}, source
 
 
 def download_jar(url: str, dest: Path, retries: int = 3) -> None:
@@ -282,7 +230,6 @@ def main() -> int:
 
     downloaded = 0
     copied = 0
-    skipped = 0
     failed = 0
     no_match: list[str] = []
 
@@ -294,9 +241,12 @@ def main() -> int:
 
         if args.dry_run:
             if candidate:
+                winner = candidate_from_index_entry(candidate)
+                orient = winner.orientation if winner else "?"
+                size = f"{winner.width}x{winner.height}" if winner else "?"
                 print(
                     f"[{i}] PLAN {desktop_path.name} -> {dest.name} "
-                    f"(score={score_entry(candidate)}, via={match_source})"
+                    f"({orient} {size}, via={match_source})"
                 )
             else:
                 print(f"[{i}] COPY  {desktop_path.name} -> {dest.name} (no better mobile build)")

@@ -535,18 +535,33 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.my-upload-actions {
+  display: flex;
+  gap: 8px;
+}
+.my-upload-play,
 .my-upload-delete {
-  width: 100%;
-  border: 1px solid rgba(239, 68, 68, 0.28);
-  background: transparent;
-  color: #f87171;
+  flex: 1;
   border-radius: 8px;
   padding: 8px;
   font-size: 0.8rem;
   font-weight: 600;
   font-family: "Outfit", system-ui, sans-serif;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.my-upload-play {
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+.my-upload-play:hover {
+  background: rgba(56, 189, 248, 0.22);
+}
+.my-upload-delete {
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: transparent;
+  color: #f87171;
 }
 .my-upload-delete:hover {
   background: rgba(239, 68, 68, 0.12);

@@ -8,7 +8,13 @@
   'use strict';
 
   const STORE_KEY = 'jarcadeUploadedGames';
+  const JAR_DB_NAME = 'jarcadeUploadJars';
+  const JAR_STORE = 'jars';
+  const EMU_DB_NAME = 'JARStore';
+  const EMU_DB_VERSION = 2;
+  const EMU_STORE = 'files_v2';
   let serverGames = [];
+  let jarDbPromise = null;
 
   const CATEGORIES = [
     { key: 'action', label: 'Action' },
@@ -33,6 +39,162 @@
   function currentOwner() {
     const user = window.JarcadeAuth?.getUser?.();
     return user?.id ? `user-${user.id}` : 'guest';
+  }
+
+  function openJarDb() {
+    if (jarDbPromise) return jarDbPromise;
+    jarDbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(JAR_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(JAR_STORE)) {
+          db.createObjectStore(JAR_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Could not open upload storage'));
+    });
+    return jarDbPromise;
+  }
+
+  function idbRequest(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function saveJarBlob(id, file) {
+    const db = await openJarDb();
+    const tx = db.transaction(JAR_STORE, 'readwrite');
+    tx.objectStore(JAR_STORE).put(file, id);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Upload storage quota exceeded'));
+    });
+  }
+
+  async function getJarBlob(id) {
+    try {
+      const db = await openJarDb();
+      return await idbRequest(db.transaction(JAR_STORE, 'readonly').objectStore(JAR_STORE).get(id));
+    } catch {
+      return null;
+    }
+  }
+
+  async function deleteJarBlob(id) {
+    try {
+      const db = await openJarDb();
+      const tx = db.transaction(JAR_STORE, 'readwrite');
+      tx.objectStore(JAR_STORE).delete(id);
+      await new Promise((resolve) => {
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function parseZipDirectory(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    if (view.getInt32(0, true) !== 67324752) {
+      throw new Error('Not a valid .jar file');
+    }
+    let eocd = bytes.length - 22;
+    while (eocd >= 0) {
+      if (bytes[eocd] === 80 && view.getInt32(eocd, true) === 101010256) break;
+      eocd -= 1;
+    }
+    if (eocd < 0) throw new Error('Not a valid .jar file');
+
+    const directory = Object.create(null);
+    let entries = view.getInt16(eocd + 8, true);
+    let pos = view.getInt32(eocd + 16, true);
+    while (entries--) {
+      if (view.getInt32(pos, true) !== 33639248) {
+        throw new Error('Not a valid .jar file');
+      }
+      const compression_method = view.getInt16(pos + 10, true);
+      const compressed_len = view.getInt32(pos + 20, true);
+      const uncompressed_len = view.getInt32(pos + 24, true);
+      const filename_len = view.getInt16(pos + 28, true);
+      const extra_len = view.getInt16(pos + 30, true);
+      const comment_len = view.getInt16(pos + 32, true);
+      const local_header_offset = view.getInt32(pos + 42, true);
+      pos += 46;
+      let filename = '';
+      for (let n = 0; n < filename_len; n += 1) {
+        filename += String.fromCharCode(bytes[pos + n]);
+      }
+      pos += filename_len;
+      const local_extra_len = view.getInt16(local_header_offset + 28, true);
+      const data_offset = local_header_offset + 30 + filename_len + local_extra_len;
+      const compressed_data = new Uint8Array(compressed_len);
+      compressed_data.set(new Uint8Array(buffer, data_offset, compressed_len));
+      directory[filename] = { compression_method, compressed_data, uncompressed_len };
+      pos += extra_len + comment_len;
+    }
+    return directory;
+  }
+
+  function openEmuDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(EMU_DB_NAME, EMU_DB_VERSION);
+      req.onupgradeneeded = (event) => {
+        const db = req.result;
+        const tx = req.transaction;
+        let version = event.oldVersion || 0;
+        if (version < 1) {
+          db.createObjectStore('files', { keyPath: 'jarName' });
+          version = 1;
+        }
+        if (version < 2) {
+          if (db.objectStoreNames.contains('files')) {
+            db.deleteObjectStore('files');
+          }
+          if (!db.objectStoreNames.contains(EMU_STORE)) {
+            db.createObjectStore(EMU_STORE, { keyPath: 'jarName' });
+          }
+        }
+        tx.onerror = () => reject(tx.error);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Could not open emulator storage'));
+    });
+  }
+
+  async function installIntoEmulator(jarName, buffer) {
+    const directory = parseZipDirectory(buffer);
+    const db = await openEmuDb();
+    const tx = db.transaction(EMU_STORE, 'readwrite');
+    tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function uninstallFromEmulator(jarName) {
+    try {
+      const db = await openEmuDb();
+      if (!db.objectStoreNames.contains(EMU_STORE)) return;
+      const tx = db.transaction(EMU_STORE, 'readwrite');
+      tx.objectStore(EMU_STORE).delete(jarName);
+      await new Promise((resolve) => {
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function jarStoreName(id) {
+    return `upload-${String(id).replace(/[^a-z0-9_-]/gi, '')}.jar`;
   }
 
   function mapApiGame(g) {
@@ -132,13 +294,13 @@
     return publicVisible(readAll().filter((g) => g.category === key)).sort(byNewest);
   }
 
-  async function addUpload(game) {
+  async function addUpload(game, file) {
     const payload = {
       name: String(game.name || 'Untitled Game').trim(),
       category: game.category || 'general',
       description: String(game.description || '').trim(),
-      fileName: game.fileName || '',
-      fileSize: game.fileSize || 0,
+      fileName: game.fileName || file?.name || '',
+      fileSize: game.fileSize || file?.size || 0,
       thumbnail: game.thumbnail || '',
     };
 
@@ -153,6 +315,7 @@
           const data = await res.json();
           const entry = mapApiGame(data.game);
           if (entry) {
+            if (file) await saveJarBlob(entry.id, file);
             serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
             notifyChanged();
             return entry;
@@ -170,6 +333,7 @@
       owner: currentOwner(),
       createdAt: new Date().toISOString(),
     };
+    if (file) await saveJarBlob(entry.id, file);
     list.push(entry);
     writeLocal(list);
     notifyChanged();
@@ -185,6 +349,8 @@
         const res = await apiFetch(`/uploads/${encodeURIComponent(id)}`, { method: 'DELETE' });
         if (res.ok) {
           serverGames = serverGames.filter((g) => g.id !== id);
+          await deleteJarBlob(id);
+          await uninstallFromEmulator(jarStoreName(id));
           notifyChanged();
           return;
         }
@@ -195,6 +361,8 @@
 
     writeLocal(readLocal().filter((g) => g.id !== id));
     serverGames = serverGames.filter((g) => g.id !== id);
+    await deleteJarBlob(id);
+    await uninstallFromEmulator(jarStoreName(id));
     notifyChanged();
   }
 
@@ -286,11 +454,51 @@
     return games.length;
   }
 
-  function play(id) {
+  async function play(id) {
     const game = readAll().find((g) => g.id === id);
     const name = game?.name || 'This game';
-    if (typeof window.showNotification === 'function') {
-      window.showNotification(`${name} was uploaded by the community — online play is coming soon!`, 'info');
+    const blob = await getJarBlob(id);
+    if (!blob) {
+      if (typeof window.showNotification === 'function') {
+        window.showNotification(`${name} can’t be played on this device — the .jar file isn’t stored here.`, 'info');
+      }
+      return;
+    }
+
+    const overlay = document.getElementById('game-loader-overlay');
+    if (overlay) {
+      overlay.classList.add('active');
+      overlay.setAttribute('aria-hidden', 'false');
+    }
+
+    try {
+      const buffer = await blob.arrayBuffer();
+      const jarName = jarStoreName(id);
+      await installIntoEmulator(jarName, buffer);
+      if (overlay) {
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+      if (typeof window.openUploadedGame === 'function') {
+        window.openUploadedGame({
+          jarName,
+          uploadId: id,
+          name,
+          description: game.description,
+          thumbnail: game.thumbnail,
+          category: categoryLabel(game.category),
+        });
+        return;
+      }
+      window.location.assign(`java/main.html?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=size-no&gameresize=resize-1`);
+    } catch (err) {
+      if (overlay) {
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+      if (typeof window.showNotification === 'function') {
+        window.showNotification(err?.message || 'Could not load that .jar. Try uploading it again.', 'error');
+      }
     }
   }
 
@@ -336,5 +544,6 @@
     renderFeeds,
     play,
     currentOwner,
+    getJarBlob,
   };
 })();
