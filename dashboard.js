@@ -58,7 +58,7 @@
     },
     {
       title: 'Black Myth',
-      img: 'https://upload.wikimedia.org/wikipedia/en/c/c5/Black_Myth_Wukong_cover_art.jpg',
+      img: 'https://gfn.ru/media/images/box_art_image-black-myth-wukong-114f950a.original.jpg',
       count: '980',
       tone: 'teal',
       playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],

@@ -17,6 +17,12 @@
  * 4. Do not change other keys unless you re-tested those sizes.
  * 5. Uploads and catalog games pick this up automatically when the JAR name
  *    or canvasSize contains that WxH (e.g. foo_480x800.jar).
+ * 6. If WxH is found but not listed in PROFILES, resolve still uses
+ *    canvasSize "size-WIDTHxHEIGHT" (emulator parses W/H from that token).
+ * 7. Unnamed sizes pick rotate from orientation:
+ *      landscape (W > H) → mobile rotate 270 (same idea as many touch ports)
+ *      portrait  (H >= W) → no rotate (forced 270 caused black screens, e.g. GoW 360x640)
+ *    Verified PROFILES always win over this heuristic.
  *
  * Verified:
  *   480x800 — Spider-Man Ultimate Power + Gangstar Rio City of Saints
@@ -34,7 +40,7 @@
     },
   };
 
-  /** Fallback when the size is not in PROFILES yet. */
+  /** Fallback when the size is not in PROFILES yet (and no WxH to infer). */
   const DEFAULT = {
     canvasSize: null,
     desktopRotate: null,
@@ -53,6 +59,21 @@
     return '';
   }
 
+  function orientationDefaults(sizeKey) {
+    const m = String(sizeKey || '').match(/^(\d+)x(\d+)$/);
+    if (!m) return null;
+    const w = Number(m[1]);
+    const h = Number(m[2]);
+    const landscape = w > h;
+    return {
+      canvasSize: `size-${sizeKey}`,
+      desktopRotate: null,
+      // Portrait buffers must not inherit DEFAULT's mobileRotate 270.
+      mobileRotate: landscape ? 270 : null,
+      gameresize: 'resize-1',
+    };
+  }
+
   function getProfile(sizeKey) {
     return PROFILES[sizeKey] || null;
   }
@@ -60,12 +81,13 @@
   function resolve({ canvasSize, jar, platform } = {}) {
     const sizeKey = parseSize(canvasSize, jar);
     const named = sizeKey ? PROFILES[sizeKey] : null;
-    const base = named || DEFAULT;
+    const inferred = !named && sizeKey ? orientationDefaults(sizeKey) : null;
+    const base = named || inferred || DEFAULT;
     const isMobile = platform === 'mobile';
     const rotate = isMobile ? base.mobileRotate : base.desktopRotate;
     return {
       sizeKey: sizeKey || '',
-      canvasSize: (named && named.canvasSize) || canvasSize || 'size-no',
+      canvasSize: base.canvasSize || canvasSize || 'size-no',
       rotate: rotate == null || rotate === '' ? null : Number(rotate),
       gameresize: base.gameresize || 'resize-1',
       named: !!named,
