@@ -123,7 +123,7 @@
           <span class="spot-count"><i class="fa-solid fa-user"></i> ${game.count}</span>
         </div>
         <div class="spot-art">
-          <img loading="lazy" src="${game.img}" alt="${game.title}">
+          <img loading="lazy" decoding="async" fetchpriority="low" src="${game.img}" alt="${game.title}">
         </div>
         <button type="button" class="spot-play">
           <i class="fa-solid fa-play"></i> Play
@@ -425,7 +425,7 @@
     return `
       <div class="game${playable ? '' : ' is-unavailable'}">
         <div class="game-img-div">
-          <img loading="lazy" src="${img}" alt="${name}">
+          <img loading="lazy" decoding="async" fetchpriority="low" src="${img}" alt="${name}">
           <div class="play-overlay${playable ? '' : ' is-unavailable'}" data-play-args="${playArgs}" title="${playable ? 'Play' : 'Not available yet'}">
             <i class="fa-solid fa-gamepad"></i>
           </div>

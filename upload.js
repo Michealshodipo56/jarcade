@@ -224,7 +224,7 @@
       card.className = 'my-upload-card reveal-up';
       card.dataset.uploadId = g.id;
       const thumb = g.thumbnail
-        ? `<img loading="lazy" src="${esc(g.thumbnail)}" alt="${esc(g.name)}">`
+        ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${esc(g.thumbnail)}" alt="${esc(g.name)}">`
         : `<div class="my-upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
       card.innerHTML = `
         <div class="my-upload-thumb">

@@ -74,7 +74,7 @@
     return `
       <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}">
         <div class="game-img-div">
-          <img loading="lazy" src="${img}" alt="${name}">
+          <img loading="lazy" decoding="async" fetchpriority="low" src="${img}" alt="${name}">
           ${playMarkup}
         </div>
         <div class="game-text">

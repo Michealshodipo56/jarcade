@@ -394,7 +394,7 @@
     card.dataset.uploadId = game.id;
 
     const thumb = game.thumbnail
-      ? `<img loading="lazy" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.name)}">`
+      ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.name)}">`
       : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
 
     const stars = '<i class="fa-solid fa-star" style="color:#ffcc00;"></i>'.repeat(4) +
