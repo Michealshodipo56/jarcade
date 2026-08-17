@@ -293,7 +293,7 @@
 
       const thumbHtml = upload
         ? (upload.thumbnail
-            ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${escHtml(upload.thumbnail)}" alt="${escHtml(game.n)}" style="width:100%;height:100%;object-fit:cover">`
+            ? `<img loading="lazy" src="${escHtml(upload.thumbnail)}" alt="${escHtml(game.n)}" style="width:100%;height:100%;object-fit:cover">`
             : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`)
         : `<div class="placeholder-thumb" style="--c1:${meta.color}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i></div>`;
 

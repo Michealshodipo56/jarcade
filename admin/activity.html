@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARCADE — Admin Activity Log & Audit Trail</title>
+  <link rel="icon" type="image/webp" href="../images/icon.webp">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <div class="admin-shell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-wrap">
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        <div class="logo-text-wrap">
+          <span class="logo-title">JARCADE</span>
+          <span class="logo-badge">ADMIN PANEL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="games.html" class="sidebar-link">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Games</span>
+        </a>
+        <a href="uploads.html" class="sidebar-link">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Uploads / Pending</span>
+          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge">37</span>
+        </a>
+        <a href="users.html" class="sidebar-link">
+          <i class="fa-solid fa-users"></i>
+          <span>Users</span>
+        </a>
+        <a href="reports.html" class="sidebar-link">
+          <i class="fa-solid fa-flag"></i>
+          <span>Reports</span>
+          <span class="sidebar-badge badge-red" id="sidebarReportsBadge">12</span>
+        </a>
+        <a href="test.html" class="sidebar-link">
+          <i class="fa-solid fa-vial"></i>
+          <span>Test</span>
+        </a>
+        <a href="activity.html" class="sidebar-link active">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Activity Log</span>
+        </a>
+        <a href="storage.html" class="sidebar-link">
+          <i class="fa-solid fa-database"></i>
+          <span>Storage</span>
+        </a>
+        <a href="settings.html" class="sidebar-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar-wrap">
+          <div class="user-avatar">
+            <i class="fa-solid fa-user-ninja"></i>
+          </div>
+          <span class="status-dot"></span>
+        </div>
+        <div class="sidebar-user-info">
+          <span class="user-name">Admin</span>
+          <span class="user-role">Super Administrator</span>
+        </div>
+        <i class="fa-solid fa-chevron-right sidebar-user-caret"></i>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="admin-main">
+
+      <!-- TOP NAV HEADER -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="admin-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" class="admin-search-input" id="adminHeaderSearch" placeholder="Search games, users...">
+            <span class="search-shortcut">Ctrl + K</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="header-notif-btn" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge-pill">5</span>
+          </button>
+
+          <div class="header-profile-pill">
+            <div class="header-profile-avatar">AD</div>
+            <span class="header-profile-name">Admin</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
+          </div>
+
+          <button type="button" class="btn-cta" id="headerAddGameBtn">
+            <i class="fa-solid fa-plus"></i> Add Game
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT -->
+      <div class="admin-content">
+
+        <div class="page-header">
+          <div class="page-title-wrap">
+            <h1>Activity & Audit Log</h1>
+            <p>Comprehensive audit history of administrative actions, user activity, and system events.</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn-ghost" id="exportActivityCsvBtn">
+              <i class="fa-solid fa-file-csv"></i> Export CSV
+            </button>
+            <button type="button" class="btn-ghost btn-danger" id="clearActivityLogBtn">
+              <i class="fa-solid fa-trash-can"></i> Clear Log
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTERS BAR -->
+        <div class="filter-bar">
+          <div class="filter-left">
+            <div style="position: relative; width: 240px;">
+              <input type="text" class="admin-input" id="activitySearchInput" placeholder="Search events..." style="width: 100%; padding-left: 32px;">
+              <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 0.8rem;"></i>
+            </div>
+
+            <select class="admin-select" id="filterCategoryTag">
+              <option value="All">All Categories</option>
+              <option value="Game">Game Events</option>
+              <option value="User">User Events</option>
+              <option value="Report">Report Events</option>
+              <option value="Admin">Admin Actions</option>
+              <option value="System">System Events</option>
+            </select>
+          </div>
+
+          <div class="filter-right">
+            <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);" id="activityCountText">Showing 0 events</span>
+          </div>
+        </div>
+
+        <!-- ACTIVITY TABLE -->
+        <div class="admin-card" style="padding:0; overflow:hidden;">
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>TIMESTAMP</th>
+                  <th>USER / ACTOR</th>
+                  <th>CATEGORY</th>
+                  <th>EVENT DETAILS</th>
+                  <th>IP ADDRESS</th>
+                  <th>PAYLOAD</th>
+                </tr>
+              </thead>
+              <tbody id="activityTbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const searchInput = document.getElementById('activitySearchInput');
+      const filterCat = document.getElementById('filterCategoryTag');
+      const countText = document.getElementById('activityCountText');
+
+      window.renderActivityTable = () => {
+        let logs = JarcadeAdmin.getActivity();
+
+        // 1. Search
+        const q = searchInput.value.trim().toLowerCase();
+        if (q) logs = logs.filter(l => l.desc.toLowerCase().includes(q) || l.user.toLowerCase().includes(q));
+
+        // 2. Category
+        if (filterCat.value !== 'All') logs = logs.filter(l => l.category === filterCat.value);
+
+        countText.textContent = `Showing ${logs.length} events`;
+
+        const tbody = document.getElementById('activityTbody');
+        if (logs.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="padding: 40px; text-align: center; color: var(--text-muted);">
+                No activity log entries found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td><span style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--text-muted);">${l.time}</span></td>
+            <td>
+              <strong style="color:var(--accent);">${l.user}</strong>
+            </td>
+            <td>
+              <span class="badge" style="background:${l.iconBg}; color:${l.iconColor};">
+                <i class="${l.icon}"></i> ${l.category}
+              </span>
+            </td>
+            <td>${l.desc}</td>
+            <td><span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--text-dim);">192.168.1.${Math.floor(Math.random()*150 + 10)}</span></td>
+            <td>
+              <button type="button" class="btn-icon" title="View Payload" onclick="viewLogPayload('${l.id}')">
+                <i class="fa-solid fa-code"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      };
+
+      window.viewLogPayload = (id) => {
+        const log = JarcadeAdmin.getActivity().find(l => l.id === id);
+        if (!log) return;
+        alert(`Log Payload:\n\n${JSON.stringify(log, null, 2)}`);
+      };
+
+      document.getElementById('clearActivityLogBtn').onclick = () => {
+        JarcadeAdmin.confirmModal({
+          title: 'Clear Activity Audit Log',
+          message: 'Are you sure you want to clear the entire activity log history?',
+          confirmText: 'CONFIRM',
+          onConfirm: () => {
+            JarcadeAdmin.setStore(JarcadeAdmin.KEYS.ACTIVITY, []);
+            JarcadeAdmin.showToast('Activity log cleared', 'danger');
+            window.renderActivityTable();
+          }
+        });
+      };
+
+      document.getElementById('exportActivityCsvBtn').onclick = () => {
+        const logs = JarcadeAdmin.getActivity();
+        const csvRows = ['Time,User,Category,Description'];
+        logs.forEach(l => {
+          csvRows.push(`"${l.time}","${l.user}","${l.category}","${l.desc.replace(/<[^>]*>/g, '')}"`);
+        });
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'jarcade-activity-log.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        JarcadeAdmin.showToast('Exported CSV file', 'success');
+      };
+
+      [searchInput, filterCat].forEach(el => {
+        el.addEventListener('input', window.renderActivityTable);
+        el.addEventListener('change', window.renderActivityTable);
+      });
+
+      window.renderActivityTable();
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARCADE — Admin Storage & Assets Management</title>
+  <link rel="icon" type="image/webp" href="../images/icon.webp">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <div class="admin-shell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-wrap">
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        <div class="logo-text-wrap">
+          <span class="logo-title">JARCADE</span>
+          <span class="logo-badge">ADMIN PANEL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="games.html" class="sidebar-link">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Games</span>
+        </a>
+        <a href="uploads.html" class="sidebar-link">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Uploads / Pending</span>
+          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge">37</span>
+        </a>
+        <a href="users.html" class="sidebar-link">
+          <i class="fa-solid fa-users"></i>
+          <span>Users</span>
+        </a>
+        <a href="reports.html" class="sidebar-link">
+          <i class="fa-solid fa-flag"></i>
+          <span>Reports</span>
+          <span class="sidebar-badge badge-red" id="sidebarReportsBadge">12</span>
+        </a>
+        <a href="test.html" class="sidebar-link">
+          <i class="fa-solid fa-vial"></i>
+          <span>Test</span>
+        </a>
+        <a href="activity.html" class="sidebar-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Activity Log</span>
+        </a>
+        <a href="storage.html" class="sidebar-link active">
+          <i class="fa-solid fa-database"></i>
+          <span>Storage</span>
+        </a>
+        <a href="settings.html" class="sidebar-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar-wrap">
+          <div class="user-avatar">
+            <i class="fa-solid fa-user-ninja"></i>
+          </div>
+          <span class="status-dot"></span>
+        </div>
+        <div class="sidebar-user-info">
+          <span class="user-name">Admin</span>
+          <span class="user-role">Super Administrator</span>
+        </div>
+        <i class="fa-solid fa-chevron-right sidebar-user-caret"></i>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="admin-main">
+
+      <!-- TOP NAV HEADER -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="admin-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" class="admin-search-input" id="adminHeaderSearch" placeholder="Search games, users...">
+            <span class="search-shortcut">Ctrl + K</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="header-notif-btn" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge-pill">5</span>
+          </button>
+
+          <div class="header-profile-pill">
+            <div class="header-profile-avatar">AD</div>
+            <span class="header-profile-name">Admin</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
+          </div>
+
+          <button type="button" class="btn-cta" id="headerAddGameBtn">
+            <i class="fa-solid fa-plus"></i> Add Game
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT -->
+      <div class="admin-content">
+
+        <div class="page-header">
+          <div class="page-title-wrap">
+            <h1>Storage & Asset Management</h1>
+            <p>Monitor disc allocation, JAR file storage, thumbnails, and perform database maintenance.</p>
+          </div>
+        </div>
+
+        <!-- STATS ROW (4 METRICS) -->
+        <div class="stats-grid">
+          <!-- Total Disk Usage -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon cyan"><i class="fa-solid fa-hard-drive"></i></div>
+              <span class="stat-label">TOTAL STORAGE</span>
+            </div>
+            <div class="stat-value-row">
+              <span class="stat-value">48.2 GB</span>
+              <span class="stat-trend up">of 100 GB</span>
+            </div>
+            <!-- Progress Bar -->
+            <div style="background: rgba(255,255,255,0.08); height: 6px; border-radius: 3px; margin-top: 10px; overflow: hidden;">
+              <div style="background: var(--accent); width: 48.2%; height: 100%; border-radius: 3px;"></div>
+            </div>
+          </div>
+
+          <!-- JAR Files Storage -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon purple"><i class="fa-solid fa-file-zipper"></i></div>
+              <span class="stat-label">JAR BINARIES</span>
+            </div>
+            <div class="stat-value-row">
+              <span class="stat-value">41.5 GB</span>
+              <span class="stat-trend up">2,481 files</span>
+            </div>
+          </div>
+
+          <!-- Thumbnails & Assets -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon orange"><i class="fa-solid fa-image"></i></div>
+              <span class="stat-label">IMAGE ASSETS</span>
+            </div>
+            <div class="stat-value-row">
+              <span class="stat-value">5.4 GB</span>
+              <span class="stat-trend up">2,481 webp images</span>
+            </div>
+          </div>
+
+          <!-- Database Size -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon green"><i class="fa-solid fa-database"></i></div>
+              <span class="stat-label">DATABASE SIZE</span>
+            </div>
+            <div class="stat-value-row">
+              <span class="stat-value">420 MB</span>
+              <span class="stat-trend up">IndexedDB / SQLite</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAINTENANCE TOOLS & BREAKDOWN -->
+        <div class="dashboard-grid-2">
+          
+          <!-- LEFT: Storage Distribution Breakdown -->
+          <div class="admin-card">
+            <div class="card-head">
+              <h2 class="card-title"><i class="fa-solid fa-chart-pie"></i> Distribution Breakdown</h2>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                  <span><i class="fa-solid fa-file-zipper" style="color:var(--accent);"></i> JAR Game Files (86%)</span>
+                  <strong>41.5 GB</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
+                  <div style="background:var(--accent); width:86%; height:100%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                  <span><i class="fa-solid fa-image" style="color:var(--purple);"></i> Cover Images & Thumbnails (11%)</span>
+                  <strong>5.4 GB</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
+                  <div style="background:var(--purple); width:11%; height:100%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                  <span><i class="fa-solid fa-database" style="color:var(--green);"></i> Database & User Records (3%)</span>
+                  <strong>1.3 GB</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
+                  <div style="background:var(--green); width:3%; height:100%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Quick Maintenance Tools -->
+          <div class="admin-card">
+            <div class="card-head">
+              <h2 class="card-title"><i class="fa-solid fa-broom"></i> Maintenance & Clean Up</h2>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <button type="button" class="btn-ghost" id="cleanTempCacheBtn" style="justify-content:flex-start; padding:12px;">
+                <i class="fa-solid fa-rotate" style="color:var(--accent); font-size:1.1rem;"></i>
+                <div style="text-align:left;">
+                  <div style="font-weight:700; color:#fff;">Clear Temp Emulator Cache</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Frees temporary decompressed JAR cache buffers (approx 120 MB)</div>
+                </div>
+              </button>
+
+              <button type="button" class="btn-ghost" id="removeOrphansBtn" style="justify-content:flex-start; padding:12px;">
+                <i class="fa-solid fa-ghost" style="color:var(--orange); font-size:1.1rem;"></i>
+                <div style="text-align:left;">
+                  <div style="font-weight:700; color:#fff;">Remove Orphaned Asset Files</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Deletes image thumbnails and JAR files with no active game link</div>
+                </div>
+              </button>
+
+              <button type="button" class="btn-ghost" id="optimizeDbBtn" style="justify-content:flex-start; padding:12px;">
+                <i class="fa-solid fa-gauge-high" style="color:var(--green); font-size:1.1rem;"></i>
+                <div style="text-align:left;">
+                  <div style="font-weight:700; color:#fff;">Optimize Database Storage</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">VACUUM database tables and rebuild search indexes</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- LARGEST FILES TABLE -->
+        <div class="admin-card" style="padding:0; overflow:hidden; margin-top:24px;">
+          <div class="card-head" style="padding: 16px 20px; margin-bottom: 0;">
+            <h2 class="card-title"><i class="fa-solid fa-file-invoice"></i> Top Largest Files in Repository</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>FILENAME</th>
+                  <th>FILE TYPE</th>
+                  <th>SIZE</th>
+                  <th>ASSOCIATED GAME</th>
+                  <th>UPLOAD DATE</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="storageFilesTbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const topFiles = [
+        { id: 'f1', filename: 'metal-slug-3-hd.jar', type: '.jar archive', size: '5.6 MB', game: 'Metal Slug 3', date: '2026-05-01' },
+        { id: 'f2', filename: 'tekken-3-mobile-v2.jar', type: '.jar archive', size: '4.8 MB', game: 'Tekken 3 Mobile', date: '2026-04-18' },
+        { id: 'f3', filename: 'gangstar-rio-city.jar', type: '.jar archive', size: '4.5 MB', game: 'Gangstar Rio', date: '2026-03-22' },
+        { id: 'f4', filename: 'asphalt-4-elite-3d.jar', type: '.jar archive', size: '4.2 MB', game: 'Asphalt 4: Elite 3D', date: '2026-02-10' },
+        { id: 'f5', filename: 'need-for-speed-shift.jar', type: '.jar archive', size: '3.5 MB', game: 'Need for Speed: Shift', date: '2026-01-14' },
+        { id: 'f6', filename: 'fifa-07-mobile.jar', type: '.jar archive', size: '3.2 MB', game: 'FIFA 07 Mobile', date: '2026-04-02' }
+      ];
+
+      function renderStorageFiles() {
+        const tbody = document.getElementById('storageFilesTbody');
+        tbody.innerHTML = topFiles.map(f => `
+          <tr>
+            <td><strong style="font-family:'JetBrains Mono',monospace; color:#fff;">${f.filename}</strong></td>
+            <td><span class="badge badge-purple">${f.type}</span></td>
+            <td><strong>${f.size}</strong></td>
+            <td>${f.game}</td>
+            <td>${f.date}</td>
+            <td>
+              <button type="button" class="btn-icon btn-reject" title="Delete File" onclick="deleteStorageFile('${f.id}', '${f.filename}')">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      window.deleteStorageFile = (id, filename) => {
+        JarcadeAdmin.confirmModal({
+          title: `Delete File: ${filename}`,
+          message: `Are you sure you want to permanently delete file "${filename}" from storage?`,
+          confirmText: 'CONFIRM',
+          onConfirm: () => {
+            const index = topFiles.findIndex(f => f.id === id);
+            if (index > -1) topFiles.splice(index, 1);
+            JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Storage file deleted: <strong>${filename}</strong>`, 'Admin', 'Admin');
+            JarcadeAdmin.showToast(`Deleted "${filename}"`, 'danger');
+            renderStorageFiles();
+          }
+        });
+      };
+
+      document.getElementById('cleanTempCacheBtn').onclick = () => {
+        JarcadeAdmin.showToast('Clearing temporary emulator cache...', 'info');
+        setTimeout(() => JarcadeAdmin.showToast('Cleared 124.5 MB of temporary cache!', 'success'), 800);
+      };
+
+      document.getElementById('removeOrphansBtn').onclick = () => {
+        JarcadeAdmin.showToast('Scanning for orphaned files...', 'info');
+        setTimeout(() => JarcadeAdmin.showToast('Removed 3 orphaned thumbnail images (1.2 MB freed)', 'success'), 1000);
+      };
+
+      document.getElementById('optimizeDbBtn').onclick = () => {
+        JarcadeAdmin.showToast('Optimizing database tables & rebuilding indexes...', 'info');
+        setTimeout(() => JarcadeAdmin.showToast('Database optimization complete!', 'success'), 1200);
+      };
+
+      renderStorageFiles();
+    });
+  </script>
+
+</body>
+</html>

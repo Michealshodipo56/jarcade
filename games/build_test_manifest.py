@@ -70,9 +70,6 @@ SIZE_RE = re.compile(r"(\d{2,4})\s*[xX×]\s*(\d{2,4})")
 ROTATE_BOTH_SIZES = frozenset(
     {(480, 800)}
 )
-ROTATE_MOBILE_SIZES = frozenset(
-    {(240, 320), (176, 220), (176, 208), (128, 160), (128, 128)}
-)
 
 
 def parse_resolution(text: str) -> tuple[int, int] | None:
@@ -91,18 +88,18 @@ def parse_resolution(text: str) -> tuple[int, int] | None:
 
 def mobile_launch_profile(jar_rel: str | None) -> dict[str, str | int | None]:
     if not jar_rel:
-        return {"mobileCanvasSize": "size-240x320", "mobileRotate": 270}
+        return {"mobileCanvasSize": "size-240x320", "mobileRotate": None}
 
     res = parse_resolution(Path(jar_rel).name)
     if not res:
-        return {"mobileCanvasSize": "size-240x320", "mobileRotate": 270}
+        return {"mobileCanvasSize": "size-240x320", "mobileRotate": None}
 
     w, h = res
     profile: dict[str, str | int | None] = {
         "mobileCanvasSize": f"size-{w}x{h}",
         "mobileRotate": None,
     }
-    if (w, h) in ROTATE_BOTH_SIZES or (w, h) in ROTATE_MOBILE_SIZES:
+    if (w, h) in ROTATE_BOTH_SIZES:
         profile["mobileRotate"] = 270
     return profile
 

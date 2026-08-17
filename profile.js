@@ -78,7 +78,7 @@
     return `
       <a class="profile-card" href="${href}" ${onClick}>
         <div class="profile-card-thumb">
-          <img loading="lazy" decoding="async" fetchpriority="low" src="${img}" alt="${name}">
+          <img loading="lazy" src="${img}" alt="${name}">
         </div>
         <h3 class="profile-card-title">${name}</h3>
       </a>`;

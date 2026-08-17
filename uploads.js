@@ -141,6 +141,43 @@
     return directory;
   }
 
+  async function inflateRaw(bytes) {
+    if (typeof DecompressionStream === 'undefined') return null;
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function zipEntryText(entry) {
+    if (!entry) return '';
+    let data = entry.compressed_data;
+    if (entry.compression_method === 8) {
+      data = await inflateRaw(data);
+      if (!data) return '';
+    } else if (entry.compression_method !== 0) {
+      return '';
+    }
+    return new TextDecoder('utf-8').decode(data);
+  }
+
+  function manifestEntry(directory) {
+    const keys = Object.keys(directory || {});
+    return keys.find((k) => k.replace(/\\/g, '/').toUpperCase() === 'META-INF/MANIFEST.MF')
+      || keys.find((k) => /MANIFEST\.MF$/i.test(k));
+  }
+
+  async function detectJarDisplaySize(buffer, fileName) {
+    const fromName = window.JarcadeDisplayProfiles?.parseSize(fileName);
+    if (fromName) return fromName;
+    try {
+      const directory = parseZipDirectory(buffer);
+      const key = manifestEntry(directory);
+      const text = await zipEntryText(directory[key]);
+      return window.JarcadeDisplayProfiles?.parseSizeFromManifest(text) || '';
+    } catch {
+      return '';
+    }
+  }
+
   function openEmuDb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(EMU_DB_NAME, EMU_DB_VERSION);
@@ -208,6 +245,7 @@
       fileName: g.fileName || g.file_name || '',
       fileSize: g.fileSize ?? g.file_size ?? 0,
       thumbnail: g.thumbnail || '',
+      canvasSize: g.canvasSize || g.canvas_size || '',
       owner: userId ? `user-${userId}` : 'guest',
       createdAt: g.createdAt || g.created_at || new Date().toISOString(),
     };
@@ -295,6 +333,16 @@
   }
 
   async function addUpload(game, file) {
+    let canvasSize = game.canvasSize || '';
+    if (!canvasSize && file) {
+      try {
+        const sizeKey = await detectJarDisplaySize(await file.arrayBuffer(), game.fileName || file.name);
+        if (sizeKey) canvasSize = `size-${sizeKey}`;
+      } catch {
+        /* live canvas detection still applies when the game starts */
+      }
+    }
+
     const payload = {
       name: String(game.name || 'Untitled Game').trim(),
       category: game.category || 'general',
@@ -302,6 +350,7 @@
       fileName: game.fileName || file?.name || '',
       fileSize: game.fileSize || file?.size || 0,
       thumbnail: game.thumbnail || '',
+      canvasSize,
     };
 
     const token = window.JarcadeAuth?.getToken?.();
@@ -330,12 +379,35 @@
     const entry = {
       id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       ...payload,
+      publisher: game.publisher || 'Community',
+      status: 'Pending',
+      uploader: currentOwner() === 'guest' ? 'guest_user' : (window.JarcadeAuth?.getUser?.()?.username || currentOwner()),
+      uploadedAt: 'Just now',
+      size: (payload.fileSize ? (payload.fileSize / (1024 * 1024)).toFixed(1) + ' MB' : '2.5 MB'),
       owner: currentOwner(),
       createdAt: new Date().toISOString(),
     };
     if (file) await saveJarBlob(entry.id, file);
     list.push(entry);
     writeLocal(list);
+
+    // Sync to admin pending queue
+    try {
+      const adminQueue = JSON.parse(localStorage.getItem('jarcade_admin_uploads') || '[]');
+      adminQueue.unshift({
+        id: entry.id,
+        name: entry.name,
+        publisher: entry.publisher,
+        uploader: entry.uploader,
+        category: entry.category,
+        uploadedAt: entry.uploadedAt,
+        size: entry.size,
+        status: 'Pending',
+        thumb: entry.thumbnail || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg'
+      });
+      localStorage.setItem('jarcade_admin_uploads', JSON.stringify(adminQueue));
+    } catch(e){}
+
     notifyChanged();
     return entry;
   }
@@ -394,7 +466,7 @@
     card.dataset.uploadId = game.id;
 
     const thumb = game.thumbnail
-      ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.name)}">`
+      ? `<img loading="lazy" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.name)}">`
       : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
 
     const stars = '<i class="fa-solid fa-star" style="color:#ffcc00;"></i>'.repeat(4) +
@@ -474,6 +546,8 @@
     try {
       const buffer = await blob.arrayBuffer();
       const jarName = jarStoreName(id);
+      const sizeKey = await detectJarDisplaySize(buffer, game.fileName || jarName);
+      const canvasSize = sizeKey ? `size-${sizeKey}` : (game.canvasSize || '');
       await installIntoEmulator(jarName, buffer);
       if (overlay) {
         overlay.classList.remove('active');
@@ -488,19 +562,15 @@
           description: game.description,
           thumbnail: game.thumbnail,
           category: categoryLabel(game.category),
-          canvasSize: window.JarcadeDisplayProfiles?.resolve({
-            jar: game.fileName || jarName,
-            canvasSize: game.canvasSize,
-            platform: 'desktop',
-          }).canvasSize,
+          canvasSize,
         });
         return;
       }
       const fallback = window.JarcadeDisplayProfiles?.resolve({
         jar: game.fileName || jarName,
-        canvasSize: game.canvasSize,
+        canvasSize,
         platform: 'desktop',
-      }) || { canvasSize: 'size-no', gameresize: 'resize-1', rotate: null };
+      }) || { canvasSize: canvasSize || 'size-no', gameresize: 'resize-1', rotate: null };
       let playUrl = `java/main.html?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       window.location.assign(playUrl);

@@ -223,8 +223,15 @@
       const card = document.createElement('article');
       card.className = 'my-upload-card reveal-up';
       card.dataset.uploadId = g.id;
+      const status = g.status || 'Pending';
+      const statusBadge = status === 'Approved' 
+        ? `<span class="my-upload-status badge-approved" style="background: rgba(34,197,94,0.2); color:#22c55e; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-check"></i> Approved</span>`
+        : status === 'Rejected'
+        ? `<span class="my-upload-status badge-rejected" style="background: rgba(239,68,68,0.2); color:#ef4444; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-xmark"></i> Rejected</span>`
+        : `<span class="my-upload-status badge-pending" style="background: rgba(249,115,22,0.2); color:#f97316; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-clock"></i> Pending — Submitted for approval</span>`;
+
       const thumb = g.thumbnail
-        ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${esc(g.thumbnail)}" alt="${esc(g.name)}">`
+        ? `<img loading="lazy" src="${esc(g.thumbnail)}" alt="${esc(g.name)}">`
         : `<div class="my-upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
       card.innerHTML = `
         <div class="my-upload-thumb">
@@ -232,10 +239,14 @@
           <span class="my-upload-cat">${esc(window.JarcadeUploads.categoryLabel(g.category))}</span>
         </div>
         <div class="my-upload-body">
-          <h3 class="my-upload-name">${esc(g.name)}</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <h3 class="my-upload-name">${esc(g.name)}</h3>
+            ${statusBadge}
+          </div>
           <p class="my-upload-date"><i class="fa-regular fa-calendar"></i> ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
-          <p class="my-upload-desc">${esc(g.description || 'No description provided.')}</p>
-          <div class="my-upload-actions">
+          <p class="my-upload-desc">${esc(g.description || 'Submitted for approval — our team will review your game shortly.')}</p>
+          ${g.rejectionReason ? `<p style="color:#ef4444; font-size:0.8rem; margin-top:4px;"><strong>Rejection reason:</strong> ${esc(g.rejectionReason)}</p>` : ''}
+          <div class="my-upload-actions" style="margin-top:10px;">
             <button type="button" class="my-upload-play" data-id="${g.id}">
               <i class="fa-solid fa-play"></i> Play
             </button>
@@ -308,7 +319,7 @@
         clearThumb();
         $('descCount').textContent = '0';
         renderMyUploads();
-        notify(`"${name}" published! Play it below, or find it under New.`, 'success');
+        notify(`Submitted for approval — our team will review your game shortly`, 'success');
         document.getElementById('myUploadsGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch {
         notify('Could not publish that game. Try again.', 'error');

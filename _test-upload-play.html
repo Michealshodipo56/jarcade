@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Upload play flow test</title>
+  <link rel="stylesheet" href="index.css">
+  <script src="display-profiles.js"></script>
+  <script src="main.js"></script>
+</head>
+<body>
+  <div id="choiceModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">READY TO PLAY?</div>
+      <div class="platform-options">
+        <div class="platform-card" onclick="selectPlatform('mobile')"><span>MOBILE</span></div>
+        <div class="platform-card" onclick="selectPlatform('desktop')"><span>DESKTOP</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="infoModal" class="modal"><div class="modal-content"><button onclick="startActualGame()">PLAY</button></div></div>
+  <pre id="out"></pre>
+  <script>
+    const origAssign = window.location.assign.bind(window.location);
+    window.location.assign = (url) => {
+      document.getElementById('out').textContent += 'NAVIGATE: ' + url + '\n';
+    };
+    openUploadedGame({
+      jarName: 'upload-test.jar',
+      uploadId: 'up-1',
+      name: 'Test Game',
+      fileName: 'spider-man_ultimate_480x800_193868.jar',
+      description: 'test',
+      thumbnail: '',
+      category: 'Arcade',
+      canvasSize: 'size-480x800',
+    });
+    document.getElementById('out').textContent +=
+      'choiceModal show: ' + document.getElementById('choiceModal').classList.contains('show') + '\n';
+  </script>
+</body>
+</html>

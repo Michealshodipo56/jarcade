@@ -29,7 +29,7 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     platform,
   }) || {
     canvasSize,
-    rotate: isMobile ? 270 : null,
+    rotate: null,
     gameresize: 'resize-1',
   };
 
@@ -260,42 +260,6 @@ async function toggleFavourite(element) {
 
 window.setModalOpen = syncModalState;
 
-function initLazyGameImages() {
-  const selectors = [
-    '.game img',
-    '.profile-card-thumb img',
-    '.spot-art img',
-    '.deck-card-media img',
-    '.studio-logo img',
-    '.mySlides:not(.is-active) img',
-    '[data-uploads-feed] img',
-  ].join(',');
-
-  const applyLazyAttrs = (root = document) => {
-    root.querySelectorAll(selectors).forEach((img) => {
-      if (img.dataset.lazyAttrsInit === '1') return;
-      if (!img.hasAttribute('loading')) img.loading = 'lazy';
-      if (!img.hasAttribute('decoding')) img.decoding = 'async';
-      if (!img.hasAttribute('fetchpriority')) img.setAttribute('fetchpriority', 'low');
-      img.dataset.lazyAttrsInit = '1';
-    });
-  };
-
-  applyLazyAttrs();
-
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      mutation.addedNodes.forEach((node) => {
-        if (!(node instanceof Element)) return;
-        if (node.matches(selectors)) applyLazyAttrs(node.parentElement || node);
-        applyLazyAttrs(node);
-      });
-    });
-  });
-
-  observer.observe(document.body, { childList: true, subtree: true });
-}
-
 // Close the dropdown if the user clicks outside of it
 window.onclick = function(event) {
   if (!event.target.closest('.dropdown')) {
@@ -361,7 +325,6 @@ window.addEventListener('load', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-  initLazyGameImages();
   initializeGameVotes();
 
   if (window.JarcadeAuth?.whenReady) {

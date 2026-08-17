@@ -407,6 +407,7 @@
     }
   </style>
 
+  <script src="../display-profiles.js"></script>
   <script>
     const testGames = [
       { jar: 'gangstar_rio_320x240.jar', className: 'GloftGRIO', canvasSize: 'size-320x240', label: 'Gangstar Rio (320x240)' },
@@ -465,12 +466,14 @@
 
       let gameW = canvas.width;
       let gameH = canvas.height;
+      if (gameW === 0 || gameW === 300) return;
+
+      window.JarcadeDisplayProfiles?.syncLiveCanvas?.(canvas, 'mobile');
+
       const rotate = new URLSearchParams(window.location.search).get('rotate');
       const rotateRight = rotate === '90';
       const rotateLeft = rotate === '270' || rotate === '-90';
       const isRotated = rotateRight || rotateLeft;
-
-      if (gameW === 0 || gameW === 300) return;
 
       display.style.width = gameW + "px";
       display.style.height = gameH + "px";
@@ -507,13 +510,18 @@
         return;
       }
 
-      const checkReady = setInterval(() => {
-        const canvas = document.getElementById("canvas");
-        if (canvas && canvas.width !== 300 && canvas.width > 0) {
-          scaleGame();
-          clearInterval(checkReady);
-        }
-      }, 100);
+      const canvas = document.getElementById("canvas");
+      canvas?.addEventListener("canvasresize", scaleGame);
+
+      let lastSize = "";
+      setInterval(() => {
+        const el = document.getElementById("canvas");
+        if (!el || !el.width || el.width === 300) return;
+        const key = el.width + "x" + el.height;
+        if (key === lastSize) return;
+        lastSize = key;
+        scaleGame();
+      }, 250);
     });
   </script>
 

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARCADE — Admin Reports & Moderation</title>
+  <link rel="icon" type="image/webp" href="../images/icon.webp">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <div class="admin-shell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-wrap">
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        <div class="logo-text-wrap">
+          <span class="logo-title">JARCADE</span>
+          <span class="logo-badge">ADMIN PANEL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="games.html" class="sidebar-link">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Games</span>
+        </a>
+        <a href="uploads.html" class="sidebar-link">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Uploads / Pending</span>
+          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge">37</span>
+        </a>
+        <a href="users.html" class="sidebar-link">
+          <i class="fa-solid fa-users"></i>
+          <span>Users</span>
+        </a>
+        <a href="reports.html" class="sidebar-link active">
+          <i class="fa-solid fa-flag"></i>
+          <span>Reports</span>
+          <span class="sidebar-badge badge-red" id="sidebarReportsBadge">12</span>
+        </a>
+        <a href="test.html" class="sidebar-link">
+          <i class="fa-solid fa-vial"></i>
+          <span>Test</span>
+        </a>
+        <a href="activity.html" class="sidebar-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Activity Log</span>
+        </a>
+        <a href="storage.html" class="sidebar-link">
+          <i class="fa-solid fa-database"></i>
+          <span>Storage</span>
+        </a>
+        <a href="settings.html" class="sidebar-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar-wrap">
+          <div class="user-avatar">
+            <i class="fa-solid fa-user-ninja"></i>
+          </div>
+          <span class="status-dot"></span>
+        </div>
+        <div class="sidebar-user-info">
+          <span class="user-name">Admin</span>
+          <span class="user-role">Super Administrator</span>
+        </div>
+        <i class="fa-solid fa-chevron-right sidebar-user-caret"></i>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="admin-main">
+
+      <!-- TOP NAV HEADER -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="admin-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" class="admin-search-input" id="adminHeaderSearch" placeholder="Search games, users...">
+            <span class="search-shortcut">Ctrl + K</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="header-notif-btn" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge-pill">5</span>
+          </button>
+
+          <div class="header-profile-pill">
+            <div class="header-profile-avatar">AD</div>
+            <span class="header-profile-name">Admin</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
+          </div>
+
+          <button type="button" class="btn-cta" id="headerAddGameBtn">
+            <i class="fa-solid fa-plus"></i> Add Game
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT -->
+      <div class="admin-content">
+
+        <div class="page-header">
+          <div class="page-title-wrap">
+            <h1>Reports & Moderation Queue</h1>
+            <p>Review community-submitted flags, broken game reports, copyright notices, and content complaints.</p>
+          </div>
+        </div>
+
+        <!-- TABS & FILTERS BAR -->
+        <div class="filter-bar">
+          <div class="admin-tabs" id="reportTabs">
+            <button class="admin-tab active" data-tab="All">All (<span id="countAllRep">0</span>)</button>
+            <button class="admin-tab" data-tab="Open">Open (<span id="countOpenRep">0</span>)</button>
+            <button class="admin-tab" data-tab="Under Review">Under Review (<span id="countReviewRep">0</span>)</button>
+            <button class="admin-tab" data-tab="Resolved">Resolved (<span id="countResolvedRep">0</span>)</button>
+            <button class="admin-tab" data-tab="Dismissed">Dismissed (<span id="countDismissedRep">0</span>)</button>
+          </div>
+
+          <div class="filter-right">
+            <select class="admin-select" id="filterReportCat">
+              <option value="All">All Complaint Types</option>
+              <option value="Bug / Not working">Bug / Not Working</option>
+              <option value="Copyright">Copyright Notice</option>
+              <option value="Inappropriate">Inappropriate Content</option>
+              <option value="Duplicate">Duplicate Game</option>
+              <option value="Wrong category">Wrong Category</option>
+            </select>
+
+            <button type="button" class="btn-ghost btn-success" id="bulkResolveReportsBtn">
+              <i class="fa-solid fa-check"></i> Bulk Resolve
+            </button>
+            <button type="button" class="btn-ghost btn-danger" id="bulkDismissReportsBtn">
+              <i class="fa-solid fa-xmark"></i> Bulk Dismiss
+            </button>
+          </div>
+        </div>
+
+        <!-- REPORTS TABLE -->
+        <div class="admin-card" style="padding:0; overflow:hidden;">
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th style="width: 30px;"><input type="checkbox" id="selectAllReportsCb"></th>
+                  <th>GAME REPORTED</th>
+                  <th>REPORTED BY</th>
+                  <th>COMPLAINT SUMMARY</th>
+                  <th>TYPE</th>
+                  <th>DATE REPORTED</th>
+                  <th>STATUS</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      let currentTab = 'All';
+      const filterCat = document.getElementById('filterReportCat');
+
+      window.renderReportsTable = () => {
+        let reports = JarcadeAdmin.getReports();
+
+        // Counts
+        document.getElementById('countAllRep').textContent = reports.length;
+        document.getElementById('countOpenRep').textContent = reports.filter(r => r.status === 'Open').length;
+        document.getElementById('countReviewRep').textContent = reports.filter(r => r.status === 'Under Review').length;
+        document.getElementById('countResolvedRep').textContent = reports.filter(r => r.status === 'Resolved').length;
+        document.getElementById('countDismissedRep').textContent = reports.filter(r => r.status === 'Dismissed').length;
+
+        // Filter tab
+        if (currentTab !== 'All') {
+          reports = reports.filter(r => r.status === currentTab);
+        }
+
+        // Filter category tag
+        if (filterCat.value !== 'All') {
+          reports = reports.filter(r => r.category === filterCat.value);
+        }
+
+        const tbody = document.getElementById('reportsTbody');
+        if (reports.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" style="padding: 40px; text-align: center; color: var(--text-muted);">
+                <i class="fa-solid fa-flag" style="font-size: 2.5rem; color: var(--text-dim); margin-bottom: 10px; display: block;"></i>
+                No reports found in section "${currentTab}".
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = reports.map(r => `
+          <tr>
+            <td><input type="checkbox" class="report-row-cb" value="${r.id}"></td>
+            <td>
+              <div class="table-game-cell">
+                <div>
+                  <div class="table-game-name">${r.gameName}</div>
+                  <a href="test.html?game=${r.gameId}" style="font-size: 0.72rem; color: var(--accent);">
+                    <i class="fa-solid fa-vial"></i> Test Lab Link
+                  </a>
+                </div>
+              </div>
+            </td>
+            <td>
+              <a href="users.html?user=${r.reportedBy}" style="font-weight:600;">
+                <i class="fa-solid fa-user-tag"></i> ${r.reportedBy}
+              </a>
+            </td>
+            <td>
+              <div style="max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${r.complaint}">
+                ${r.complaint}
+              </div>
+            </td>
+            <td>
+              <span style="font-size: 0.75rem; padding: 2px 6px; background: rgba(255,255,255,0.06); border-radius: 4px; border: 1px solid var(--panel-border);">
+                ${r.category}
+              </span>
+            </td>
+            <td>${r.dateReported}</td>
+            <td>
+              <span class="badge ${
+                r.status === 'Open' ? 'badge-open' :
+                r.status === 'Under Review' ? 'badge-under-review' :
+                r.status === 'Resolved' ? 'badge-resolved' : 'badge-dismissed'
+              }">${r.status}</span>
+            </td>
+            <td>
+              <div class="action-btns">
+                <button type="button" class="btn-icon" title="View Full Report" onclick="viewReportDetails('${r.id}')">
+                  <i class="fa-solid fa-eye"></i>
+                </button>
+                <button type="button" class="btn-icon btn-approve" title="Mark Resolved" onclick="resolveReport('${r.id}')">
+                  <i class="fa-solid fa-check"></i>
+                </button>
+                <button type="button" class="btn-icon btn-test" title="Launch Test Lab" onclick="window.location.href='test.html?game=${r.gameId}'">
+                  <i class="fa-solid fa-vial"></i>
+                </button>
+                <button type="button" class="btn-icon btn-reject" title="Dismiss Report" onclick="dismissReport('${r.id}')">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      };
+
+      // View Report Details Modal with Admin Notes
+      window.viewReportDetails = (id) => {
+        const reports = JarcadeAdmin.getReports();
+        const r = reports.find(x => x.id === id);
+        if (!r) return;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active';
+        overlay.innerHTML = `
+          <div class="admin-modal" style="width: min(560px, 100%);">
+            <div class="modal-header">
+              <h3 class="modal-title"><i class="fa-solid fa-flag" style="color:var(--red);"></i> Issue Report Details</h3>
+              <button type="button" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+              <div style="background: var(--panel-elevated); padding: 14px; border-radius: 10px;">
+                <h4 style="font-size: 1.1rem; font-weight: 800; color: #fff;">${r.gameName}</h4>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+                  Reported by <strong style="color:var(--accent);">${r.reportedBy}</strong> • ${r.dateReported}
+                </div>
+                <div style="margin-top: 8px;"><span class="badge badge-open">${r.category}</span></div>
+              </div>
+
+              <div class="form-group">
+                <label>User Complaint Description:</label>
+                <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; font-size: 0.9rem; color: #fff; border: 1px solid var(--panel-border);">
+                  ${r.complaint}
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Admin Internal Notes & Investigation Log:</label>
+                <textarea class="form-control" id="reportAdminNotes" rows="3" placeholder="Add internal notes for moderators...">${r.notes || ''}</textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn-ghost modal-close-btn">Close</button>
+              <button type="button" class="btn-cta" id="saveReportNotesBtn">Save Notes</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const close = () => overlay.remove();
+        overlay.querySelectorAll('.modal-close-btn').forEach(btn => btn.onclick = close);
+
+        overlay.querySelector('#saveReportNotesBtn').onclick = () => {
+          r.notes = overlay.querySelector('#reportAdminNotes').value.trim();
+          JarcadeAdmin.setStore(JarcadeAdmin.KEYS.REPORTS, reports);
+          JarcadeAdmin.showToast('Saved admin internal notes', 'success');
+          close();
+          window.renderReportsTable();
+        };
+      };
+
+      // Resolve Report
+      window.resolveReport = (id) => {
+        const reports = JarcadeAdmin.getReports();
+        const r = reports.find(x => x.id === id);
+        if (!r) return;
+
+        r.status = 'Resolved';
+        JarcadeAdmin.setStore(JarcadeAdmin.KEYS.REPORTS, reports);
+        JarcadeAdmin.logActivity('fa-solid fa-check', `Report resolved for <strong>${r.gameName}</strong>`, 'Admin', 'Report');
+        JarcadeAdmin.showToast(`Report marked as Resolved`, 'success');
+        window.renderReportsTable();
+        JarcadeAdmin.updateBadges();
+      };
+
+      // Dismiss Report
+      window.dismissReport = (id) => {
+        const reports = JarcadeAdmin.getReports();
+        const r = reports.find(x => x.id === id);
+        if (!r) return;
+
+        r.status = 'Dismissed';
+        JarcadeAdmin.setStore(JarcadeAdmin.KEYS.REPORTS, reports);
+        JarcadeAdmin.logActivity('fa-solid fa-xmark', `Report dismissed for <strong>${r.gameName}</strong>`, 'Admin', 'Report');
+        JarcadeAdmin.showToast(`Report dismissed`, 'info');
+        window.renderReportsTable();
+        JarcadeAdmin.updateBadges();
+      };
+
+      // Tab switching
+      document.querySelectorAll('#reportTabs .admin-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('#reportTabs .admin-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentTab = tab.dataset.tab;
+          window.renderReportsTable();
+        };
+      });
+
+      // Filter category change
+      filterCat.addEventListener('change', window.renderReportsTable);
+
+      // Checkbox Select All
+      document.getElementById('selectAllReportsCb').onchange = (e) => {
+        document.querySelectorAll('.report-row-cb').forEach(cb => cb.checked = e.target.checked);
+      };
+
+      // Bulk Actions
+      document.getElementById('bulkResolveReportsBtn').onclick = () => {
+        const selected = Array.from(document.querySelectorAll('.report-row-cb:checked')).map(cb => cb.value);
+        if (selected.length === 0) {
+          JarcadeAdmin.showToast('Select at least one report row', 'info');
+          return;
+        }
+        selected.forEach(id => window.resolveReport(id));
+      };
+
+      document.getElementById('bulkDismissReportsBtn').onclick = () => {
+        const selected = Array.from(document.querySelectorAll('.report-row-cb:checked')).map(cb => cb.value);
+        if (selected.length === 0) {
+          JarcadeAdmin.showToast('Select at least one report row', 'info');
+          return;
+        }
+        selected.forEach(id => window.dismissReport(id));
+      };
+
+      window.renderReportsTable();
+    });
+  </script>
+
+</body>
+</html>
