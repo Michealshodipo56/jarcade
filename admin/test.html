@@ -163,6 +163,16 @@
       transform: none;
       filter: none;
     }
+    .test-working-btn.is-on {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      box-shadow: none;
+    }
+    .test-working-btn.is-on:hover {
+      background: rgba(34, 197, 94, 0.28);
+      filter: none;
+    }
     .test-status-pill {
       font-size: 0.72rem;
       font-weight: 700;
@@ -327,6 +337,16 @@
           <input type="file" id="testJarInput" accept=".jar,application/java-archive" hidden>
         </div>
 
+        <div class="filter-bar" style="margin-bottom: 16px;">
+          <div class="admin-tabs" id="testTabs">
+            <button type="button" class="admin-tab active" data-tab="All">All (<span id="countAll">0</span>)</button>
+            <button type="button" class="admin-tab" data-tab="Untested">Untested (<span id="countUntested">0</span>)</button>
+            <button type="button" class="admin-tab" data-tab="Not working">Not working (<span id="countBroken">0</span>)</button>
+            <button type="button" class="admin-tab" data-tab="Fixed">Fixed (<span id="countFixed">0</span>)</button>
+            <button type="button" class="admin-tab" data-tab="Working">Working (<span id="countWorking">0</span>)</button>
+          </div>
+        </div>
+
         <div class="test-rows" id="testRows"></div>
       </div>
     </main>
@@ -341,19 +361,33 @@
         { key: 'lag', label: 'Lag, freeze, or crashes the site' },
         { key: 'orientation', label: 'Sideways, wrong size, or wrong orientation' },
       ];
+      let currentTab = 'All';
+
+      function hasIssues(issues) {
+        return !!(issues && (issues.blank || issues.lag || issues.orientation));
+      }
+
+      function testStatus(game) {
+        if (game.working && game.hadIssues) return 'Fixed';
+        if (game.working) return 'Working';
+        if (hasIssues(game.issues)) return 'Not working';
+        return 'Untested';
+      }
 
       function normalizeGame(game) {
         const issues = game.issues || {};
+        const normalizedIssues = {
+          blank: !!issues.blank,
+          lag: !!issues.lag,
+          orientation: !!issues.orientation,
+        };
         return {
           ...game,
           thumb: game.thumb || game.thumbnail || PLACEHOLDER_THUMB,
-          issues: {
-            blank: !!issues.blank,
-            lag: !!issues.lag,
-            orientation: !!issues.orientation,
-          },
+          issues: normalizedIssues,
           device: game.device || '',
           working: !!game.working,
+          hadIssues: !!(game.hadIssues || hasIssues(normalizedIssues)),
         };
       }
 
@@ -373,13 +407,38 @@
 
       window.renderTestLab = () => {
         const rows = document.getElementById('testRows');
-        const games = JarcadeAdmin.getTestQueue().map(normalizeGame);
-        if (!games.length) {
+        const allGames = JarcadeAdmin.getTestQueue().map(normalizeGame);
+        const counts = { All: allGames.length, Untested: 0, 'Not working': 0, Fixed: 0, Working: 0 };
+        allGames.forEach((g) => { counts[testStatus(g)] += 1; });
+
+        document.getElementById('countAll').textContent = counts.All;
+        document.getElementById('countUntested').textContent = counts.Untested;
+        document.getElementById('countBroken').textContent = counts['Not working'];
+        document.getElementById('countFixed').textContent = counts.Fixed;
+        document.getElementById('countWorking').textContent = counts.Working;
+
+        document.querySelectorAll('#testTabs .admin-tab').forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.tab === currentTab);
+        });
+
+        const games = currentTab === 'All' ? allGames : allGames.filter((g) => testStatus(g) === currentTab);
+
+        if (!allGames.length) {
           rows.innerHTML = `
             <div class="test-empty">
               <i class="fa-solid fa-vial"></i>
               <div>No games in the test lab yet.</div>
               <div>Upload a .jar above, or send one here from Uploads.</div>
+            </div>`;
+          return;
+        }
+
+        if (!games.length) {
+          rows.innerHTML = `
+            <div class="test-empty">
+              <i class="fa-solid fa-filter"></i>
+              <div>No games in “${escapeHtml(currentTab)}”.</div>
+              <div>Try another tab, or keep testing.</div>
             </div>`;
           return;
         }
@@ -425,11 +484,16 @@
               </div>
               <div class="test-verdict">
                 <span class="test-col-label">Result</span>
-                <button type="button" class="btn-cta test-working-btn" data-working ${game.device ? '' : 'disabled'}>
-                  <i class="fa-solid fa-check"></i> ${game.working ? 'Working' : 'Mark working'}
+                <button type="button" class="btn-cta test-working-btn ${game.working ? 'is-on' : ''}" data-working ${game.device || game.working ? '' : 'disabled'}>
+                  <i class="fa-solid ${game.working ? 'fa-check-double' : 'fa-check'}"></i>
+                  ${game.working ? 'Working — click to undo' : 'Mark working'}
                 </button>
                 <div class="test-status-pill ${game.working ? 'ok' : ''}">
-                  ${game.working ? `Working perfectly on ${game.device}` : (game.device ? `Device: ${game.device}` : 'Select a device first')}
+                  ${testStatus(game) === 'Fixed'
+                    ? `Fixed — working on ${game.device}`
+                    : game.working
+                      ? `Working perfectly on ${game.device}`
+                      : (game.device ? `Device: ${game.device}` : 'Select a device first')}
                 </div>
               </div>
             </article>
@@ -443,7 +507,11 @@
           row.querySelectorAll('[data-issue]').forEach((box) => {
             box.addEventListener('change', () => {
               const issues = { ...game.issues, [box.dataset.issue]: box.checked };
-              JarcadeAdmin.patchTestGame(id, { issues, working: false });
+              JarcadeAdmin.patchTestGame(id, {
+                issues,
+                working: false,
+                hadIssues: game.hadIssues || hasIssues(issues),
+              });
               window.renderTestLab();
             });
           });
@@ -461,17 +529,35 @@
 
           row.querySelector('[data-working]').addEventListener('click', () => {
             const latest = normalizeGame(JarcadeAdmin.getTestQueue().find((g) => g.id === id) || game);
+            if (latest.working) {
+              JarcadeAdmin.patchTestGame(id, { working: false });
+              JarcadeAdmin.logActivity('fa-solid fa-rotate-left', `Unmarked working: <strong>${escapeHtml(latest.name)}</strong>`, 'Admin', 'Game');
+              JarcadeAdmin.showToast(`"${latest.name}" is no longer marked working`, 'info');
+              window.renderTestLab();
+              return;
+            }
             if (!latest.device) {
               JarcadeAdmin.showToast('Choose Mobile, Desktop, or Both before marking it working.', 'info');
               return;
             }
-            JarcadeAdmin.patchTestGame(id, { working: true });
-            JarcadeAdmin.logActivity('fa-solid fa-check', `Marked working: <strong>${escapeHtml(latest.name)}</strong> (${latest.device})`, 'Admin', 'Game');
-            JarcadeAdmin.showToast(`"${latest.name}" marked as working on ${latest.device}`, 'success');
+            JarcadeAdmin.patchTestGame(id, {
+              working: true,
+              hadIssues: latest.hadIssues || hasIssues(latest.issues),
+            });
+            const label = (latest.hadIssues || hasIssues(latest.issues)) ? 'fixed' : 'working';
+            JarcadeAdmin.logActivity('fa-solid fa-check', `Marked ${label}: <strong>${escapeHtml(latest.name)}</strong> (${latest.device})`, 'Admin', 'Game');
+            JarcadeAdmin.showToast(`"${latest.name}" marked as ${label} on ${latest.device}`, 'success');
             window.renderTestLab();
           });
         });
       };
+
+      document.querySelectorAll('#testTabs .admin-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          currentTab = tab.dataset.tab;
+          window.renderTestLab();
+        });
+      });
 
       async function playTestGame(game, platform) {
         if (!window.JarcadeUploads?.play) {
@@ -509,6 +595,7 @@
           issues: { blank: false, lag: false, orientation: false },
           device: '',
           working: false,
+          hadIssues: false,
         });
         JarcadeAdmin.logActivity('fa-solid fa-vial', `Test JAR uploaded: <strong>${escapeHtml(prettyName(file.name))}</strong>`, 'Admin', 'Game');
         JarcadeAdmin.showToast(`Added "${prettyName(file.name)}" to the test lab`, 'success');
