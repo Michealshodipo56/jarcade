@@ -7,6 +7,8 @@
   <link rel="icon" type="image/webp" href="../images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="admin.css">
+  <script src="../config.js"></script>
+  <script src="test-lab.js"></script>
 </head>
 <body>
 
@@ -311,7 +313,7 @@
       };
 
       // Send to Test
-      window.sendToTestQueue = (id) => {
+      window.sendToTestQueue = async (id) => {
         const uploads = JarcadeAdmin.getUploads();
         const u = uploads.find(x => x.id === id);
         if (!u) return;
@@ -319,10 +321,9 @@
         u.status = 'Under Review';
         JarcadeAdmin.setStore(JarcadeAdmin.KEYS.UPLOADS, uploads);
 
-        // Add to Test Queue
-        const testQueue = JarcadeAdmin.getTestQueue();
-        if (!testQueue.some(x => x.id === id)) {
-          testQueue.unshift({
+        if (window.JarcadeTestLab?.upsert) {
+          await JarcadeTestLab.init();
+          const save = await JarcadeTestLab.upsert({
             id: u.id,
             name: u.name,
             uploader: u.uploader,
@@ -332,12 +333,16 @@
             dateSent: 'Just now',
             thumb: u.thumb,
             fileName: u.fileName || '',
+            jarFile: u.fileName || '',
             issues: { blank: false, lag: false, orientation: false },
             device: '',
             working: false,
-            source: 'queue'
+            hadIssues: false,
+            source: 'queue',
           });
-          JarcadeAdmin.setStore(JarcadeAdmin.KEYS.TEST_QUEUE, testQueue);
+          if (save && !save.saved) {
+            JarcadeAdmin.showToast('Downloaded test-queue.json — replace admin/test-queue.json in the project.', 'info');
+          }
         }
 
         JarcadeAdmin.logActivity('fa-solid fa-vial', `Game sent to Test Lab: <strong>${u.name}</strong>`, 'Admin', 'Game');

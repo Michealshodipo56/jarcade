@@ -569,7 +569,18 @@
     const skipChoice = options.skipChoice === true || options.platform === 'mobile' || options.platform === 'desktop';
     const game = readAll().find((g) => g.id === id) || options.game || null;
     const name = game?.name || options.name || 'This game';
-    const blob = await getJarBlob(id);
+    const jarName = options.jarName || (id ? jarStoreName(id) : '');
+    let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
+    if (!blob) blob = await getJarBlob(id);
+    if (!blob && options.jarName) {
+      const msg = `${name} can’t be played — put ${options.jarName} in admin/test-jars/ and commit it.`;
+      if (typeof window.showNotification === 'function') {
+        window.showNotification(msg, 'info');
+      } else if (window.JarcadeAdmin?.showToast) {
+        JarcadeAdmin.showToast(msg, 'info');
+      }
+      return;
+    }
     if (!blob) {
       const msg = `${name} can’t be played — the .jar file isn’t stored here. Upload it on this page to test.`;
       if (typeof window.showNotification === 'function') {
@@ -588,20 +599,20 @@
 
     try {
       const buffer = await blob.arrayBuffer();
-      const jarName = jarStoreName(id);
-      const sizeKey = await detectJarDisplaySize(buffer, game?.fileName || options.fileName || jarName);
+      const resolvedJarName = options.jarName || jarStoreName(id);
+      const sizeKey = await detectJarDisplaySize(buffer, game?.fileName || options.fileName || resolvedJarName);
       const canvasSize = sizeKey ? `size-${sizeKey}` : (game?.canvasSize || options.canvasSize || '');
-      await installIntoEmulator(jarName, buffer);
+      await installIntoEmulator(resolvedJarName, buffer);
       if (overlay) {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
       }
       if (!skipChoice && typeof window.openUploadedGame === 'function') {
         window.openUploadedGame({
-          jarName,
+          jarName: resolvedJarName,
           uploadId: id,
           name,
-          fileName: game?.fileName || '',
+          fileName: game?.fileName || options.fileName || '',
           description: game?.description,
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
@@ -610,11 +621,11 @@
         return;
       }
       const fallback = window.JarcadeDisplayProfiles?.resolve({
-        jar: game?.fileName || options.fileName || jarName,
+        jar: game?.fileName || options.fileName || resolvedJarName,
         canvasSize,
         platform,
       }) || { canvasSize: canvasSize || 'size-no', gameresize: 'resize-1', rotate: null };
-      let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
+      let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(resolvedJarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       window.location.assign(playUrl);
     } catch (err) {
@@ -670,5 +681,6 @@
     currentOwner,
     getJarBlob,
     saveJarBlob,
+    installJarBuffer: installIntoEmulator,
   };
 })();

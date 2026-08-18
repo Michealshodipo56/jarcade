@@ -119,7 +119,10 @@
     getReports() { return getStore(KEYS.REPORTS, SEED_REPORTS); },
     getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
     getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
-    getTestQueue() { return getStore(KEYS.TEST_QUEUE, []); },
+    getTestQueue() {
+      if (window.JarcadeTestLab?.getAll) return JarcadeTestLab.getAll();
+      return getStore(KEYS.TEST_QUEUE, []);
+    },
 
     removeUploadEntry(id) {
       const uploads = this.getUploads().filter((u) => u.id !== id);
@@ -137,27 +140,34 @@
     },
 
     upsertTestGame(entry) {
+      if (window.JarcadeTestLab?.upsert) {
+        return JarcadeTestLab.upsert(entry);
+      }
       const queue = this.getTestQueue();
       const next = {
         issues: { blank: false, lag: false, orientation: false },
         device: '',
         working: false,
+        hadIssues: false,
         ...entry,
       };
       const index = queue.findIndex((g) => g.id === next.id);
       if (index >= 0) queue[index] = { ...queue[index], ...next };
       else queue.unshift(next);
       this.setStore(KEYS.TEST_QUEUE, queue);
-      return next;
+      return Promise.resolve(next);
     },
 
     patchTestGame(id, patch) {
+      if (window.JarcadeTestLab?.patch) {
+        return JarcadeTestLab.patch(id, patch);
+      }
       const queue = this.getTestQueue();
       const index = queue.findIndex((g) => g.id === id);
-      if (index < 0) return null;
+      if (index < 0) return Promise.resolve(null);
       queue[index] = { ...queue[index], ...patch };
       this.setStore(KEYS.TEST_QUEUE, queue);
-      return queue[index];
+      return Promise.resolve(queue[index]);
     },
 
     // Activity Logger

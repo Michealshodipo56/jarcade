@@ -7,8 +7,10 @@
   <link rel="icon" type="image/webp" href="../images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="admin.css">
+  <script src="../config.js"></script>
   <script src="../display-profiles.js"></script>
   <script src="../uploads.js"></script>
+  <script src="test-lab.js"></script>
   <style>
     .test-page-header {
       display: flex;
@@ -326,7 +328,7 @@
         <div class="test-page-header">
           <div class="page-title-wrap">
             <h1>Game Test Lab</h1>
-            <p>Upload a JAR here, or review games sent from Uploads. Mark issues, choose a device, then play.</p>
+            <p>Upload a JAR here, or review games sent from Uploads. Queue lives in <code>admin/test-queue.json</code>.</p>
           </div>
         </div>
 
@@ -354,7 +356,9 @@
 
   <script src="admin.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await JarcadeTestLab.init();
+
       const PLACEHOLDER_THUMB = '../images/icon.webp';
       const ISSUE_KEYS = [
         { key: 'blank', label: 'Black / white screen — nothing showing' },
@@ -374,40 +378,20 @@
         return 'Untested';
       }
 
-      function normalizeGame(game) {
-        const issues = game.issues || {};
-        const normalizedIssues = {
-          blank: !!issues.blank,
-          lag: !!issues.lag,
-          orientation: !!issues.orientation,
-        };
-        return {
-          ...game,
-          thumb: game.thumb || game.thumbnail || PLACEHOLDER_THUMB,
-          issues: normalizedIssues,
-          device: game.device || '',
-          working: !!game.working,
-          hadIssues: !!(game.hadIssues || hasIssues(normalizedIssues)),
-        };
-      }
-
-      function prettyName(fileName) {
-        return String(fileName || 'Untitled Game')
-          .replace(/\.jar$/i, '')
-          .replace(/[_-]+/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-
       function escapeHtml(text) {
         return window.JarcadeUploads?.escapeHtml
           ? JarcadeUploads.escapeHtml(text)
           : String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
       }
 
+      function notifySave(result) {
+        if (!result || result.saved) return;
+        JarcadeAdmin.showToast(result.message || 'Downloaded test-queue.json — replace admin/test-queue.json in the project.', 'info');
+      }
+
       window.renderTestLab = () => {
         const rows = document.getElementById('testRows');
-        const allGames = JarcadeAdmin.getTestQueue().map(normalizeGame);
+        const allGames = JarcadeTestLab.getAll();
         const counts = { All: allGames.length, Untested: 0, 'Not working': 0, Fixed: 0, Working: 0 };
         allGames.forEach((g) => { counts[testStatus(g)] += 1; });
 
@@ -502,36 +486,44 @@
 
         rows.querySelectorAll('.test-row').forEach((row) => {
           const id = row.dataset.id;
-          const game = normalizeGame(JarcadeAdmin.getTestQueue().find((g) => g.id === id) || { id });
+          const game = JarcadeTestLab.getAll().find((g) => g.id === id) || { id };
 
           row.querySelectorAll('[data-issue]').forEach((box) => {
-            box.addEventListener('change', () => {
+            box.addEventListener('change', async () => {
               const issues = { ...game.issues, [box.dataset.issue]: box.checked };
-              JarcadeAdmin.patchTestGame(id, {
+              const result = await JarcadeTestLab.patch(id, {
                 issues,
                 working: false,
                 hadIssues: game.hadIssues || hasIssues(issues),
               });
+              notifySave(result.save);
               window.renderTestLab();
             });
           });
 
           row.querySelectorAll('input[type="radio"]').forEach((radio) => {
-            radio.addEventListener('change', () => {
-              JarcadeAdmin.patchTestGame(id, { device: radio.value });
+            radio.addEventListener('change', async () => {
+              const result = await JarcadeTestLab.patch(id, { device: radio.value });
+              notifySave(result.save);
               window.renderTestLab();
             });
           });
 
           row.querySelectorAll('[data-play]').forEach((btn) => {
-            btn.addEventListener('click', () => playTestGame(game, btn.dataset.play));
+            btn.addEventListener('click', async () => {
+              try {
+                await JarcadeTestLab.play(game, btn.dataset.play);
+              } catch (err) {
+                JarcadeAdmin.showToast(err.message || 'Could not play that game.', 'danger');
+              }
+            });
           });
 
-          row.querySelector('[data-working]').addEventListener('click', () => {
-            const latest = normalizeGame(JarcadeAdmin.getTestQueue().find((g) => g.id === id) || game);
+          row.querySelector('[data-working]').addEventListener('click', async () => {
+            const latest = JarcadeTestLab.getAll().find((g) => g.id === id) || game;
             if (latest.working) {
-              JarcadeAdmin.patchTestGame(id, { working: false });
-              JarcadeAdmin.logActivity('fa-solid fa-rotate-left', `Unmarked working: <strong>${escapeHtml(latest.name)}</strong>`, 'Admin', 'Game');
+              const result = await JarcadeTestLab.patch(id, { working: false });
+              notifySave(result.save);
               JarcadeAdmin.showToast(`"${latest.name}" is no longer marked working`, 'info');
               window.renderTestLab();
               return;
@@ -540,12 +532,12 @@
               JarcadeAdmin.showToast('Choose Mobile, Desktop, or Both before marking it working.', 'info');
               return;
             }
-            JarcadeAdmin.patchTestGame(id, {
+            const result = await JarcadeTestLab.patch(id, {
               working: true,
               hadIssues: latest.hadIssues || hasIssues(latest.issues),
             });
+            notifySave(result.save);
             const label = (latest.hadIssues || hasIssues(latest.issues)) ? 'fixed' : 'working';
-            JarcadeAdmin.logActivity('fa-solid fa-check', `Marked ${label}: <strong>${escapeHtml(latest.name)}</strong> (${latest.device})`, 'Admin', 'Game');
             JarcadeAdmin.showToast(`"${latest.name}" marked as ${label} on ${latest.device}`, 'success');
             window.renderTestLab();
           });
@@ -559,49 +551,6 @@
         });
       });
 
-      async function playTestGame(game, platform) {
-        if (!window.JarcadeUploads?.play) {
-          JarcadeAdmin.showToast('Upload player is not available.', 'danger');
-          return;
-        }
-        await JarcadeUploads.play(game.id, {
-          platform,
-          skipChoice: true,
-          name: game.name,
-          fileName: game.fileName || '',
-          canvasSize: game.canvasSize || '',
-          game,
-        });
-      }
-
-      async function addTestJar(file) {
-        if (!file || !/\.jar$/i.test(file.name)) {
-          JarcadeAdmin.showToast('Please choose a .jar file.', 'info');
-          return;
-        }
-        const id = `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        await JarcadeUploads.saveJarBlob(id, file);
-        JarcadeAdmin.upsertTestGame({
-          id,
-          name: prettyName(file.name),
-          fileName: file.name,
-          uploader: 'Admin',
-          publisher: 'Test Lab',
-          category: 'Test',
-          size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-          dateSent: 'Just now',
-          thumb: PLACEHOLDER_THUMB,
-          source: 'test-page',
-          issues: { blank: false, lag: false, orientation: false },
-          device: '',
-          working: false,
-          hadIssues: false,
-        });
-        JarcadeAdmin.logActivity('fa-solid fa-vial', `Test JAR uploaded: <strong>${escapeHtml(prettyName(file.name))}</strong>`, 'Admin', 'Game');
-        JarcadeAdmin.showToast(`Added "${prettyName(file.name)}" to the test lab`, 'success');
-        window.renderTestLab();
-      }
-
       const dropzone = document.getElementById('testDropzone');
       const fileInput = document.getElementById('testJarInput');
       dropzone.addEventListener('click', () => fileInput.click());
@@ -614,7 +563,15 @@
       fileInput.addEventListener('change', async () => {
         const file = fileInput.files && fileInput.files[0];
         fileInput.value = '';
-        if (file) await addTestJar(file);
+        if (!file) return;
+        try {
+          const result = await JarcadeTestLab.uploadJar(file);
+          notifySave(result.saveResult);
+          JarcadeAdmin.showToast(`Added "${JarcadeTestLab.prettyName(file.name)}" to the test lab`, 'success');
+          window.renderTestLab();
+        } catch (err) {
+          JarcadeAdmin.showToast(err.message || 'Upload failed.', 'danger');
+        }
       });
       ['dragenter', 'dragover'].forEach((type) => {
         dropzone.addEventListener(type, (e) => {
@@ -630,9 +587,18 @@
       });
       dropzone.addEventListener('drop', async (e) => {
         const file = e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) await addTestJar(file);
+        if (!file) return;
+        try {
+          const result = await JarcadeTestLab.uploadJar(file);
+          notifySave(result.saveResult);
+          JarcadeAdmin.showToast(`Added "${JarcadeTestLab.prettyName(file.name)}" to the test lab`, 'success');
+          window.renderTestLab();
+        } catch (err) {
+          JarcadeAdmin.showToast(err.message || 'Upload failed.', 'danger');
+        }
       });
 
+      window.addEventListener('jarcade:test-queue-changed', window.renderTestLab);
       window.renderTestLab();
     });
   </script>
