@@ -8,6 +8,8 @@
   'use strict';
 
   const STORE_KEY = 'jarcadeUploadedGames';
+  const ADMIN_UPLOADS_KEY = 'jarcade_admin_uploads';
+  const ADMIN_TEST_QUEUE_KEY = 'jarcade_admin_test_queue';
   const JAR_DB_NAME = 'jarcadeUploadJars';
   const JAR_STORE = 'jars';
   const EMU_DB_NAME = 'JARStore';
@@ -279,6 +281,24 @@
     window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
   }
 
+  function removeFromAdminStores(id) {
+    try {
+      const adminQueue = JSON.parse(localStorage.getItem(ADMIN_UPLOADS_KEY) || '[]');
+      const nextQueue = adminQueue.filter((u) => u.id !== id);
+      if (nextQueue.length !== adminQueue.length) {
+        localStorage.setItem(ADMIN_UPLOADS_KEY, JSON.stringify(nextQueue));
+      }
+
+      const testQueue = JSON.parse(localStorage.getItem(ADMIN_TEST_QUEUE_KEY) || '[]');
+      const nextTestQueue = testQueue.filter((u) => u.id !== id);
+      if (nextTestQueue.length !== testQueue.length) {
+        localStorage.setItem(ADMIN_TEST_QUEUE_KEY, JSON.stringify(nextTestQueue));
+      }
+    } catch {
+      /* admin panel not initialized yet */
+    }
+  }
+
   function readAll() {
     const serverIds = new Set(serverGames.map((g) => g.id));
     const localOnly = readLocal().filter((g) => !serverIds.has(g.id));
@@ -393,7 +413,7 @@
 
     // Sync to admin pending queue
     try {
-      const adminQueue = JSON.parse(localStorage.getItem('jarcade_admin_uploads') || '[]');
+      const adminQueue = JSON.parse(localStorage.getItem(ADMIN_UPLOADS_KEY) || '[]');
       adminQueue.unshift({
         id: entry.id,
         name: entry.name,
@@ -405,7 +425,7 @@
         status: 'Pending',
         thumb: entry.thumbnail || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg'
       });
-      localStorage.setItem('jarcade_admin_uploads', JSON.stringify(adminQueue));
+      localStorage.setItem(ADMIN_UPLOADS_KEY, JSON.stringify(adminQueue));
     } catch(e){}
 
     notifyChanged();
@@ -423,6 +443,7 @@
           serverGames = serverGames.filter((g) => g.id !== id);
           await deleteJarBlob(id);
           await uninstallFromEmulator(jarStoreName(id));
+          removeFromAdminStores(id);
           notifyChanged();
           return;
         }
@@ -435,6 +456,7 @@
     serverGames = serverGames.filter((g) => g.id !== id);
     await deleteJarBlob(id);
     await uninstallFromEmulator(jarStoreName(id));
+    removeFromAdminStores(id);
     notifyChanged();
   }
 

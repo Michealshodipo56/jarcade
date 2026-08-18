@@ -1394,22 +1394,146 @@ textarea.form-control {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ── Responsive adjustments ── */
+/* ── Responsive — Tablet  (≤1100px) ── */
 @media (max-width: 1100px) {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .dashboard-grid-2 { grid-template-columns: 1fr; }
+  .games-grid { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
+/* ── Responsive — Mobile  (≤768px) ── */
 @media (max-width: 768px) {
+  :root {
+    --sidebar-w: 260px;
+  }
+
+  /* Sidebar slides in from left on mobile, hidden by default */
   .admin-sidebar {
     transform: translateX(-100%);
     width: var(--sidebar-w) !important;
+    transition: transform 0.3s var(--ease);
+    z-index: 300;
   }
   .admin-shell.mobile-open .admin-sidebar {
     transform: translateX(0);
   }
+  /* Overlay when sidebar is open on mobile */
+  .admin-shell.mobile-open::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 299;
+  }
+
   .admin-main {
     margin-left: 0 !important;
   }
+
+  /* Header */
+  .admin-header {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .admin-search-wrap { display: none; }
+  .search-shortcut { display: none; }
+  .header-profile-name { display: none; }
+  .header-right { gap: 10px; }
+
+  /* Page header stack */
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .page-title-wrap h1 { font-size: 1.35rem; }
+
+  /* Stats */
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat-value { font-size: 1.4rem; }
+
+  /* Dashboard */
+  .dashboard-grid-2 { grid-template-columns: 1fr; gap: 14px; }
+
+  /* Admin content padding */
+  .admin-content { padding: 16px 14px 40px; }
+
+  /* Filter bar: stack vertically */
+  .filter-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .filter-left, .filter-right {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .filter-right { justify-content: flex-start; }
+  .admin-select, .admin-input { font-size: 0.8rem; }
+
+  /* Tab overflow scroll */
+  .admin-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+  .admin-tab { white-space: nowrap; flex-shrink: 0; }
+
+  /* Tables — horizontal scroll */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-table {
+    min-width: 620px;
+  }
+
+  /* Reports table specifically — tighten complaint column */
+  #reportsTbody td:nth-child(4) div {
+    max-width: 160px;
+  }
+
+  /* Games grid single column */
+  .games-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Test lab workspace */
+  .test-workspace-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Storage 2-col grid → 1 col */
+  .form-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Modals full width on mobile */
+  .admin-modal {
+    width: 96vw !important;
+    margin: 10px;
+  }
+
+  /* Toast bottom-left on mobile so it doesn't overlap action buttons */
+  .toast-container {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+  }
+  .toast { font-size: 0.8rem; padding: 10px 12px; }
+
+  /* Hide stat bg icon on small screens */
+  .stat-bg-icon { display: none; }
+}
+
+/* ── Responsive — Small phone (≤480px) ── */
+@media (max-width: 480px) {
   .stats-grid { grid-template-columns: 1fr; }
+  .admin-header { padding: 0 10px; }
+  .btn-cta { padding: 8px 12px; font-size: 0.78rem; }
+  .page-title-wrap h1 { font-size: 1.1rem; }
 }

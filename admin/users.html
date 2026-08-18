@@ -147,6 +147,9 @@
           </div>
 
           <div class="filter-right">
+            <button type="button" class="btn-ghost btn-danger" id="bulkDeleteUsersBtn">
+              <i class="fa-solid fa-trash-can"></i> Bulk Delete
+            </button>
             <select class="admin-select" id="sortUsers">
               <option value="recent">Sort by: Recently Joined</option>
               <option value="played">Sort by: Most Games Played</option>
@@ -326,6 +329,9 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn-ghost modal-close-btn">Close</button>
+              <button type="button" class="btn-cta btn-danger" onclick="deleteUserAccount('${u.id}'); this.closest('.modal-overlay').remove();">
+                <i class="fa-solid fa-trash-can"></i> Delete Account
+              </button>
             </div>
           </div>
         `;
@@ -406,6 +412,41 @@
           }
         });
       };
+
+      // Select All Checkbox
+      const selectAllCb = document.getElementById('selectAllUsersCb');
+      if (selectAllCb) {
+        selectAllCb.addEventListener('change', (e) => {
+          document.querySelectorAll('.user-row-cb').forEach(cb => cb.checked = e.target.checked);
+        });
+      }
+
+      // Bulk Delete Users
+      const bulkDeleteBtn = document.getElementById('bulkDeleteUsersBtn');
+      if (bulkDeleteBtn) {
+        bulkDeleteBtn.addEventListener('click', () => {
+          const selectedIds = Array.from(document.querySelectorAll('.user-row-cb:checked')).map(cb => cb.value);
+          if (selectedIds.length === 0) {
+            JarcadeAdmin.showToast('Please select at least one user account to delete', 'info');
+            return;
+          }
+
+          JarcadeAdmin.confirmModal({
+            title: `Bulk Delete (${selectedIds.length} User Accounts)`,
+            message: `Are you sure you want to permanently delete ${selectedIds.length} selected user accounts? This action cannot be undone.`,
+            confirmText: 'CONFIRM',
+            onConfirm: () => {
+              let users = JarcadeAdmin.getUsers();
+              users = users.filter(u => !selectedIds.includes(u.id));
+              JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
+              JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Bulk deleted ${selectedIds.length} user accounts`, 'Admin', 'User');
+              JarcadeAdmin.showToast(`Successfully deleted ${selectedIds.length} user accounts`, 'danger');
+              if (selectAllCb) selectAllCb.checked = false;
+              window.renderUsersTable();
+            }
+          });
+        });
+      }
 
       [searchInput, filterRole, filterStatus, sortUsers].forEach(el => {
         el.addEventListener('input', window.renderUsersTable);

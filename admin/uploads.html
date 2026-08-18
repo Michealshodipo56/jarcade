@@ -156,7 +156,6 @@
                   <th>CATEGORY</th>
                   <th>UPLOAD TIME</th>
                   <th>FILE SIZE</th>
-                  <th>STATUS</th>
                   <th>ACTIONS</th>
                 </tr>
               </thead>
@@ -195,7 +194,7 @@
         if (uploads.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="8" style="padding: 40px; text-align: center; color: var(--text-muted);">
+              <td colspan="7" style="padding: 40px; text-align: center; color: var(--text-muted);">
                 <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.5rem; color: var(--text-dim); margin-bottom: 10px; display: block;"></i>
                 No uploads found in section "${currentTab}".
               </td>
@@ -224,13 +223,6 @@
             <td>${u.category}</td>
             <td>${u.uploadedAt}</td>
             <td>${u.size}</td>
-            <td>
-              <span class="badge ${
-                u.status === 'Pending' ? 'badge-pending' :
-                u.status === 'Under Review' ? 'badge-under-review' :
-                u.status === 'Approved' ? 'badge-approved' : 'badge-rejected'
-              }">${u.status}</span>
-            </td>
             <td>
               <div class="action-btns">
                 <button type="button" class="btn-icon" title="Preview Game" onclick="previewGameModal('${u.id}')">
@@ -307,7 +299,6 @@
           size: u.size,
           platform: 'Both',
           plays: 0,
-          downloads: 0,
           status: 'Active',
           thumb: u.thumb
         });

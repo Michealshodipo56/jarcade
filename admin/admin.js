@@ -121,6 +121,20 @@
     getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
     getTestQueue() { return getStore(KEYS.TEST_QUEUE, []); },
 
+    removeUploadEntry(id) {
+      const uploads = this.getUploads().filter((u) => u.id !== id);
+      this.setStore(KEYS.UPLOADS, uploads);
+      const testQueue = this.getTestQueue().filter((u) => u.id !== id);
+      this.setStore(KEYS.TEST_QUEUE, testQueue);
+      this.updateBadges();
+    },
+
+    refreshUploadViews() {
+      this.updateBadges();
+      if (typeof window.renderUploadsTable === 'function') window.renderUploadsTable();
+      if (typeof window.renderPendingTable === 'function') window.renderPendingTable();
+    },
+
     // Activity Logger
     logActivity(icon, desc, user = 'Admin', category = 'Admin') {
       const logs = this.getActivity();
@@ -333,19 +347,35 @@
     // Update sidebar badges
     JarcadeAdmin.updateBadges();
 
-    // Sidebar Toggle
+    // Sidebar Toggle — desktop collapse / mobile slide-in
     const shell = document.querySelector('.admin-shell');
     const toggleBtn = document.getElementById('sidebarToggleBtn');
 
     if (toggleBtn && shell) {
+      const isMobile = () => window.innerWidth <= 768;
+
       const savedState = localStorage.getItem('jarcade_admin_sidebar_collapsed');
-      if (savedState === 'true') {
+      if (savedState === 'true' && !isMobile()) {
         shell.classList.add('sidebar-collapsed');
       }
 
       toggleBtn.addEventListener('click', () => {
-        shell.classList.toggle('sidebar-collapsed');
-        localStorage.setItem('jarcade_admin_sidebar_collapsed', shell.classList.contains('sidebar-collapsed'));
+        if (isMobile()) {
+          shell.classList.toggle('mobile-open');
+        } else {
+          shell.classList.toggle('sidebar-collapsed');
+          localStorage.setItem('jarcade_admin_sidebar_collapsed', shell.classList.contains('sidebar-collapsed'));
+        }
+      });
+
+      // Close mobile sidebar when clicking the backdrop overlay
+      shell.addEventListener('click', (e) => {
+        if (isMobile() && shell.classList.contains('mobile-open')) {
+          const sidebar = document.querySelector('.admin-sidebar');
+          if (sidebar && !sidebar.contains(e.target) && e.target !== toggleBtn && !toggleBtn.contains(e.target)) {
+            shell.classList.remove('mobile-open');
+          }
+        }
       });
     }
 
@@ -365,6 +395,16 @@
         JarcadeAdmin.openAddGameModal();
       });
     }
+
+    window.addEventListener('jarcade:uploads-changed', () => {
+      JarcadeAdmin.refreshUploadViews();
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === KEYS.UPLOADS || e.key === KEYS.TEST_QUEUE) {
+        JarcadeAdmin.refreshUploadViews();
+      }
+    });
   });
 
 })();

@@ -282,6 +282,9 @@
 
               <!-- Card Action Buttons -->
               <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--panel-border);">
+                <button type="button" class="btn-ghost btn-success" style="flex:1; font-size: 0.75rem; padding: 6px;" title="Play Game" onclick="playAdminGame('${g.id}', '${g.name}')">
+                  <i class="fa-solid fa-play"></i> Play
+                </button>
                 <button type="button" class="btn-ghost ${g.status === 'Active' ? 'btn-danger' : 'btn-success'}" style="flex:1; font-size: 0.75rem; padding: 6px;" onclick="toggleDisableGame('${g.id}')">
                   <i class="fa-solid ${g.status === 'Active' ? 'fa-eye-slash' : 'fa-eye'}"></i> ${g.status === 'Active' ? 'Disable' : 'Enable'}
                 </button>
@@ -336,6 +339,38 @@
             window.renderGamesGrid();
           }
         });
+      };
+
+      // Play Game from Admin
+      window.playAdminGame = (id, name) => {
+        const game = JarcadeAdmin.getGames().find(g => g.id === id);
+        if (!game) return;
+
+        // Build a modal with game info + Play button that links to the Jarcade Java player
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active';
+        overlay.innerHTML = `
+          <div class="admin-modal" style="width: min(460px, 96vw);">
+            <div class="modal-header">
+              <h3 class="modal-title"><i class="fa-solid fa-play" style="color:var(--green);"></i> Launch Game: ${game.name}</h3>
+              <button type="button" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+              <img src="${game.thumb}" alt="${game.name}" style="width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--panel-border-glow);margin-bottom:12px;" onerror="this.src='../images/icon.webp'">
+              <h4 style="font-size:1.1rem;font-weight:800;color:#fff;">${game.name}</h4>
+              <p style="color:var(--text-muted);font-size:0.82rem;margin-top:4px;">${game.category} &middot; ${game.publisher} &middot; ${game.size}</p>
+              <p style="color:var(--accent);font-size:0.75rem;margin-top:10px;"><i class="fa-solid fa-circle-info"></i> This will open the Jarcade Java emulator player in a new tab.</p>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn-ghost modal-close-btn">Cancel</button>
+              <a href="../java/main.html?id=${encodeURIComponent(id)}&name=${encodeURIComponent(game.name)}" target="_blank" class="btn-cta" style="text-decoration:none;" onclick="setTimeout(() => this.closest('.modal-overlay').remove(), 200)">
+                <i class="fa-solid fa-play"></i> Play Now
+              </a>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.querySelectorAll('.modal-close-btn').forEach(btn => btn.onclick = () => overlay.remove());
       };
 
       // Listeners

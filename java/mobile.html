@@ -71,12 +71,13 @@
 
   <style>
     /* --- 1% ENGINEER OVERRIDE --- */
-    body {
+    html, body {
+      width: 100% !important;
+      height: 100% !important;
       background-color: #000 !important;
       margin: 0 !important;
       padding: 0 !important;
-      /* We removed flexbox centering so our JS math has total control */
-      overflow: hidden !important; 
+      overflow: hidden !important;
     }
 
     #pageContainer {
@@ -459,69 +460,12 @@
       }
     }
 
-    function scaleGame() {
-      const display = document.getElementById("display-container");
-      const canvas = document.getElementById("canvas");
-      if (!display || !canvas) return;
-
-      let gameW = canvas.width;
-      let gameH = canvas.height;
-      if (gameW === 0 || gameW === 300) return;
-
-      window.JarcadeDisplayProfiles?.syncLiveCanvas?.(canvas, 'mobile');
-
-      const rotate = new URLSearchParams(window.location.search).get('rotate');
-      const rotateRight = rotate === '90';
-      const rotateLeft = rotate === '270' || rotate === '-90';
-      const isRotated = rotateRight || rotateLeft;
-
-      display.style.width = gameW + "px";
-      display.style.height = gameH + "px";
-
-      const visualW = isRotated ? gameH : gameW;
-      const visualH = isRotated ? gameW : gameH;
-      const scale = Math.min(
-        window.innerWidth / visualW,
-        window.innerHeight / visualH
-      );
-
-      const left = (window.innerWidth - (visualW * scale)) / 2;
-      const top = (window.innerHeight - (visualH * scale)) / 2;
-
-      display.style.position = "absolute";
-      display.style.left = left + "px";
-      display.style.top = top + "px";
-      display.style.transformOrigin = "top left";
-      if (rotateRight) {
-        display.style.transform = `scale(${scale}) rotate(90deg) translate(0, -${gameH}px)`;
-      } else if (rotateLeft) {
-        display.style.transform = `scale(${scale}) rotate(-90deg) translate(-${gameW}px, 0)`;
-      } else {
-        display.style.transform = `scale(${scale})`;
-      }
-    }
-
-    window.addEventListener("resize", scaleGame);
-    window.addEventListener("orientationchange", () => setTimeout(scaleGame, 100));
-
     window.addEventListener("load", () => {
       setupLauncherMode();
       if (document.body.classList.contains('launcher-mode')) {
         return;
       }
-
-      const canvas = document.getElementById("canvas");
-      canvas?.addEventListener("canvasresize", scaleGame);
-
-      let lastSize = "";
-      setInterval(() => {
-        const el = document.getElementById("canvas");
-        if (!el || !el.width || el.width === 300) return;
-        const key = el.width + "x" + el.height;
-        if (key === lastSize) return;
-        lastSize = key;
-        scaleGame();
-      }, 250);
+      window.JarcadeDisplayProfiles?.startViewportFitLoop('mobile');
     });
   </script>
 

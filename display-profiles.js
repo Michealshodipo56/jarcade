@@ -24,6 +24,7 @@
  * Verified:
  *   480x800 — Spider-Man Ultimate Power + Gangstar Rio City of Saints
  *             canvas size-480x800, rotate 270 on mobile AND laptop
+ *   240x320 — centered and scaled to fill the viewport, no rotation
  */
 (function () {
   'use strict';
@@ -33,6 +34,12 @@
       canvasSize: 'size-480x800',
       desktopRotate: 270,
       mobileRotate: 270,
+      gameresize: 'resize-1',
+    },
+    '240x320': {
+      canvasSize: 'size-240x320',
+      desktopRotate: null,
+      mobileRotate: null,
       gameresize: 'resize-1',
     },
   };
@@ -130,6 +137,60 @@
     return null;
   }
 
+  function fitCanvasToViewport(display, canvas, platform) {
+    if (!display || !canvas) return;
+    const gameW = canvas.width;
+    const gameH = canvas.height;
+    if (!gameW || !gameH) return;
+    if (gameW === 300 && gameH === 150) return;
+
+    syncLiveCanvas(canvas, platform);
+
+    const rotate = new URLSearchParams(window.location.search).get('rotate');
+    const rotateRight = rotate === '90';
+    const rotateLeft = rotate === '270' || rotate === '-90';
+    const isRotated = rotateRight || rotateLeft;
+
+    display.style.width = gameW + 'px';
+    display.style.height = gameH + 'px';
+
+    const visualW = isRotated ? gameH : gameW;
+    const visualH = isRotated ? gameW : gameH;
+    const scale = Math.min(window.innerWidth / visualW, window.innerHeight / visualH);
+
+    const left = (window.innerWidth - visualW * scale) / 2;
+    const top = (window.innerHeight - visualH * scale) / 2;
+
+    display.style.position = 'absolute';
+    display.style.left = left + 'px';
+    display.style.top = top + 'px';
+    display.style.margin = '0';
+    display.style.float = 'none';
+    display.style.transformOrigin = 'top left';
+    if (rotateRight) {
+      display.style.transform = `scale(${scale}) rotate(90deg) translate(0, -${gameH}px)`;
+    } else if (rotateLeft) {
+      display.style.transform = `scale(${scale}) rotate(-90deg) translate(-${gameW}px, 0)`;
+    } else {
+      display.style.transform = `scale(${scale})`;
+    }
+  }
+
+  function startViewportFitLoop(platform) {
+    const tick = () => {
+      fitCanvasToViewport(
+        document.getElementById('display-container'),
+        document.getElementById('canvas'),
+        platform
+      );
+    };
+    tick();
+    setInterval(tick, 200);
+    window.addEventListener('resize', tick);
+    window.addEventListener('orientationchange', () => setTimeout(tick, 100));
+    document.getElementById('canvas')?.addEventListener('canvasresize', tick);
+  }
+
   window.JarcadeDisplayProfiles = {
     PROFILES,
     DEFAULT,
@@ -139,5 +200,7 @@
     resolve,
     syncLiveCanvas,
     currentPlatform,
+    fitCanvasToViewport,
+    startViewportFitLoop,
   };
 })();
