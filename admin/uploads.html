@@ -330,7 +330,12 @@
             category: u.category,
             size: u.size,
             dateSent: 'Just now',
-            thumb: u.thumb
+            thumb: u.thumb,
+            fileName: u.fileName || '',
+            issues: { blank: false, lag: false, orientation: false },
+            device: '',
+            working: false,
+            source: 'queue'
           });
           JarcadeAdmin.setStore(JarcadeAdmin.KEYS.TEST_QUEUE, testQueue);
         }

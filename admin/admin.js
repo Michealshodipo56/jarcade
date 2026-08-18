@@ -133,6 +133,31 @@
       this.updateBadges();
       if (typeof window.renderUploadsTable === 'function') window.renderUploadsTable();
       if (typeof window.renderPendingTable === 'function') window.renderPendingTable();
+      if (typeof window.renderTestLab === 'function') window.renderTestLab();
+    },
+
+    upsertTestGame(entry) {
+      const queue = this.getTestQueue();
+      const next = {
+        issues: { blank: false, lag: false, orientation: false },
+        device: '',
+        working: false,
+        ...entry,
+      };
+      const index = queue.findIndex((g) => g.id === next.id);
+      if (index >= 0) queue[index] = { ...queue[index], ...next };
+      else queue.unshift(next);
+      this.setStore(KEYS.TEST_QUEUE, queue);
+      return next;
+    },
+
+    patchTestGame(id, patch) {
+      const queue = this.getTestQueue();
+      const index = queue.findIndex((g) => g.id === id);
+      if (index < 0) return null;
+      queue[index] = { ...queue[index], ...patch };
+      this.setStore(KEYS.TEST_QUEUE, queue);
+      return queue[index];
     },
 
     // Activity Logger

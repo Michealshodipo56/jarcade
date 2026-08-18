@@ -3,116 +3,212 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JARCADE — Admin Game Test Lab</title>
+  <title>JARCADE — Admin Test Lab</title>
   <link rel="icon" type="image/webp" href="../images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="admin.css">
   <script src="../display-profiles.js"></script>
   <script src="../uploads.js"></script>
   <style>
-    /* Integrated Test Lab Custom Styling */
-    .test-lab-wrap {
+    .test-page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .test-dropzone {
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), rgba(7, 11, 20, 0.4));
+      border-radius: var(--radius-lg);
+      padding: 22px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+      margin-bottom: 18px;
+    }
+    .test-dropzone:hover,
+    .test-dropzone.is-drag {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .test-dropzone i { font-size: 1.4rem; color: var(--accent); margin-bottom: 8px; }
+    .test-dropzone strong { display: block; color: #fff; font-size: 0.95rem; }
+    .test-dropzone span { color: var(--text-muted); font-size: 0.82rem; }
+
+    .test-rows {
       display: flex;
       flex-direction: column;
-      gap: 20px;
-    }
-    
-    .test-summary-bar {
-      display: flex;
       gap: 12px;
-      padding: 14px;
+    }
+
+    .test-row {
+      display: grid;
+      grid-template-columns: 92px minmax(220px, 1.1fr) 170px 210px 180px;
+      gap: 18px;
+      align-items: center;
       background: var(--panel);
       border: 1px solid var(--panel-border);
       border-radius: var(--radius-lg);
-      flex-wrap: wrap;
-      align-items: center;
+      padding: 14px 16px;
+    }
+    .test-row.is-working {
+      border-color: rgba(34, 197, 94, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.2);
     }
 
-    .stat-pill {
+    .test-cover {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .test-cover img,
+    .test-cover .test-cover-fallback {
+      width: 72px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0b1220;
+      border: 1px solid var(--panel-border);
+    }
+    .test-cover-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 1.4rem;
+    }
+    .test-cover-name {
+      width: 100%;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .test-col-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .test-issues {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .test-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .test-check input { margin-top: 2px; accent-color: var(--accent); }
+    .test-check.is-on { color: #fff; }
+
+    .test-device {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .test-device-option {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--panel-elevated);
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius-md);
-      padding: 8px 14px;
-      font-size: 13px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      cursor: pointer;
     }
-    .stat-label { color: var(--text-muted); font-weight: 500; }
-    .stat-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      font-size: 15px;
-      color: #fff;
-    }
-    .stat-value.s-issues { color: var(--red); }
-    .stat-value.s-fixed  { color: var(--green); }
-    .stat-value.s-remain { color: var(--accent); }
+    .test-device-option input { accent-color: var(--accent); }
+    .test-device-option.is-on { color: #fff; font-weight: 600; }
 
-    .test-workspace-grid {
-      display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 1000px) {
-      .test-workspace-grid { grid-template-columns: 1fr; }
-    }
-
-    .test-sidebar-card {
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
+    .test-play {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 8px;
     }
-
-    .emulator-stage-card {
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 520px;
-      position: relative;
-    }
-
-    .emu-viewport {
-      width: 240px;
-      height: 320px;
-      background: #000;
-      border: 2px solid var(--accent);
-      border-radius: 8px;
-      box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.3s ease;
-    }
-
-    .emu-iframe {
+    .test-play .btn-ghost,
+    .test-play .btn-cta {
       width: 100%;
-      height: 100%;
-      border: none;
-      background: #000;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.75rem;
     }
 
-    .emu-toolbar {
+    .test-verdict {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 18px;
-      background: var(--panel-elevated);
-      padding: 8px 16px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--panel-border);
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .test-working-btn[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+    .test-status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+    }
+    .test-status-pill.ok {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .test-empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--panel-border);
+      border-radius: var(--radius-lg);
+    }
+    .test-empty i { font-size: 1.8rem; color: var(--text-dim); margin-bottom: 10px; }
+
+    @media (max-width: 1100px) {
+      .test-row {
+        grid-template-columns: 92px 1fr 1fr;
+        grid-template-areas:
+          "cover issues device"
+          "cover play verdict";
+      }
+      .test-cover { grid-area: cover; }
+      .test-issues { grid-area: issues; }
+      .test-device { grid-area: device; }
+      .test-play { grid-area: play; }
+      .test-verdict { grid-area: verdict; }
+    }
+
+    @media (max-width: 720px) {
+      .test-row {
+        grid-template-columns: 84px 1fr;
+        grid-template-areas:
+          "cover issues"
+          "cover device"
+          "play play"
+          "verdict verdict";
+      }
     }
   </style>
 </head>
@@ -120,7 +216,6 @@
 
   <div class="admin-shell">
 
-    <!-- ===== SIDEBAR ===== -->
     <aside class="admin-sidebar" id="adminSidebar">
       <div class="sidebar-logo">
         <div class="logo-icon-wrap">
@@ -188,10 +283,7 @@
       </div>
     </aside>
 
-    <!-- ===== MAIN CONTENT ===== -->
     <main class="admin-main">
-
-      <!-- TOP NAV HEADER -->
       <header class="admin-header">
         <div class="header-left">
           <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
@@ -209,118 +301,33 @@
             <i class="fa-solid fa-bell"></i>
             <span class="notif-badge-pill">5</span>
           </button>
-
           <div class="header-profile-pill">
             <div class="header-profile-avatar">AD</div>
             <span class="header-profile-name">Admin</span>
             <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
           </div>
-
           <button type="button" class="btn-cta" id="headerAddGameBtn">
             <i class="fa-solid fa-plus"></i> Add Game
           </button>
         </div>
       </header>
 
-      <!-- PAGE CONTENT -->
       <div class="admin-content">
-
-        <div class="page-header">
+        <div class="test-page-header">
           <div class="page-title-wrap">
-            <h1>Game Test Lab [EMULATOR & ISSUES]</h1>
-            <p>Test J2ME JAR binaries, verify canvas resolutions, keymaps, FPS performance, and track bug issues.</p>
-          </div>
-          <button type="button" class="btn-cta btn-danger" id="exportIssuesBtn" style="font-size:0.8rem;">
-            <i class="fa-solid fa-download"></i> Export Issues JSON
-          </button>
-        </div>
-
-        <div class="test-lab-wrap">
-          <!-- Summary Metrics Bar -->
-          <div class="test-summary-bar">
-            <div class="stat-pill">
-              <span class="stat-label">Total Games in Queue:</span>
-              <span class="stat-value" id="testTotalGames">0</span>
-            </div>
-            <div class="stat-pill">
-              <span class="stat-label">Reported Issues:</span>
-              <span class="stat-value s-issues" id="testTotalIssues">0</span>
-            </div>
-            <div class="stat-pill">
-              <span class="stat-label">Fixed & Verified:</span>
-              <span class="stat-value s-fixed" id="testTotalFixed">0</span>
-            </div>
-            <div class="stat-pill">
-              <span class="stat-label">Pending Resolution:</span>
-              <span class="stat-value s-remain" id="testTotalRemain">0</span>
-            </div>
-          </div>
-
-          <!-- Workspace Grid -->
-          <div class="test-workspace-grid">
-
-            <!-- LEFT: Game Selector & Controls -->
-            <div class="test-sidebar-card">
-              <h3 style="font-size:1.1rem; font-weight:700; color:#fff;">
-                <i class="fa-solid fa-list-check" style="color:var(--accent);"></i> Test Queue
-              </h3>
-
-              <div class="form-group">
-                <label>Select Game to Test</label>
-                <select class="form-control" id="testGameSelect">
-                  <option value="">-- Choose a Game --</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label>Canvas Profile Resolution</label>
-                <select class="form-control" id="canvasProfileSelect">
-                  <option value="240x320" selected>240 x 320 (Nokia Standard)</option>
-                  <option value="176x220">176 x 220 (Small Phone)</option>
-                  <option value="352x416">352 x 416 (N95 High Res)</option>
-                  <option value="480x800">480 x 800 (WVGA Touch)</option>
-                  <option value="800x480">800 x 480 (Landscape Touch)</option>
-                </select>
-              </div>
-
-              <!-- Issue Status -->
-              <div class="form-group">
-                <label>Mark Status</label>
-                <select class="form-control" id="issueStatusSelect">
-                  <option value="Open">🔴 Open Bug</option>
-                  <option value="Under Review">🟣 Under Review</option>
-                  <option value="Resolved">🟢 Working Fine / Fixed</option>
-                </select>
-              </div>
-
-              <!-- Issue Notes -->
-              <div class="form-group">
-                <label>Performance & Bug Notes</label>
-                <textarea class="form-control" id="testIssueNotes" rows="4" placeholder="Log issue notes (e.g. Frame drops on stage 2, wrong softkey mapping)..."></textarea>
-              </div>
-
-              <button type="button" class="btn-cta" id="saveTestNotesBtn">
-                <i class="fa-solid fa-floppy-disk"></i> Save Test Log
-              </button>
-            </div>
-
-            <!-- RIGHT: Emulator Stage Viewport -->
-            <div class="emulator-stage-card">
-              <div class="emu-viewport" id="emuViewport">
-                <iframe id="emuIframe" class="emu-iframe" src="about:blank"></iframe>
-              </div>
-
-              <div class="emu-toolbar">
-                <button type="button" class="btn-ghost" id="emuPlayPauseBtn"><i class="fa-solid fa-play"></i> Launch Emulator</button>
-                <button type="button" class="btn-ghost" id="emuReloadBtn"><i class="fa-solid fa-rotate-right"></i> Reload</button>
-                <span style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--accent);" id="fpsCounter">FPS: 60</span>
-                <span style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--text-muted);" id="memCounter">RAM: 14.2 MB</span>
-              </div>
-            </div>
-
+            <h1>Game Test Lab</h1>
+            <p>Upload a JAR here, or review games sent from Uploads. Mark issues, choose a device, then play.</p>
           </div>
         </div>
 
+        <div class="test-dropzone" id="testDropzone" tabindex="0" role="button" aria-label="Upload a JAR to test">
+          <i class="fa-solid fa-file-arrow-up"></i>
+          <strong>Drop a .jar here to test it</strong>
+          <span>or click to choose a file from this computer</span>
+          <input type="file" id="testJarInput" accept=".jar,application/java-archive" hidden>
+        </div>
+
+        <div class="test-rows" id="testRows"></div>
       </div>
     </main>
   </div>
@@ -328,119 +335,218 @@
   <script src="admin.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const selectGame = document.getElementById('testGameSelect');
-      const profileSelect = document.getElementById('canvasProfileSelect');
-      const statusSelect = document.getElementById('issueStatusSelect');
-      const notesInput = document.getElementById('testIssueNotes');
-      const viewport = document.getElementById('emuViewport');
-      const iframe = document.getElementById('emuIframe');
+      const PLACEHOLDER_THUMB = '../images/icon.webp';
+      const ISSUE_KEYS = [
+        { key: 'blank', label: 'Black / white screen — nothing showing' },
+        { key: 'lag', label: 'Lag, freeze, or crashes the site' },
+        { key: 'orientation', label: 'Sideways, wrong size, or wrong orientation' },
+      ];
 
-      let gamesList = JarcadeAdmin.getGames();
-      let testQueue = JarcadeAdmin.getTestQueue();
-
-      // Populate Select
-      function populateGames() {
-        selectGame.innerHTML = '<option value="">-- Select Game to Test --</option>';
-
-        if (testQueue.length > 0) {
-          const group = document.createElement('optgroup');
-          group.label = '⚡ Pending Review Queue';
-          testQueue.forEach(g => {
-            const opt = document.createElement('option');
-            opt.value = g.id;
-            opt.textContent = `[QUEUE] ${g.name} (${g.publisher})`;
-            group.appendChild(opt);
-          });
-          selectGame.appendChild(group);
-        }
-
-        const libraryGroup = document.createElement('optgroup');
-        libraryGroup.label = '🎮 Main Library Games';
-        gamesList.forEach(g => {
-          const opt = document.createElement('option');
-          opt.value = g.id;
-          opt.textContent = `${g.name} (${g.category})`;
-          libraryGroup.appendChild(opt);
-        });
-        selectGame.appendChild(libraryGroup);
-
-        // Update counts
-        document.getElementById('testTotalGames').textContent = gamesList.length + testQueue.length;
-        document.getElementById('testTotalIssues').textContent = JarcadeAdmin.getReports().filter(r=>r.status==='Open').length;
-        document.getElementById('testTotalFixed').textContent = JarcadeAdmin.getReports().filter(r=>r.status==='Resolved').length;
-        document.getElementById('testTotalRemain').textContent = testQueue.length;
-
-        // URL param check
-        const urlParams = new URLSearchParams(window.location.search);
-        const gameId = urlParams.get('game');
-        if (gameId) {
-          selectGame.value = gameId;
-          loadSelectedGame(gameId);
-        }
-      }
-
-      function loadSelectedGame(id) {
-        if (!id) {
-          iframe.src = 'about:blank';
-          return;
-        }
-
-        const game = testQueue.find(g => g.id === id) || gamesList.find(g => g.id === id);
-        if (!game) return;
-
-        notesInput.value = game.notes || `Testing build for ${game.name}... No critical crashes detected.`;
-        
-        // Launch in emulator iframe
-        const canvasProfile = profileSelect.value || '240x320';
-        iframe.src = `../java/main.html?localjar=${encodeURIComponent(game.name.toLowerCase().replace(/\s+/g, '-'))}&canvasSize=${canvasProfile}`;
-      }
-
-      selectGame.addEventListener('change', (e) => {
-        loadSelectedGame(e.target.value);
-      });
-
-      profileSelect.addEventListener('change', (e) => {
-        const [w, h] = e.target.value.split('x');
-        viewport.style.width = `${w}px`;
-        viewport.style.height = `${h}px`;
-        if (selectGame.value) loadSelectedGame(selectGame.value);
-      });
-
-      document.getElementById('emuPlayPauseBtn').onclick = () => {
-        if (selectGame.value) loadSelectedGame(selectGame.value);
-        else JarcadeAdmin.showToast('Select a game from the test queue first', 'info');
-      };
-
-      document.getElementById('emuReloadBtn').onclick = () => {
-        if (iframe.src) iframe.src = iframe.src;
-      };
-
-      document.getElementById('saveTestNotesBtn').onclick = () => {
-        if (!selectGame.value) {
-          JarcadeAdmin.showToast('Please select a game first', 'info');
-          return;
-        }
-        JarcadeAdmin.logActivity('fa-solid fa-vial', `Test log updated for <strong>${selectGame.options[selectGame.selectedIndex].text}</strong>`, 'Admin', 'Admin');
-        JarcadeAdmin.showToast('Test log saved successfully', 'success');
-      };
-
-      document.getElementById('exportIssuesBtn').onclick = () => {
-        const data = {
-          exportDate: new Date().toISOString(),
-          testQueue: JarcadeAdmin.getTestQueue(),
-          openReports: JarcadeAdmin.getReports()
+      function normalizeGame(game) {
+        const issues = game.issues || {};
+        return {
+          ...game,
+          thumb: game.thumb || game.thumbnail || PLACEHOLDER_THUMB,
+          issues: {
+            blank: !!issues.blank,
+            lag: !!issues.lag,
+            orientation: !!issues.orientation,
+          },
+          device: game.device || '',
+          working: !!game.working,
         };
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'jarcade-test-issues.json';
-        a.click();
-        URL.revokeObjectURL(url);
-        JarcadeAdmin.showToast('Exported issues JSON file', 'success');
+      }
+
+      function prettyName(fileName) {
+        return String(fileName || 'Untitled Game')
+          .replace(/\.jar$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function escapeHtml(text) {
+        return window.JarcadeUploads?.escapeHtml
+          ? JarcadeUploads.escapeHtml(text)
+          : String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      }
+
+      window.renderTestLab = () => {
+        const rows = document.getElementById('testRows');
+        const games = JarcadeAdmin.getTestQueue().map(normalizeGame);
+        if (!games.length) {
+          rows.innerHTML = `
+            <div class="test-empty">
+              <i class="fa-solid fa-vial"></i>
+              <div>No games in the test lab yet.</div>
+              <div>Upload a .jar above, or send one here from Uploads.</div>
+            </div>`;
+          return;
+        }
+
+        rows.innerHTML = games.map((game) => {
+          const issuesHtml = ISSUE_KEYS.map((issue) => `
+            <label class="test-check ${game.issues[issue.key] ? 'is-on' : ''}">
+              <input type="checkbox" data-issue="${issue.key}" ${game.issues[issue.key] ? 'checked' : ''}>
+              <span>${issue.label}</span>
+            </label>
+          `).join('');
+
+          const devices = ['mobile', 'desktop', 'both'].map((value) => `
+            <label class="test-device-option ${game.device === value ? 'is-on' : ''}">
+              <input type="radio" name="device-${escapeHtml(game.id)}" value="${value}" ${game.device === value ? 'checked' : ''}>
+              <span>${value[0].toUpperCase() + value.slice(1)}</span>
+            </label>
+          `).join('');
+
+          const cover = game.thumb
+            ? `<img src="${escapeHtml(game.thumb)}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+               <div class="test-cover-fallback" style="display:none;"><i class="fa-solid fa-gamepad"></i></div>`
+            : `<div class="test-cover-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
+
+          return `
+            <article class="test-row ${game.working ? 'is-working' : ''}" data-id="${escapeHtml(game.id)}">
+              <div class="test-cover">
+                ${cover}
+                <div class="test-cover-name">${escapeHtml(game.name)}</div>
+              </div>
+              <div>
+                <span class="test-col-label">Issues</span>
+                <div class="test-issues">${issuesHtml}</div>
+              </div>
+              <div>
+                <span class="test-col-label">Works on</span>
+                <div class="test-device">${devices}</div>
+              </div>
+              <div class="test-play">
+                <span class="test-col-label">Play</span>
+                <button type="button" class="btn-ghost" data-play="mobile"><i class="fa-solid fa-mobile-screen"></i> Play Mobile</button>
+                <button type="button" class="btn-ghost" data-play="desktop"><i class="fa-solid fa-laptop"></i> Play Desktop</button>
+              </div>
+              <div class="test-verdict">
+                <span class="test-col-label">Result</span>
+                <button type="button" class="btn-cta test-working-btn" data-working ${game.device ? '' : 'disabled'}>
+                  <i class="fa-solid fa-check"></i> ${game.working ? 'Working' : 'Mark working'}
+                </button>
+                <div class="test-status-pill ${game.working ? 'ok' : ''}">
+                  ${game.working ? `Working perfectly on ${game.device}` : (game.device ? `Device: ${game.device}` : 'Select a device first')}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        rows.querySelectorAll('.test-row').forEach((row) => {
+          const id = row.dataset.id;
+          const game = normalizeGame(JarcadeAdmin.getTestQueue().find((g) => g.id === id) || { id });
+
+          row.querySelectorAll('[data-issue]').forEach((box) => {
+            box.addEventListener('change', () => {
+              const issues = { ...game.issues, [box.dataset.issue]: box.checked };
+              JarcadeAdmin.patchTestGame(id, { issues, working: false });
+              window.renderTestLab();
+            });
+          });
+
+          row.querySelectorAll('input[type="radio"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+              JarcadeAdmin.patchTestGame(id, { device: radio.value });
+              window.renderTestLab();
+            });
+          });
+
+          row.querySelectorAll('[data-play]').forEach((btn) => {
+            btn.addEventListener('click', () => playTestGame(game, btn.dataset.play));
+          });
+
+          row.querySelector('[data-working]').addEventListener('click', () => {
+            const latest = normalizeGame(JarcadeAdmin.getTestQueue().find((g) => g.id === id) || game);
+            if (!latest.device) {
+              JarcadeAdmin.showToast('Choose Mobile, Desktop, or Both before marking it working.', 'info');
+              return;
+            }
+            JarcadeAdmin.patchTestGame(id, { working: true });
+            JarcadeAdmin.logActivity('fa-solid fa-check', `Marked working: <strong>${escapeHtml(latest.name)}</strong> (${latest.device})`, 'Admin', 'Game');
+            JarcadeAdmin.showToast(`"${latest.name}" marked as working on ${latest.device}`, 'success');
+            window.renderTestLab();
+          });
+        });
       };
 
-      populateGames();
+      async function playTestGame(game, platform) {
+        if (!window.JarcadeUploads?.play) {
+          JarcadeAdmin.showToast('Upload player is not available.', 'danger');
+          return;
+        }
+        await JarcadeUploads.play(game.id, {
+          platform,
+          skipChoice: true,
+          name: game.name,
+          fileName: game.fileName || '',
+          canvasSize: game.canvasSize || '',
+          game,
+        });
+      }
+
+      async function addTestJar(file) {
+        if (!file || !/\.jar$/i.test(file.name)) {
+          JarcadeAdmin.showToast('Please choose a .jar file.', 'info');
+          return;
+        }
+        const id = `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        await JarcadeUploads.saveJarBlob(id, file);
+        JarcadeAdmin.upsertTestGame({
+          id,
+          name: prettyName(file.name),
+          fileName: file.name,
+          uploader: 'Admin',
+          publisher: 'Test Lab',
+          category: 'Test',
+          size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+          dateSent: 'Just now',
+          thumb: PLACEHOLDER_THUMB,
+          source: 'test-page',
+          issues: { blank: false, lag: false, orientation: false },
+          device: '',
+          working: false,
+        });
+        JarcadeAdmin.logActivity('fa-solid fa-vial', `Test JAR uploaded: <strong>${escapeHtml(prettyName(file.name))}</strong>`, 'Admin', 'Game');
+        JarcadeAdmin.showToast(`Added "${prettyName(file.name)}" to the test lab`, 'success');
+        window.renderTestLab();
+      }
+
+      const dropzone = document.getElementById('testDropzone');
+      const fileInput = document.getElementById('testJarInput');
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = '';
+        if (file) await addTestJar(file);
+      });
+      ['dragenter', 'dragover'].forEach((type) => {
+        dropzone.addEventListener(type, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('is-drag');
+        });
+      });
+      ['dragleave', 'drop'].forEach((type) => {
+        dropzone.addEventListener(type, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('is-drag');
+        });
+      });
+      dropzone.addEventListener('drop', async (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) await addTestJar(file);
+      });
+
+      window.renderTestLab();
     });
   </script>
 

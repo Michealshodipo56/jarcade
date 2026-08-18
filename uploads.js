@@ -548,13 +548,34 @@
     return games.length;
   }
 
-  async function play(id) {
-    const game = readAll().find((g) => g.id === id);
-    const name = game?.name || 'This game';
+  function playerPageUrl(platform) {
+    const page = platform === 'mobile' ? 'mobile.html' : 'main.html';
+    const inAdmin = /\/admin(?:\/|$)/i.test(window.location.pathname || '');
+    return `${inAdmin ? '../' : ''}java/${page}`;
+  }
+
+  function notifyPlayError(message) {
+    if (typeof window.showNotification === 'function') {
+      window.showNotification(message, 'error');
+      return;
+    }
+    if (window.JarcadeAdmin?.showToast) {
+      JarcadeAdmin.showToast(message, 'danger');
+    }
+  }
+
+  async function play(id, options = {}) {
+    const platform = options.platform === 'mobile' ? 'mobile' : 'desktop';
+    const skipChoice = options.skipChoice === true || options.platform === 'mobile' || options.platform === 'desktop';
+    const game = readAll().find((g) => g.id === id) || options.game || null;
+    const name = game?.name || options.name || 'This game';
     const blob = await getJarBlob(id);
     if (!blob) {
+      const msg = `${name} can’t be played — the .jar file isn’t stored here. Upload it on this page to test.`;
       if (typeof window.showNotification === 'function') {
-        window.showNotification(`${name} can’t be played on this device — the .jar file isn’t stored here.`, 'info');
+        window.showNotification(msg, 'info');
+      } else if (window.JarcadeAdmin?.showToast) {
+        JarcadeAdmin.showToast(msg, 'info');
       }
       return;
     }
@@ -568,32 +589,32 @@
     try {
       const buffer = await blob.arrayBuffer();
       const jarName = jarStoreName(id);
-      const sizeKey = await detectJarDisplaySize(buffer, game.fileName || jarName);
-      const canvasSize = sizeKey ? `size-${sizeKey}` : (game.canvasSize || '');
+      const sizeKey = await detectJarDisplaySize(buffer, game?.fileName || options.fileName || jarName);
+      const canvasSize = sizeKey ? `size-${sizeKey}` : (game?.canvasSize || options.canvasSize || '');
       await installIntoEmulator(jarName, buffer);
       if (overlay) {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
       }
-      if (typeof window.openUploadedGame === 'function') {
+      if (!skipChoice && typeof window.openUploadedGame === 'function') {
         window.openUploadedGame({
           jarName,
           uploadId: id,
           name,
-          fileName: game.fileName || '',
-          description: game.description,
-          thumbnail: game.thumbnail,
-          category: categoryLabel(game.category),
+          fileName: game?.fileName || '',
+          description: game?.description,
+          thumbnail: game?.thumbnail,
+          category: categoryLabel(game?.category),
           canvasSize,
         });
         return;
       }
       const fallback = window.JarcadeDisplayProfiles?.resolve({
-        jar: game.fileName || jarName,
+        jar: game?.fileName || options.fileName || jarName,
         canvasSize,
-        platform: 'desktop',
+        platform,
       }) || { canvasSize: canvasSize || 'size-no', gameresize: 'resize-1', rotate: null };
-      let playUrl = `java/main.html?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
+      let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(jarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       window.location.assign(playUrl);
     } catch (err) {
@@ -601,9 +622,7 @@
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
       }
-      if (typeof window.showNotification === 'function') {
-        window.showNotification(err?.message || 'Could not load that .jar. Try uploading it again.', 'error');
-      }
+      notifyPlayError(err?.message || 'Could not load that .jar. Try uploading it again.');
     }
   }
 
@@ -650,5 +669,6 @@
     play,
     currentOwner,
     getJarBlob,
+    saveJarBlob,
   };
 })();
