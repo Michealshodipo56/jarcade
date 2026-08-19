@@ -14,8 +14,10 @@
   <link rel="stylesheet" href="ui-enhancements.css">
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="manifest" href="manifest.json">
   <script src="config.js"></script>
   <script src="storage.js"></script>
+  <script src="sw-register.js" defer></script>
   <script src="notifications.js" defer></script>
   <script src="notif-inbox.js" defer></script>
   <script src="ghost-loader.js" defer></script>
@@ -141,11 +143,11 @@
                 <span id="profileDisplayName">Player</span>
                 <i class="fa-solid fa-circle-check profile-verified" aria-label="Verified"></i>
               </h1>
-              <p class="profile-bio" id="profileBio">Classic J2ME collector · Arcade explorer · Building the next high score.</p>
+              <p class="profile-bio" id="profileBio">Loading your profile…</p>
               <div class="profile-stats" aria-label="Profile stats">
                 <div class="profile-stat">
                   <span class="profile-stat-label">Games Played</span>
-                  <strong id="profileStatPlayed">128</strong>
+                  <strong id="profileStatPlayed">0</strong>
                 </div>
                 <div class="profile-stat">
                   <span class="profile-stat-label">Games Uploaded</span>
@@ -153,7 +155,7 @@
                 </div>
                 <div class="profile-stat">
                   <span class="profile-stat-label">Arcade Rank</span>
-                  <strong id="profileStatRank"><i class="fa-solid fa-star"></i> 8.6/10</strong>
+                  <strong id="profileStatRank">New player</strong>
                 </div>
               </div>
             </div>
@@ -199,22 +201,22 @@
           <div class="profile-stats-grid">
             <article class="profile-stat-card">
               <span class="profile-stat-card-label">Sessions</span>
-              <strong>46</strong>
-              <p>Play sessions this month</p>
+              <strong id="profileStatSessions">0</strong>
+              <p>Play sessions on this device</p>
             </article>
             <article class="profile-stat-card">
               <span class="profile-stat-card-label">Hours</span>
-              <strong>18.4</strong>
-              <p>Time spent in the arcade</p>
+              <strong id="profileStatHours">0</strong>
+              <p>Estimated time in the arcade</p>
             </article>
             <article class="profile-stat-card">
-              <span class="profile-stat-card-label">High Scores</span>
-              <strong>12</strong>
-              <p>Personal bests unlocked</p>
+              <span class="profile-stat-card-label">Favourites</span>
+              <strong id="profileStatHighScores">0</strong>
+              <p>Games saved to your collection</p>
             </article>
             <article class="profile-stat-card">
               <span class="profile-stat-card-label">Uploads</span>
-              <strong>0</strong>
+              <strong id="profileStatUploadsPanel">0</strong>
               <p>Games shared with the community</p>
             </article>
           </div>
@@ -223,15 +225,15 @@
         <section class="profile-panel" id="panel-about" role="tabpanel" hidden>
           <div class="profile-about">
             <h3>About</h3>
-            <p id="profileAboutText">Arcade explorer rediscovering the golden age of Java mobile games. Always chasing the next classic.</p>
+            <p id="profileAboutText">Your JARCADE profile.</p>
             <dl class="profile-about-list">
               <div>
                 <dt>Member since</dt>
-                <dd id="profileJoined">2026</dd>
+                <dd id="profileJoined">—</dd>
               </div>
               <div>
                 <dt>Email</dt>
-                <dd id="profileEmail">player@jarcade.local</dd>
+                <dd id="profileEmail">—</dd>
               </div>
               <div>
                 <dt>Role</dt>
