@@ -197,6 +197,9 @@
     </main>
   </div>
 
+  <script src="../config.js"></script>
+  <script src="../auth.js"></script>
+  <script src="../storage.js"></script>
   <script src="admin.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -331,7 +334,15 @@
           title: `Delete Game: ${game.name}`,
           message: `Are you sure you want to permanently delete "${game.name}"? This action cannot be undone.`,
           confirmText: 'CONFIRM',
-          onConfirm: () => {
+          onConfirm: async () => {
+            try {
+              const key = game.storageKey || (game.jar ? window.JarcadeStorage?.gameKey(game.jar, game.platform === 'Mobile' ? 'mobile' : 'desktop') : '');
+              if (key && window.JarcadeStorage?.deleteFile && window.JarcadeAuth?.getToken?.()) {
+                await JarcadeStorage.deleteFile(key);
+              }
+            } catch (err) {
+              JarcadeAdmin.showToast(err.message || 'Could not delete the cloud file.', 'danger');
+            }
             const updated = games.filter(g => g.id !== id);
             JarcadeAdmin.setStore(JarcadeAdmin.KEYS.GAMES, updated);
             JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Game deleted: <strong>${game.name}</strong> by Admin`, 'Admin', 'Game');
