@@ -825,6 +825,8 @@
     setButtonLoading,
     showAuthError,
     showAuthSuccess,
+    api,
+    apiRequest,
     whenReady: null,
   };
 
