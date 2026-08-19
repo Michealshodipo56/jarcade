@@ -477,6 +477,7 @@
       fileSize: game.fileSize || file?.size || 0,
       thumbnail: thumbnail || '',
       canvasSize,
+      platform: game.platform || '',
     };
 
     const token = window.JarcadeAuth?.getToken?.();
