@@ -11,8 +11,8 @@
   /** @type {Record<string, { category: string, icon: string, system?: boolean }>} */
   const TYPE_META = {
     welcome: { category: 'system', icon: 'fa-hand-sparkles', system: true },
-    game_upload: { category: 'games', icon: 'fa-gamepad', system: false }
-    // Future: follow, comment, favourite, etc.
+    game_upload: { category: 'games', icon: 'fa-gamepad', system: false },
+    friend: { category: 'social', icon: 'fa-user-plus', system: false },
   };
 
   function hoursAgo(h) {
@@ -175,6 +175,23 @@
     );
   }
 
+  function addItem(item) {
+    if (!item || !item.id) return getItems();
+    return updateItems((items) => {
+      if (items.some((n) => n.id === item.id)) return items;
+      return [{
+        pinned: false,
+        read: false,
+        createdAt: new Date().toISOString(),
+        actor: null,
+        game: null,
+        href: 'games.html',
+        textParts: null,
+        ...item,
+      }, ...items];
+    });
+  }
+
   function getTypeMeta(type) {
     return TYPE_META[type] || { category: 'system', icon: 'fa-bell', system: true };
   }
@@ -262,6 +279,7 @@
   const api = {
     TYPE_META,
     getItems,
+    addItem,
     markAllRead,
     markRead,
     hasUnread,
