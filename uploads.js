@@ -293,6 +293,14 @@
     return `upload-${String(id).replace(/[^a-z0-9_-]/gi, '')}.jar`;
   }
 
+  function normalizeStatus(value) {
+    const raw = String(value || 'pending').toLowerCase();
+    if (raw === 'approved' || raw === 'active') return 'Approved';
+    if (raw === 'rejected') return 'Rejected';
+    if (raw === 'under review' || raw === 'review') return 'Under Review';
+    return 'Pending';
+  }
+
   function mapApiGame(g) {
     if (!g) return null;
     const userId = g.userId || g.user_id || '';
@@ -304,7 +312,13 @@
       fileName: g.fileName || g.file_name || '',
       fileSize: g.fileSize ?? g.file_size ?? 0,
       thumbnail: g.thumbnail || '',
+      thumbnailKey: g.thumbnailKey || g.thumbnail_key || '',
       canvasSize: g.canvasSize || g.canvas_size || '',
+      storageKey: g.storageKey || g.storage_key || '',
+      storageUrl: g.storageUrl || g.storage_url || '',
+      status: normalizeStatus(g.status || 'pending'),
+      platform: g.platform || '',
+      rejectionReason: g.rejectionReason || g.rejection_reason || '',
       owner: userId ? `user-${userId}` : 'guest',
       createdAt: g.createdAt || g.created_at || new Date().toISOString(),
     };
@@ -314,8 +328,12 @@
     const headers = { Accept: 'application/json', ...(options.headers || {}) };
     const token = window.JarcadeAuth?.getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (options.body && !headers['Content-Type']) {
+    const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    if (options.body && !isForm && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
+    }
+    if (isForm) {
+      delete headers['Content-Type'];
     }
     const res = await fetch(`${apiBase()}${path}`, { ...options, headers });
     return res;
@@ -371,7 +389,19 @@
       const res = await apiFetch('/uploads');
       if (!res.ok) return;
       const data = await res.json();
-      serverGames = (data.games || []).map(mapApiGame).filter(Boolean);
+      const byId = new Map();
+      (data.games || []).map(mapApiGame).filter(Boolean).forEach((game) => byId.set(game.id, game));
+
+      const token = window.JarcadeAuth?.getToken?.();
+      if (token) {
+        const mine = await apiFetch('/uploads/mine');
+        if (mine.ok) {
+          const mineData = await mine.json();
+          (mineData.games || []).map(mapApiGame).filter(Boolean).forEach((game) => byId.set(game.id, game));
+        }
+      }
+
+      serverGames = [...byId.values()].sort(byNewest);
       notifyChanged();
     } catch {
       /* API unavailable — localStorage still works */
@@ -396,8 +426,12 @@
     return list.filter((g) => g.owner !== me);
   }
 
+  function isApproved(game) {
+    return String(game?.status || '').toLowerCase() === 'approved';
+  }
+
   function getAll() {
-    return publicVisible(readAll());
+    return publicVisible(readAll().filter(isApproved));
   }
 
   function getMine() {
@@ -406,7 +440,7 @@
   }
 
   function getByCategory(key) {
-    return publicVisible(readAll().filter((g) => g.category === key)).sort(byNewest);
+    return publicVisible(readAll().filter((g) => g.category === key && isApproved(g))).sort(byNewest);
   }
 
   async function addUpload(game, file) {
@@ -415,6 +449,14 @@
     if (file) {
       try {
         const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
+          throw new Error('That file is not a valid .jar.');
+        }
+        const limit = window.JarcadeStorage?.maxUploadBytes?.() || (15 * 1024 * 1024);
+        if (file.size > limit) {
+          throw new Error('That .jar is larger than the upload limit.');
+        }
         if (!canvasSize) {
           const sizeKey = await detectJarDisplaySize(buffer, game.fileName || file.name);
           if (sizeKey) canvasSize = `size-${sizeKey}`;
@@ -422,8 +464,8 @@
         if (!thumbnail) {
           thumbnail = await extractIconFromJar(buffer);
         }
-      } catch {
-        /* live canvas detection still applies when the game starts */
+      } catch (err) {
+        if (err?.message) throw err;
       }
     }
 
@@ -440,10 +482,10 @@
     const token = window.JarcadeAuth?.getToken?.();
     if (token) {
       try {
-        const res = await apiFetch('/uploads', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
+        const body = new FormData();
+        Object.entries(payload).forEach(([key, value]) => body.append(key, value == null ? '' : String(value)));
+        if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
+        const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
         if (res.ok) {
           const data = await res.json();
           const entry = mapApiGame(data.game);
@@ -486,7 +528,9 @@
         category: entry.category,
         uploadedAt: entry.uploadedAt,
         size: entry.size,
-        status: 'Pending',
+        status: entry.status || 'Pending',
+        storageKey: entry.storageKey || '',
+        storageUrl: entry.storageUrl || '',
         thumb: entry.thumbnail || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg'
       });
       localStorage.setItem(ADMIN_UPLOADS_KEY, JSON.stringify(adminQueue));
@@ -552,7 +596,7 @@
     card.dataset.uploadId = game.id;
 
     const thumb = game.thumbnail
-      ? `<img loading="lazy" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.name)}">`
+      ? `<img loading="lazy" src="${escapeHtml(window.JarcadeStorage?.resolveUrl(game.thumbnail) || game.thumbnail)}" alt="${escapeHtml(game.name)}" onerror="window.JarcadeStorage?.onThumbError(this, '${escapeHtml(game.name)}')">`
       : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
 
     const stars = '<i class="fa-solid fa-star" style="color:#ffcc00;"></i>'.repeat(4) +
@@ -636,6 +680,18 @@
     const jarName = options.jarName || (id ? jarStoreName(id) : '');
     let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
     if (!blob) blob = await getJarBlob(id);
+    if (!blob && (game?.storageUrl || game?.storageKey)) {
+      try {
+        const url = game.storageUrl
+          ? window.JarcadeStorage?.resolveUrl(game.storageUrl)
+          : window.JarcadeStorage?.fileUrl(game.storageKey);
+        const buffer = await window.JarcadeStorage.fetchJar(url);
+        blob = new Blob([buffer]);
+        if (id) await saveJarBlob(id, blob);
+      } catch {
+        blob = null;
+      }
+    }
     if (!blob && options.jarName) {
       const msg = `${name} can’t be played — put ${options.jarName} in admin/test-jars/ and commit it.`;
       if (typeof window.showNotification === 'function') {
@@ -681,6 +737,8 @@
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
           canvasSize,
+          storageUrl: game?.storageUrl || '',
+          storageKey: game?.storageKey || '',
         });
         return;
       }
