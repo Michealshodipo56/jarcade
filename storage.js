@@ -85,9 +85,8 @@
   function thumbnailUrl(jar, name) {
     const id = gameIdFromJar(jar || name);
     if (manifest?.thumbnails?.[id]) return resolveUrl(manifest.thumbnails[id]);
-    const png = publicObjectUrl(thumbnailKey(jar || name, 'png'));
-    const webp = publicObjectUrl(thumbnailKey(jar || name, 'webp'));
-    return png || webp || fileUrl(thumbnailKey(jar || name, 'png'));
+    return publicObjectUrl(thumbnailKey(jar || name, 'png'))
+      || publicObjectUrl(thumbnailKey(jar || name, 'webp'));
   }
 
   function placeholderThumb(name) {
@@ -108,10 +107,15 @@
   }
 
   function thumbSrc(game) {
+    const jar = game?.jar || game?.fileName || (Array.isArray(game?.playArgs) ? game.playArgs[0] : '');
+    if (jar) {
+      const fromIndex = thumbnailUrl(jar, game?.name);
+      if (fromIndex && manifest?.thumbnails?.[gameIdFromJar(jar)]) return fromIndex;
+    }
     const url = game?.thumbnail || game?.thumb || game?.img || '';
-    if (url && !/images\/icon\.webp$/i.test(url)) return resolveUrl(url);
-    if (game?.jar || game?.fileName) {
-      const r2 = thumbnailUrl(game.jar || game.fileName, game.name);
+    if (url && !/images\/icon\.webp$/i.test(url) && !/placeholder/i.test(url)) return resolveUrl(url);
+    if (jar) {
+      const r2 = thumbnailUrl(jar, game?.name);
       if (r2) return r2;
     }
     return placeholderThumb(game?.name || game?.n || 'Game');
