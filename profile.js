@@ -273,9 +273,10 @@
       fileInput.value = '';
       if (!file) return;
       try {
-        pendingAvatar = await window.JarcadeAuth.compressAvatar(file);
+        pendingAvatar = file;
+        const previewUrl = URL.createObjectURL(file);
         const initials = previewInitials?.textContent || 'JA';
-        setPreviewAvatar(preview, previewInitials, pendingAvatar, initials);
+        setPreviewAvatar(preview, previewInitials, previewUrl, initials);
         if (clearBtn) clearBtn.hidden = false;
       } catch (err) {
         window.JarcadeAuth?.showAuthError?.(err.message || 'Could not use that image.');
@@ -301,7 +302,11 @@
       window.JarcadeAuth?.setButtonLoading?.(saveBtn, true, 'Saving…');
       try {
         const payload = { display, bio };
-        if (pendingAvatar !== openedWithAvatar) payload.avatarUrl = pendingAvatar;
+        if (pendingAvatar instanceof File) {
+          await window.JarcadeStorage.uploadAvatar(pendingAvatar);
+        } else if (pendingAvatar !== openedWithAvatar) {
+          payload.avatarUrl = pendingAvatar;
+        }
         const user = await window.JarcadeAuth.updateProfile(payload);
         fillProfile(user);
         window.JarcadeAuth?.showAuthSuccess?.('Profile updated.');
