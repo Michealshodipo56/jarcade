@@ -320,6 +320,7 @@
       platform: g.platform || '',
       rejectionReason: g.rejectionReason || g.rejection_reason || '',
       owner: userId ? `user-${userId}` : 'guest',
+      userId,
       createdAt: g.createdAt || g.created_at || new Date().toISOString(),
     };
   }
@@ -430,7 +431,16 @@
     return String(game?.status || '').toLowerCase() === 'approved';
   }
 
-  function getAll() {
+    function getByUser(userId) {
+      const id = String(userId || '').trim();
+      if (!id) return [];
+      return publicVisible(readAll().filter((g) => {
+        const uid = g.userId || (String(g.owner || '').startsWith('user-') ? String(g.owner).slice(5) : '');
+        return uid === id && isApproved(g);
+      })).sort(byNewest);
+    }
+
+    function getAll() {
     return publicVisible(readAll().filter(isApproved));
   }
 
@@ -528,6 +538,7 @@
             if (file) await saveJarBlob(entry.id, file);
             serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
             notifyChanged();
+            window.JarcadeSocial?.notifyFriendsOfUpload?.(entry);
             return entry;
           }
         }
@@ -546,6 +557,7 @@
       uploadedAt: 'Just now',
       size: (payload.fileSize ? (payload.fileSize / (1024 * 1024)).toFixed(1) + ' MB' : '2.5 MB'),
       owner: currentOwner(),
+      userId: window.JarcadeAuth?.getUser?.()?.id || '',
       createdAt: new Date().toISOString(),
     };
     if (file) await saveJarBlob(entry.id, file);
@@ -572,6 +584,7 @@
     } catch(e){}
 
     notifyChanged();
+    window.JarcadeSocial?.notifyFriendsOfUpload?.(entry);
     return entry;
   }
 
@@ -634,9 +647,15 @@
       ? `<img loading="lazy" src="${escapeHtml(window.JarcadeStorage?.resolveUrl(game.thumbnail) || game.thumbnail)}" alt="${escapeHtml(game.name)}" onerror="window.JarcadeStorage?.onThumbError(this, '${escapeHtml(game.name)}')">`
       : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
 
-    const stars = '<i class="fa-solid fa-star" style="color:#ffcc00;"></i>'.repeat(4) +
-      '<i class="fa-regular fa-star" style="color:#ffcc00;"></i>';
+    const uploaderId = game.userId || (String(game.owner || '').startsWith('user-') ? String(game.owner).slice(5) : '') || 'jarcade';
+    const metaHtml = window.JarcadeSocial?.metaActionsHTML
+      ? window.JarcadeSocial.metaActionsHTML({ userId: uploaderId })
+      : `<div class="card-meta-actions">
+          <a class="card-meta-btn card-uploader" href="profile.html?user=${escapeHtml(uploaderId)}" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
+          <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
+        </div>`;
 
+    card.dataset.userId = uploaderId;
     card.innerHTML = `
       <div class="game-img-div">
         ${thumb}
@@ -653,7 +672,7 @@
         <div class="name">${escapeHtml(game.name)}</div>
         ${escapeHtml(game.description || 'A community-uploaded J2ME game.')}
         <div class="star">
-          <div class="stars-group">${stars}</div>
+          ${metaHtml}
           <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
         </div>
       </div>`;
@@ -824,6 +843,7 @@
     CATEGORIES,
     getAll,
     getMine,
+    getByUser,
     getByCategory,
     addUpload,
     removeUpload,
