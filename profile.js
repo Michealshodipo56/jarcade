@@ -131,14 +131,32 @@
     return initials;
   }
 
-  function fillProfile(user) {
+  function viewedUserId() {
+    try {
+      return new URLSearchParams(window.location.search).get('user')?.trim() || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function userIdOf(game) {
+    return window.JarcadeSocial?.uploaderIdFrom?.(game)
+      || game?.userId
+      || (String(game?.owner || '').startsWith('user-') ? String(game.owner).slice(5) : '');
+  }
+
+  function fillProfile(user, opts = {}) {
+    const isOwn = opts.isOwn !== false;
     const name = displayName(user);
     const initials = applyAvatar(user);
     const email = user?.email || '';
-    const role = user?.role || 'Player';
-    const favs = readFavourites();
-    const recent = readRecentPlays();
-    const uploads = readUploadsCount();
+    const role = user?.role || (user?.official ? 'Official' : 'Player');
+    const favs = isOwn ? readFavourites() : [];
+    const recent = isOwn ? readRecentPlays() : [];
+    const uploads = isOwn
+      ? readUploadsCount()
+      : (window.JarcadeUploads?.getByUser?.(user?.id)?.length
+        ?? (window.JarcadeUploads?.getAll?.() || []).filter((g) => userIdOf(g) === user?.id).length);
     const bio = (user?.bio || '').trim();
 
     const setText = (id, value) => {
@@ -148,36 +166,51 @@
 
     setText('profileAvatarInitials', initials);
     setText('profileDisplayName', name);
-    setText('profileBio', bio || 'No bio yet — tell the arcade a little about you.');
-    setText('profileStatPlayed', String(recent.length || 0));
+    setText('profileBio', bio || (isOwn ? 'No bio yet — tell the arcade a little about you.' : `${name} has not added a bio yet.`));
+    setText('profileStatPlayed', isOwn ? String(recent.length || 0) : String(uploads));
     setText('profileStatUploads', String(uploads));
-    setText('profileStatRank', favs.length ? `${favs.length} saved` : 'New player');
-    setText('profileEmail', email || '—');
+    setText('profileStatRank', isOwn ? (favs.length ? `${favs.length} saved` : 'New player') : (user?.official ? 'Official' : 'Uploader'));
+    setText('profileEmail', isOwn ? (email || '—') : 'Hidden');
     setText('profileRoleAbout', role);
-    setText('profileAboutText', bio || `${name} is playing classic J2ME games on JARCADE.`);
+    setText('profileAboutText', bio || (isOwn ? `${name} is playing classic J2ME games on JARCADE.` : `${name} shares classic J2ME games on JARCADE.`));
     setText('profileJoined', formatJoinDate(user?.joinedAt || user?.createdAt));
 
-    setText('profileStatSessions', String(recent.length || 0));
-    setText('profileStatHours', recent.length ? (recent.length * 0.4).toFixed(1) : '0');
+    setText('profileStatSessions', isOwn ? String(recent.length || 0) : String(uploads));
+    setText('profileStatHours', isOwn ? (recent.length ? (recent.length * 0.4).toFixed(1) : '0') : '—');
     setText('profileStatHighScores', String(favs.length || 0));
     setText('profileStatUploadsPanel', String(uploads));
 
-    fillGrid('profileGamesGrid', recent);
+    const playedLabel = document.querySelector('#profileStatPlayed')?.closest('.profile-stat')?.querySelector('.profile-stat-label');
+    if (playedLabel) playedLabel.textContent = isOwn ? 'Games Played' : 'Games Shared';
+
+    const theirUploads = isOwn
+      ? []
+      : (window.JarcadeUploads?.getByUser?.(user?.id) || (window.JarcadeUploads?.getAll?.() || []).filter((g) => userIdOf(g) === user?.id));
+    fillGrid('profileGamesGrid', isOwn ? recent : theirUploads.map((g) => ({
+      name: g.name,
+      img: g.thumbnail || 'images/images (7).jfif',
+      play: g.id ? `window.JarcadeUploads?.play('${g.id}')` : '',
+    })));
     fillGrid('profileFavGrid', favs.length ? favs : []);
 
     const gamesEmpty = document.getElementById('profileGamesEmpty');
     if (gamesEmpty) {
-      try {
-        const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
-        if (settings.privatePlayHistory) {
-          gamesEmpty.textContent = 'Play history is private — change this in Settings.';
-          gamesEmpty.hidden = false;
-        } else {
-          gamesEmpty.textContent = 'No recent plays yet — jump into a game from the arcade.';
+      if (!isOwn) {
+        gamesEmpty.textContent = 'This player has not published a game yet.';
+        gamesEmpty.hidden = theirUploads.length > 0;
+      } else {
+        try {
+          const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+          if (settings.privatePlayHistory) {
+            gamesEmpty.textContent = 'Play history is private — change this in Settings.';
+            gamesEmpty.hidden = false;
+          } else {
+            gamesEmpty.textContent = 'No recent plays yet — jump into a game from the arcade.';
+            gamesEmpty.hidden = recent.length > 0;
+          }
+        } catch {
           gamesEmpty.hidden = recent.length > 0;
         }
-      } catch {
-        gamesEmpty.hidden = recent.length > 0;
       }
     }
 
@@ -186,15 +219,60 @@
 
     const uploadsCard = document.querySelector('#panel-uploads .profile-empty-card p');
     if (uploadsCard) {
-      try {
-        const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
-        uploadsCard.textContent = settings.privateUploads
-          ? 'Your uploads are private — they stay off the public arcade feed. Manage this in Settings.'
-          : 'Upload your favourite J2ME jars and grow the arcade.';
-      } catch {
-        /* keep default copy */
+      if (!isOwn) {
+        uploadsCard.textContent = `${name} shares games with the arcade from this profile.`;
+      } else {
+        try {
+          const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+          uploadsCard.textContent = settings.privateUploads
+            ? 'Your uploads are private — they stay off the public arcade feed. Manage this in Settings.'
+            : 'Upload your favourite J2ME jars and grow the arcade.';
+        } catch {
+          /* keep default copy */
+        }
       }
     }
+
+    applyOwnerChrome(user, isOwn);
+  }
+
+  function applyOwnerChrome(user, isOwn) {
+    const editBtn = document.getElementById('profileEditBtn');
+    const friendBtn = document.getElementById('profileFriendBtn');
+    const gamesTab = document.querySelector('.profile-tab[data-tab="games"]');
+    const emailRow = document.getElementById('profileEmail')?.closest('div');
+    document.querySelectorAll('.profile-tab[data-tab="favourites"], .profile-tab[data-tab="stats"]').forEach((tab) => {
+      tab.hidden = !isOwn;
+    });
+    if (gamesTab) gamesTab.textContent = isOwn ? 'Games' : 'Uploaded games';
+    if (editBtn) editBtn.hidden = !isOwn;
+    if (emailRow) emailRow.hidden = !isOwn;
+    const uploadCta = document.querySelector('#panel-uploads .profile-empty-card a');
+    if (uploadCta) uploadCta.hidden = !isOwn;
+
+    if (!friendBtn) return;
+    const official = user?.id === 'jarcade' || user?.official;
+    friendBtn.hidden = isOwn || official;
+    friendBtn.dataset.userId = user?.id || '';
+    syncFriendButton(user, friendBtn);
+  }
+
+  async function syncFriendButton(user, friendBtn) {
+    if (!friendBtn || friendBtn.hidden) return;
+    const label = document.getElementById('profileFriendLabel');
+    const icon = friendBtn.querySelector('i');
+    const loggedIn = !!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id);
+    if (!loggedIn) {
+      friendBtn.classList.remove('is-friend');
+      if (label) label.textContent = 'Log in to add friend';
+      if (icon) icon.className = 'fa-solid fa-user-plus';
+      return;
+    }
+    const friends = await window.JarcadeSocial?.listFriends?.() || [];
+    const added = friends.some((f) => f.id === user?.id);
+    friendBtn.classList.toggle('is-friend', added);
+    if (label) label.textContent = added ? 'Friends' : 'Add friend';
+    if (icon) icon.className = added ? 'fa-solid fa-user-check' : 'fa-solid fa-user-plus';
   }
 
   function initTabs() {
@@ -342,6 +420,36 @@
 
   function initActions() {
     initEditProfile();
+    const friendBtn = document.getElementById('profileFriendBtn');
+    friendBtn?.addEventListener('click', async () => {
+      const userId = friendBtn.dataset.userId;
+      if (!userId) return;
+      if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+        window.location.href = 'login.html';
+        return;
+      }
+      const label = document.getElementById('profileFriendLabel')?.textContent || '';
+      window.JarcadeAuth?.setButtonLoading?.(friendBtn, true, 'Saving…');
+      try {
+        if (friendBtn.classList.contains('is-friend') || /^friends$/i.test(label)) {
+          await window.JarcadeSocial.removeFriend(userId);
+          window.JarcadeAuth?.showAuthSuccess?.('Removed from friends.');
+        } else {
+          const profile = {
+            id: userId,
+            display: document.getElementById('profileDisplayName')?.textContent,
+            initials: document.getElementById('profileAvatarInitials')?.textContent,
+          };
+          await window.JarcadeSocial.addFriend(userId, profile);
+          window.JarcadeAuth?.showAuthSuccess?.('Friend added. You will be notified when they upload a game.');
+        }
+      } catch (err) {
+        window.JarcadeAuth?.showAuthError?.(err.message || 'Could not update friends.');
+      } finally {
+        window.JarcadeAuth?.setButtonLoading?.(friendBtn, false);
+      }
+      await syncFriendButton({ id: userId }, friendBtn);
+    });
   }
 
   function initSidebar() {
@@ -361,22 +469,24 @@
       await window.JarcadeAuth.whenReady().catch(() => {});
     }
 
-    const token = window.JarcadeAuth?.getToken?.();
-    if (!token) {
+    const viewId = viewedUserId();
+    let me = window.JarcadeAuth?.getUser?.();
+    try {
+      if (window.JarcadeAuth?.getToken?.()) {
+        me = window.JarcadeAuth.refreshUser
+          ? await window.JarcadeAuth.refreshUser()
+          : await window.JarcadeAuth.restoreSession?.();
+      }
+    } catch {
+      me = window.JarcadeAuth?.getUser?.();
+    }
+
+    const isOwn = !viewId || (me?.id && viewId === me.id);
+    if (isOwn && !window.JarcadeAuth?.getToken?.()) {
       window.location.replace('login.html');
       return;
     }
-
-    let user = null;
-    try {
-      user = window.JarcadeAuth.refreshUser
-        ? await window.JarcadeAuth.refreshUser()
-        : await window.JarcadeAuth.restoreSession?.();
-    } catch {
-      user = window.JarcadeAuth?.getUser?.();
-    }
-
-    if (!user?.email) {
+    if (isOwn && !me?.email) {
       window.location.replace('login.html');
       return;
     }
@@ -385,13 +495,24 @@
       await window.JarcadeUploads.syncFromServer().catch(() => {});
     }
 
-    fillProfile(user);
+    let user = me;
+    if (!isOwn) {
+      try {
+        user = await window.JarcadeSocial.getPublicProfile(viewId);
+      } catch (err) {
+        window.JarcadeAuth?.showAuthError?.(err.message || 'Could not load that profile.');
+        user = { id: viewId, display: 'Player', bio: '', role: 'Player' };
+      }
+    }
+
+    fillProfile(user, { isOwn });
     initTabs();
     initActions();
     initSidebar();
 
     document.addEventListener('jarcade:auth-changed', (event) => {
-      if (event.detail?.user) fillProfile(event.detail.user);
+      if (!isOwn) return;
+      if (event.detail?.user) fillProfile(event.detail.user, { isOwn: true });
     });
 
     if (window.JarcadeDashParticles) {
