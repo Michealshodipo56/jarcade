@@ -418,14 +418,14 @@
   function renderGameCard(game) {
     const name = escapeAttr(game.name);
     const desc = escapeAttr(game.desc);
-    const img = escapeAttr(game.img);
+    const img = escapeAttr(window.JarcadeStorage?.thumbSrc?.(game) || game.img);
     const count = escapeAttr(game.count);
     const playable = isGamePlayable(game);
     const playArgs = JSON.stringify(game.playArgs || []).replace(/"/g, '&quot;');
     return `
       <div class="game${playable ? '' : ' is-unavailable'}">
         <div class="game-img-div">
-          <img loading="lazy" src="${img}" alt="${name}">
+          <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
           <div class="play-overlay${playable ? '' : ' is-unavailable'}" data-play-args="${playArgs}" title="${playable ? 'Play' : 'Not available yet'}">
             <i class="fa-solid fa-gamepad"></i>
           </div>
