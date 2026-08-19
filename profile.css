@@ -219,10 +219,16 @@
   box-shadow: 0 4px 22px rgba(14, 165, 233, 0.4);
 }
 
-.profile-btn-primary:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 28px rgba(14, 165, 233, 0.5);
+.profile-btn.is-friend {
+  color: #fff;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  box-shadow: none;
+}
+
+.profile-btn.is-friend:hover {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.55);
 }
 
 .profile-tabs {
@@ -260,6 +266,10 @@
   box-shadow:
     0 0 0 1px rgba(56, 189, 248, 0.25),
     0 0 20px rgba(56, 189, 248, 0.2);
+}
+
+.profile-tab[hidden] {
+  display: none;
 }
 
 .profile-panel[hidden] {
