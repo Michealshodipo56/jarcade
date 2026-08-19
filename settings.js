@@ -250,13 +250,14 @@
         saveBtn.classList.add('is-loading');
       }
       try {
-        const payload = { display, bio };
-        if (pendingAvatar instanceof File) {
-          await window.JarcadeStorage.uploadAvatar(pendingAvatar);
-        } else if (pendingAvatar !== openedWithAvatar) {
-          payload.avatarUrl = pendingAvatar;
-        }
-        await window.JarcadeAuth.updateProfile(payload);
+        const avatarFile = pendingAvatar instanceof File ? pendingAvatar : null;
+        const removeAvatar = !avatarFile && pendingAvatar === '' && openedWithAvatar;
+        await window.JarcadeAuth.saveProfile({
+          display,
+          bio,
+          avatarFile,
+          removeAvatar,
+        });
         syncFromUser();
         syncAccount();
         flashSaved();
