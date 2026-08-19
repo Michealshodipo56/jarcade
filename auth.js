@@ -43,7 +43,11 @@
   }
 
   function displayName(user) {
-    return user?.display || user?.email?.split('@')[0] || 'Player';
+    return user?.display
+      || user?.displayName
+      || user?.display_name
+      || user?.email?.split('@')[0]
+      || 'Player';
   }
 
   function initialsFrom(user) {
@@ -54,21 +58,27 @@
   function normalizeUser(user) {
     if (!user) return null;
     const display = displayName(user);
+    const avatarUrl = user.avatarUrl || user.avatar_url || '';
+    const joined = user.joinedAt || user.createdAt || user.created_at || null;
     return {
       ...user,
+      id: user.id || user.userId || user.user_id || '',
+      email: user.email || '',
       display,
       initials: initialsFrom({ ...user, display }),
       role: user.role || 'Player',
       bio: typeof user.bio === 'string' ? user.bio : '',
-      avatarUrl: user.avatarUrl || '',
-      joinedAt: user.joinedAt || user.createdAt || new Date().toISOString(),
+      avatarUrl,
+      joinedAt: joined || new Date().toISOString(),
+      createdAt: joined || user.createdAt || new Date().toISOString(),
     };
   }
 
   function applyAvatar(el, user) {
     if (!el) return;
     const span = el.querySelector('span');
-    const photo = user?.avatarUrl;
+    const raw = user?.avatarUrl || '';
+    const photo = raw && window.JarcadeStorage?.resolveUrl ? window.JarcadeStorage.resolveUrl(raw) : raw;
     if (photo) {
       el.style.backgroundImage = `url("${photo}")`;
       el.classList.add('has-photo');
@@ -383,16 +393,57 @@
   async function updateProfile({ display, bio, avatarUrl }) {
     const body = { display, bio };
     if (avatarUrl !== undefined) body.avatarUrl = avatarUrl;
-    const data = await api('/auth/profile', {
+    const result = await apiRequest('/auth/profile', {
       method: 'PATCH',
       body: JSON.stringify(body),
     });
+    if (!result.ok) {
+      const msg = result.data?.error || `Request failed (${result.status})`;
+      if (result.status === 404) {
+        throw new Error('Profile updates are not available yet — the API needs a redeploy with profile support.');
+      }
+      throw new Error(msg);
+    }
     const token = getToken();
-    await setSession(data.user, token);
+    await setSession(result.data.user, token);
     return getUser();
   }
 
-  function compressAvatar(file, size = 256) {
+  async function saveProfile({ display, bio, avatarFile, removeAvatar = false }) {
+    const token = getToken();
+    if (!token) throw new Error('Sign in to save your profile.');
+
+    const payload = {
+      display: String(display || '').trim(),
+      bio: String(bio || '').trim(),
+    };
+    if (!payload.display) {
+      throw new Error('Enter a display name.');
+    }
+
+    if (avatarFile instanceof File) {
+      payload.avatarUrl = await compressAvatar(avatarFile, 200);
+    } else if (removeAvatar) {
+      payload.avatarUrl = '';
+    }
+
+    const user = await updateProfile(payload);
+
+    if (avatarFile instanceof File && window.JarcadeStorage?.uploadAvatar) {
+      try {
+        const result = await window.JarcadeStorage.uploadAvatar(avatarFile);
+        if (result?.user) {
+          await setSession(result.user, token);
+        }
+      } catch {
+        /* data-url avatar was already saved via PATCH */
+      }
+    }
+
+    return getUser() || user;
+  }
+
+  function compressAvatar(file, size = 200) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type.startsWith('image/')) {
         reject(new Error('Choose an image file.'));
@@ -655,6 +706,31 @@
     return `${supabaseUrl}/auth/v1/authorize?${q.toString()}`;
   }
 
+  async function refreshUser() {
+    const token = getToken();
+    if (!token) {
+      applyAuthUI(null);
+      return null;
+    }
+    if (isDevSession(token)) {
+      clearSession();
+      return null;
+    }
+    try {
+      const data = await api('/auth/me');
+      await setSession(data.user, token);
+      return getUser();
+    } catch {
+      const cached = getUser();
+      if (cached) {
+        applyAuthUI(cached);
+        return cached;
+      }
+      clearSession();
+      return null;
+    }
+  }
+
   async function restoreSession() {
     await consumeOAuthRedirect();
 
@@ -672,19 +748,7 @@
       return null;
     }
 
-    try {
-      const data = await api('/auth/me');
-      await setSession(data.user, token);
-      return getUser();
-    } catch {
-      const cached = getUser();
-      if (cached && token) {
-        applyAuthUI(cached);
-        return cached;
-      }
-      clearSession();
-      return null;
-    }
+    return refreshUser();
   }
 
   async function fetchFavourites() {
@@ -743,6 +807,7 @@
     signup,
     login,
     updateProfile,
+    saveProfile,
     compressAvatar,
     loginWithGoogle,
     oauthStartUrl,
@@ -752,6 +817,7 @@
     forgotPassword,
     resetPassword,
     restoreSession,
+    refreshUser,
     applyAuthUI,
     fetchFavourites,
     addFavourite,
