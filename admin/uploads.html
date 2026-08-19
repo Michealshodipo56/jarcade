@@ -316,10 +316,13 @@
           publisher: u.publisher,
           category: u.category,
           size: u.size,
-          platform: 'Both',
+          platform: u.platform === 'mobile' ? 'Mobile' : (u.platform === 'desktop' ? 'Desktop' : 'Both'),
           plays: 0,
           status: 'Active',
-          thumb: u.thumb
+          thumb: u.thumb,
+          jar: u.fileName || '',
+          storageKey: u.storageKey || '',
+          storageUrl: u.storageUrl || '',
         });
         JarcadeAdmin.setStore(JarcadeAdmin.KEYS.GAMES, games);
 
