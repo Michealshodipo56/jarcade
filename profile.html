@@ -25,6 +25,8 @@
   <script src="auth.js" defer></script>
   <script src="display-profiles.js" defer></script>
   <script src="main.js" defer></script>
+  <script src="uploads.js" defer></script>
+  <script src="social.js" defer></script>
   <script src="dash-particles.js" defer></script>
   <script src="profile.js" defer></script>
 </head>
@@ -164,6 +166,9 @@
           <div class="profile-actions">
             <button type="button" class="profile-btn profile-btn-primary" id="profileEditBtn">
               <i class="fa-solid fa-pen"></i> Edit Profile
+            </button>
+            <button type="button" class="profile-btn profile-btn-primary" id="profileFriendBtn" hidden>
+              <i class="fa-solid fa-user-plus"></i> <span id="profileFriendLabel">Add friend</span>
             </button>
           </div>
         </div>
