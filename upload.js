@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const MAX_JAR_BYTES = 25 * 1024 * 1024;   // 25 MB sanity cap
+  const MAX_JAR_BYTES = 15 * 1024 * 1024;   // 15 MB enforced limit
   const MAX_THUMB_BYTES = 4 * 1024 * 1024;  // 4 MB before downscale
 
   let selectedFile = null;
@@ -52,31 +52,62 @@
   }
 
   /* ── .jar file selection ──────────────────────────────────── */
-  function setFile(file) {
+  async function setFile(file) {
     if (!file) return;
-    const isJar = /\.jar$/i.test(file.name) || file.type === 'application/java-archive';
-    if (!isJar) {
-      notify('Only .jar files are accepted.', 'error');
-      return;
-    }
-    const limit = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
-    if (file.size > limit) {
-      notify(`That .jar is larger than ${Math.round(limit / (1024 * 1024))} MB.`, 'error');
-      return;
-    }
-    file.slice(0, 4).arrayBuffer().then((buf) => {
-      const bytes = new Uint8Array(buf);
-      if (bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
-        notify('That file is not a valid .jar.', 'error');
-        return;
+
+    // Show scanning state
+    const dropZone = $('dropZone');
+    dropZone?.classList.add('is-scanning');
+    const prev = $('dropDefault');
+    if (prev) prev.innerHTML = '<i class="fa-solid fa-shield-halved fa-spin" style="font-size:2rem;color:#38bdf8;"></i><div style="margin-top:8px;font-size:0.85rem;color:#94a3b8;">Scanning file…</div>';
+
+    const done = () => {
+      dropZone?.classList.remove('is-scanning');
+      if (prev) prev.innerHTML = prev.dataset.original || prev.innerHTML;
+    };
+
+    try {
+      if (window.JarcadeJarValidator?.validateJar) {
+        const result = await window.JarcadeJarValidator.validateJar(file);
+        if (!result.valid) {
+          done();
+          notify(result.error, 'error');
+          $('gameFile').value = '';
+          return;
+        }
+        if (result.warnings?.length) {
+          result.warnings.forEach(w => console.warn('[JarcadeUpload]', w));
+        }
+      } else {
+        // Basic fallback if validator not loaded
+        const isJar = /\.jar$/i.test(file.name);
+        if (!isJar) { done(); notify('Only .jar files are accepted.', 'error'); return; }
+        const limit = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
+        if (file.size > limit) {
+          done();
+          notify(`File too large (max ${Math.round(limit/(1024*1024))} MB).`, 'error');
+          return;
+        }
+        const buf = await file.slice(0, 4).arrayBuffer();
+        const b = new Uint8Array(buf);
+        if (b[0] !== 0x50 || b[1] !== 0x4B || b[2] !== 0x03 || b[3] !== 0x04) {
+          done(); notify('That file is not a valid .jar.', 'error'); return;
+        }
       }
+
+      done();
       selectedFile = file;
       $('fileName').textContent = file.name;
       $('fileSize').textContent = humanSize(file.size);
       $('dropDefault').classList.add('hidden');
       $('dropFile').classList.remove('hidden');
-      $('dropZone').classList.add('has-file');
-    }).catch(() => notify('Could not read that file.', 'error'));
+      dropZone?.classList.add('has-file');
+      notify('File validated ✓ — looks good!', 'success');
+    } catch (err) {
+      done();
+      notify(err?.message || 'Could not read that file.', 'error');
+      $('gameFile').value = '';
+    }
   }
 
   function clearFile() {
@@ -330,8 +361,8 @@
         renderMyUploads();
         notify(`Submitted for approval — our team will review your game shortly`, 'success');
         document.getElementById('myUploadsGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } catch {
-        notify('Could not publish that game. Try again.', 'error');
+      } catch (err) {
+        notify(err?.message || 'Could not publish that game. Please try again.', 'error');
       } finally {
         btn.classList.remove('is-loading');
         btn.disabled = false;
