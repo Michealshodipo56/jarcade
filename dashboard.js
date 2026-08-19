@@ -423,7 +423,7 @@
     const playable = isGamePlayable(game);
     const playArgs = JSON.stringify(game.playArgs || []).replace(/"/g, '&quot;');
     return `
-      <div class="game${playable ? '' : ' is-unavailable'}">
+      <div class="game${playable ? '' : ' is-unavailable'}" data-user-id="jarcade">
         <div class="game-img-div">
           <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
           <div class="play-overlay${playable ? '' : ' is-unavailable'}" data-play-args="${playArgs}" title="${playable ? 'Play' : 'Not available yet'}">
@@ -438,13 +438,11 @@
           <div class="name">${name}</div>
           ${desc}
           <div class="star">
-            <div class="stars-group">
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-            </div>
+            ${window.JarcadeSocial?.metaActionsHTML?.({ userId: 'jarcade' }) || `
+            <div class="card-meta-actions">
+              <a class="card-meta-btn card-uploader" href="profile.html?user=jarcade" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
+              <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
+            </div>`}
             <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
           </div>
         </div>
