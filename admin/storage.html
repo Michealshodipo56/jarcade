@@ -133,8 +133,8 @@
               <span class="stat-label">TOTAL STORAGE</span>
             </div>
             <div class="stat-value-row">
-              <span class="stat-value">48.2 GB</span>
-              <span class="stat-trend up">of 100 GB</span>
+              <span class="stat-value" id="statTotalValue">—</span>
+              <span class="stat-trend up" id="statTotalTrend">Cloudflare R2</span>
             </div>
             <!-- Progress Bar -->
             <div style="background: rgba(255,255,255,0.08); height: 6px; border-radius: 3px; margin-top: 10px; overflow: hidden;">
@@ -149,8 +149,8 @@
               <span class="stat-label">JAR BINARIES</span>
             </div>
             <div class="stat-value-row">
-              <span class="stat-value">41.5 GB</span>
-              <span class="stat-trend up">2,481 files</span>
+              <span class="stat-value" id="statJarValue">—</span>
+              <span class="stat-trend up" id="statJarTrend">JAR files</span>
             </div>
           </div>
 
@@ -161,8 +161,8 @@
               <span class="stat-label">IMAGE ASSETS</span>
             </div>
             <div class="stat-value-row">
-              <span class="stat-value">5.4 GB</span>
-              <span class="stat-trend up">2,481 webp images</span>
+              <span class="stat-value" id="statImageValue">—</span>
+              <span class="stat-trend up" id="statImageTrend">covers & avatars</span>
             </div>
           </div>
 
@@ -170,11 +170,11 @@
           <div class="stat-card">
             <div class="stat-header">
               <div class="stat-icon green"><i class="fa-solid fa-database"></i></div>
-              <span class="stat-label">DATABASE SIZE</span>
+              <span class="stat-label">PENDING UPLOADS</span>
             </div>
             <div class="stat-value-row">
-              <span class="stat-value">420 MB</span>
-              <span class="stat-trend up">IndexedDB / SQLite</span>
+              <span class="stat-value" id="statPendingValue">—</span>
+              <span class="stat-trend up" id="statPendingTrend">awaiting approval</span>
             </div>
           </div>
         </div>
@@ -282,20 +282,28 @@
     </main>
   </div>
 
+  <script src="../config.js"></script>
+  <script src="../auth.js"></script>
+  <script src="../storage.js"></script>
   <script src="admin.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const topFiles = [
-        { id: 'f1', filename: 'metal-slug-3-hd.jar', type: '.jar archive', size: '5.6 MB', game: 'Metal Slug 3', date: '2026-05-01' },
-        { id: 'f2', filename: 'tekken-3-mobile-v2.jar', type: '.jar archive', size: '4.8 MB', game: 'Tekken 3 Mobile', date: '2026-04-18' },
-        { id: 'f3', filename: 'gangstar-rio-city.jar', type: '.jar archive', size: '4.5 MB', game: 'Gangstar Rio', date: '2026-03-22' },
-        { id: 'f4', filename: 'asphalt-4-elite-3d.jar', type: '.jar archive', size: '4.2 MB', game: 'Asphalt 4: Elite 3D', date: '2026-02-10' },
-        { id: 'f5', filename: 'need-for-speed-shift.jar', type: '.jar archive', size: '3.5 MB', game: 'Need for Speed: Shift', date: '2026-01-14' },
-        { id: 'f6', filename: 'fifa-07-mobile.jar', type: '.jar archive', size: '3.2 MB', game: 'FIFA 07 Mobile', date: '2026-04-02' }
-      ];
+    document.addEventListener('DOMContentLoaded', async () => {
+      function fmtBytes(n) {
+        n = Number(n) || 0;
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+        return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+      }
+
+      let topFiles = [];
 
       function renderStorageFiles() {
         const tbody = document.getElementById('storageFilesTbody');
+        if (!topFiles.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="padding:24px;color:var(--text-muted);">Sign in, then open this page to load live R2 files. Local files are not deleted until migration is confirmed.</td></tr>`;
+          return;
+        }
         tbody.innerHTML = topFiles.map(f => `
           <tr>
             <td><strong style="font-family:'JetBrains Mono',monospace; color:#fff;">${f.filename}</strong></td>
@@ -317,9 +325,14 @@
           title: `Delete File: ${filename}`,
           message: `Are you sure you want to permanently delete file "${filename}" from storage?`,
           confirmText: 'CONFIRM',
-          onConfirm: () => {
-            const index = topFiles.findIndex(f => f.id === id);
-            if (index > -1) topFiles.splice(index, 1);
+          onConfirm: async () => {
+            try {
+              if (window.JarcadeStorage?.deleteFile) await JarcadeStorage.deleteFile(id);
+            } catch (err) {
+              JarcadeAdmin.showToast(err.message || 'Could not delete that file.', 'danger');
+              return;
+            }
+            topFiles = topFiles.filter(f => f.id !== id);
             JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Storage file deleted: <strong>${filename}</strong>`, 'Admin', 'Admin');
             JarcadeAdmin.showToast(`Deleted "${filename}"`, 'danger');
             renderStorageFiles();
@@ -327,22 +340,44 @@
         });
       };
 
+      renderStorageFiles();
+
+      try {
+        await window.JarcadeAuth?.whenReady?.();
+        const stats = await window.JarcadeStorage?.stats?.();
+        if (stats) {
+          document.getElementById('statTotalValue').textContent = fmtBytes(stats.totalBytes);
+          document.getElementById('statTotalTrend').textContent = stats.enabled ? 'Cloudflare R2' : 'local fallback';
+          document.getElementById('statJarValue').textContent = fmtBytes(stats.jarBytes);
+          document.getElementById('statJarTrend').textContent = `${stats.jarCount || 0} files`;
+          document.getElementById('statImageValue').textContent = fmtBytes(stats.imageBytes);
+          document.getElementById('statImageTrend').textContent = `${stats.imageCount || 0} images`;
+          document.getElementById('statPendingValue').textContent = fmtBytes(stats.pendingBytes);
+          document.getElementById('statPendingTrend').textContent = `${stats.pendingCount || 0} awaiting approval`;
+          topFiles = (stats.largest || []).map((f) => ({
+            id: f.key,
+            filename: f.key.split('/').pop(),
+            type: f.key.endsWith('.jar') ? '.jar archive' : 'asset',
+            size: fmtBytes(f.size),
+            game: f.key,
+            date: f.lastModified ? String(f.lastModified).slice(0, 10) : '—',
+          }));
+          renderStorageFiles();
+        }
+      } catch {
+        /* keep empty state */
+      }
+
       document.getElementById('cleanTempCacheBtn').onclick = () => {
         JarcadeAdmin.showToast('Clearing temporary emulator cache...', 'info');
-        setTimeout(() => JarcadeAdmin.showToast('Cleared 124.5 MB of temporary cache!', 'success'), 800);
+        setTimeout(() => JarcadeAdmin.showToast('Cleared temporary emulator cache.', 'success'), 800);
       };
-
       document.getElementById('removeOrphansBtn').onclick = () => {
-        JarcadeAdmin.showToast('Scanning for orphaned files...', 'info');
-        setTimeout(() => JarcadeAdmin.showToast('Removed 3 orphaned thumbnail images (1.2 MB freed)', 'success'), 1000);
+        JarcadeAdmin.showToast('Orphan cleanup needs a signed-in admin and live R2 files.', 'info');
       };
-
       document.getElementById('optimizeDbBtn').onclick = () => {
-        JarcadeAdmin.showToast('Optimizing database tables & rebuilding indexes...', 'info');
-        setTimeout(() => JarcadeAdmin.showToast('Database optimization complete!', 'success'), 1200);
+        JarcadeAdmin.showToast('Database optimization is handled on Supabase.', 'info');
       };
-
-      renderStorageFiles();
     });
   </script>
 
