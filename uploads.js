@@ -180,6 +180,63 @@
     }
   }
 
+  async function extractIconFromJar(buffer) {
+    try {
+      const directory = parseZipDirectory(buffer);
+      const keys = Object.keys(directory || {});
+      if (!keys.length) return '';
+
+      let iconPath = '';
+      const manifestKey = manifestEntry(directory);
+      if (manifestKey) {
+        const text = await zipEntryText(directory[manifestKey]);
+        const match = text.match(/MIDlet-(?:Icon|1):\s*([^,\r\n]+)/i);
+        if (match && match[1]) {
+          let raw = match[1].trim();
+          if (raw.includes(',')) {
+            const parts = raw.split(',');
+            if (parts[1]) raw = parts[1].trim();
+          }
+          iconPath = raw.replace(/^\/+/, '');
+        }
+      }
+
+      let targetKey = '';
+      if (iconPath) {
+        targetKey = keys.find(
+          (k) => k.replace(/\\/g, '/').toLowerCase() === iconPath.toLowerCase() || k.toLowerCase().endsWith(iconPath.toLowerCase())
+        );
+      }
+
+      if (!targetKey) {
+        targetKey = keys.find((k) => /\b(icon|logo|i)\.(png|jpg|jpeg|gif)$/i.test(k))
+          || keys.find((k) => /\.(png|jpg|jpeg)$/i.test(k));
+      }
+
+      if (!targetKey || !directory[targetKey]) return '';
+
+      const entry = directory[targetKey];
+      let data = entry.compressed_data;
+      if (entry.compression_method === 8) {
+        data = await inflateRaw(data);
+        if (!data) return '';
+      } else if (entry.compression_method !== 0) {
+        return '';
+      }
+
+      const mime = /\.jpe?g$/i.test(targetKey) ? 'image/jpeg' : /\.gif$/i.test(targetKey) ? 'image/gif' : 'image/png';
+      const blob = new Blob([data], { type: mime });
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return '';
+    }
+  }
+
   function openEmuDb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(EMU_DB_NAME, EMU_DB_VERSION);
@@ -354,10 +411,17 @@
 
   async function addUpload(game, file) {
     let canvasSize = game.canvasSize || '';
-    if (!canvasSize && file) {
+    let thumbnail = game.thumbnail || '';
+    if (file) {
       try {
-        const sizeKey = await detectJarDisplaySize(await file.arrayBuffer(), game.fileName || file.name);
-        if (sizeKey) canvasSize = `size-${sizeKey}`;
+        const buffer = await file.arrayBuffer();
+        if (!canvasSize) {
+          const sizeKey = await detectJarDisplaySize(buffer, game.fileName || file.name);
+          if (sizeKey) canvasSize = `size-${sizeKey}`;
+        }
+        if (!thumbnail) {
+          thumbnail = await extractIconFromJar(buffer);
+        }
       } catch {
         /* live canvas detection still applies when the game starts */
       }
@@ -369,7 +433,7 @@
       description: String(game.description || '').trim(),
       fileName: game.fileName || file?.name || '',
       fileSize: game.fileSize || file?.size || 0,
-      thumbnail: game.thumbnail || '',
+      thumbnail: thumbnail || '',
       canvasSize,
     };
 
@@ -682,5 +746,6 @@
     getJarBlob,
     saveJarBlob,
     installJarBuffer: installIntoEmulator,
+    extractIconFromJar,
   };
 })();

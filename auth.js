@@ -267,6 +267,35 @@
     }
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(next));
+
+    // Persist to jarcade_all_users for Admin User Management
+    try {
+      const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
+      const idx = allUsers.findIndex((u) => u.email?.toLowerCase() === next.email?.toLowerCase() || u.id === next.id);
+      const userRecord = {
+        id: next.id || `usr_${Date.now()}`,
+        username: next.display || next.username || next.email?.split('@')[0] || 'Player',
+        email: next.email || 'user@jarcade.com',
+        role: next.role || 'User',
+        dateJoined: next.joinedAt ? next.joinedAt.split('T')[0] : new Date().toISOString().split('T')[0],
+        lastActive: 'Just now',
+        gamesPlayed: next.gamesPlayed || 0,
+        playTimeHours: next.playTimeHours || 0,
+        gamesUploaded: next.gamesUploaded || 0,
+        status: 'Active',
+        avatar: (next.initials || 'P1').toUpperCase(),
+        provider: next.provider || (token?.startsWith('dev-') ? 'Local' : 'Auth')
+      };
+      if (idx >= 0) {
+        allUsers[idx] = { ...allUsers[idx], ...userRecord };
+      } else {
+        allUsers.unshift(userRecord);
+      }
+      localStorage.setItem('jarcade_all_users', JSON.stringify(allUsers));
+    } catch (e) {
+      /* ignore */
+    }
+
     applyAuthUI(next);
     if (typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer();
@@ -476,60 +505,30 @@
     await wakeUpApi();
     const profile = profileFromSupabaseToken(accessToken);
 
-    let result = await apiRequest('/auth/oauth', {
-      method: 'POST',
-      body: JSON.stringify({ accessToken }),
-    });
-    if (result.ok) {
-      return persistSession(result.data.user, result.data.token, profile);
-    }
+    const attempts = [
+      { path: '/auth/oauth', body: { accessToken } },
+      { path: '/auth/login', body: { supabaseAccessToken: accessToken, accessToken } },
+    ];
 
-    result = await apiRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ supabaseAccessToken: accessToken }),
-    });
-    if (result.ok) {
-      return persistSession(result.data.user, result.data.token, profile);
-    }
-
-    let password = readOAuthPassword(profile.email);
-    if (!password) {
-      password = createOAuthPassword();
-      result = await apiRequest('/auth/signup', {
+    let lastError = '';
+    for (const attempt of attempts) {
+      const result = await apiRequest(attempt.path, {
         method: 'POST',
-        body: JSON.stringify({
-          email: profile.email,
-          password,
-          confirmPassword: password,
-        }),
+        body: JSON.stringify(attempt.body),
       });
-
-      if (result.ok) {
-        rememberOAuthPassword(profile.email, password);
+      if (result.ok && result.data?.token) {
         return persistSession(result.data.user, result.data.token, profile);
       }
-
-      if (result.status !== 409) {
-        throw new Error(result.data.error || `Request failed (${result.status})`);
-      }
+      lastError = result.data?.error || `Request failed (${result.status})`;
     }
 
-    if (!password) {
-      throw new Error('This email is already registered. Sign in with your password below.');
-    }
-
-    result = await apiRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email: profile.email, password }),
-    });
-    if (!result.ok) {
-      throw new Error(
-        result.data.error
-        || 'Could not finish social sign-in. Use email and password, or reset your password.'
-      );
-    }
-
-    return persistSession(result.data.user, result.data.token, profile);
+    const misleading = /invalid email or password/i.test(lastError)
+      || /email and password are required/i.test(lastError);
+    throw new Error(
+      misleading
+        ? 'Google signed you in, but JARCADE could not create the session. Wait a few seconds and try Google again. If it keeps failing, the API needs a redeploy with Google/OAuth enabled.'
+        : lastError
+    );
   }
 
   async function consumeOAuthRedirect() {
@@ -541,20 +540,32 @@
       || hash.get('error_description')
       || hash.get('error');
     const token = params.get('oauth_token');
-    const accessToken = hash.get('access_token');
+    const accessToken = hash.get('access_token') || params.get('access_token');
+    const authCode = params.get('code') || hash.get('code');
 
-    if (!error && !token && !accessToken) return;
+    if (!error && !token && !accessToken && !authCode) return;
+
+    const googleBtn = document.querySelector('.social-btn[aria-label="Continue with Google"]');
+    const githubBtn = document.querySelector('.social-btn[aria-label="Continue with GitHub"]');
+    setButtonLoading(googleBtn, true, 'Signing you in…');
+    setButtonLoading(githubBtn, true, 'Signing you in…');
+    notify('Finishing Google / GitHub sign-in…', 'info');
 
     const clean = new URL(window.location.href);
-    clean.searchParams.delete('oauth_error');
-    clean.searchParams.delete('oauth_token');
-    clean.searchParams.delete('error');
-    clean.searchParams.delete('error_description');
-    clean.searchParams.delete('error_code');
+    ['oauth_error', 'oauth_token', 'error', 'error_description', 'error_code', 'code', 'access_token'].forEach((key) => {
+      clean.searchParams.delete(key);
+    });
     history.replaceState({}, '', clean.pathname + clean.search);
 
+    const fail = (message) => {
+      clearSession();
+      setButtonLoading(googleBtn, false);
+      setButtonLoading(githubBtn, false);
+      notify(message, 'error');
+    };
+
     if (error) {
-      notify(String(error).replace(/\+/g, ' '), 'error');
+      fail(String(error).replace(/\+/g, ' '));
       return;
     }
 
@@ -565,9 +576,13 @@
         await setSession(data.user, token);
         redirectAfterAuth('Welcome back!');
       } catch {
-        clearSession();
-        notify('Could not complete sign-in. Try again.', 'error');
+        fail('Could not complete sign-in. Try again.');
       }
+      return;
+    }
+
+    if (!accessToken && authCode) {
+      fail('Google sent a login code this page could not finish. In Supabase → Authentication, add this site under Redirect URLs, then try Google again.');
       return;
     }
 
@@ -575,8 +590,7 @@
       await completeSocialSignIn(accessToken);
       redirectAfterAuth('Welcome back!');
     } catch (err) {
-      clearSession();
-      notify(err.message || 'Could not complete sign-in. Try again.', 'error');
+      fail(err.message || 'Could not complete sign-in. Try again.');
     }
   }
 
@@ -606,7 +620,11 @@
   function oauthStartUrl(provider) {
     const returnTo = `${window.location.origin}${window.location.pathname}`;
     const supabaseUrl = String(window.JARCADE_SUPABASE_URL || PROD_SUPABASE_URL).replace(/\/$/, '');
-    const q = new URLSearchParams({ provider, redirect_to: returnTo });
+    const q = new URLSearchParams({
+      provider,
+      redirect_to: returnTo,
+      scopes: 'email profile',
+    });
     return `${supabaseUrl}/auth/v1/authorize?${q.toString()}`;
   }
 

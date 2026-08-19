@@ -18,55 +18,34 @@
 
   /* ── Initial Seed Data ── */
   const SEED_GAMES = [
-    { id: 'g1', name: 'Asphalt 4: Elite 3D', publisher: 'Gameloft', category: 'Racing', size: '4.2 MB', platform: 'Mobile', plays: 12400, status: 'Active', thumb: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg' },
-    { id: 'g2', name: 'God of War: Betrayal', publisher: 'Sony / WayForward', category: 'Action', size: '3.1 MB', platform: 'Mobile', plays: 9700, status: 'Active', thumb: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA' },
-    { id: 'g3', name: 'Prince of Persia: Forgotten Sands', publisher: 'Gameloft', category: 'Action', size: '2.8 MB', platform: 'Both', plays: 7800, status: 'Active', thumb: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg' },
-    { id: 'g4', name: 'Need for Speed: Shift', publisher: 'EA Mobile', category: 'Racing', size: '3.5 MB', platform: 'Both', plays: 6300, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png' },
-    { id: 'g5', name: 'Fruit Ninja', publisher: 'Halfbrick', category: 'Arcade', size: '1.8 MB', platform: 'Mobile', plays: 5200, status: 'Active', thumb: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75' },
-    { id: 'g6', name: 'Tekken 3 Mobile', publisher: 'Namco', category: 'Action', size: '4.8 MB', platform: 'Desktop', plays: 4900, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg' },
-    { id: 'g7', name: 'FIFA 07 Mobile', publisher: 'EA Sports', category: 'Sports', size: '3.2 MB', platform: 'Both', plays: 4300, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg' },
-    { id: 'g8', name: 'Bounce Tales', publisher: 'Nokia / Crescive', category: 'Arcade', size: '1.1 MB', platform: 'Mobile', plays: 8900, status: 'Active', thumb: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg' },
-    { id: 'g9', name: 'Metal Slug 3', publisher: 'SNK Playmore', category: 'Action', size: '5.6 MB', platform: 'Both', plays: 6700, status: 'Active', thumb: 'https://m.media-amazon.com/images/I/81xU+cQ65QL._AC_UF1000,1000_QL80_.jpg' },
-    { id: 'g10', name: 'Gangstar Rio: City of Saints', publisher: 'Gameloft', category: 'Action', size: '4.5 MB', platform: 'Both', plays: 11200, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png' }
+    { id: 'g1', name: 'Asphalt 6: Adrenaline', publisher: 'Gameloft', category: 'Racing', size: '3.4 MB', platform: 'Both', plays: 5500, status: 'Active', thumb: '../images/images (6).jfif', jar: 'Asphalt6.jar', className: 'GloftASP6', canvasSize: 'size-320x240' },
+    { id: 'g2', name: 'God of War: Betrayal', publisher: 'Sony / Gameloft', category: 'Action', size: '3.1 MB', platform: 'Mobile', plays: 1200, status: 'Active', thumb: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA', jar: 'godofwar2.jar', className: 'GOWMIDlet', canvasSize: 'size-240x320' },
+    { id: 'g3', name: 'Gangstar Rio: City of Saints', publisher: 'Gameloft', category: 'Action', size: '4.5 MB', platform: 'Both', plays: 850, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png', jar: 'gangstar_rio_city_touch_480x800.jar', className: 'GloftGRIO', canvasSize: 'size-480x800' },
+    { id: 'g4', name: 'Batman: The Dark Knight', publisher: 'Gameloft', category: 'Action', size: '2.9 MB', platform: 'Mobile', plays: 2100, status: 'Active', thumb: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75', jar: 'batmannoki_8Qi8Psx7.jar', className: 'GloftTDKM', canvasSize: 'size-240x320' },
+    { id: 'g5', name: 'PES 2020', publisher: 'Konami', category: 'Sports', size: '3.2 MB', platform: 'Both', plays: 1400, status: 'Active', thumb: '../images/images (5).jfif', jar: 'pes2020.jar', className: 'a', canvasSize: 'size-240x320' },
+    { id: 'g6', name: 'Call of Duty 2', publisher: 'Activision / MForma', category: 'Action', size: '4.1 MB', platform: 'Desktop', plays: 4100, status: 'Active', thumb: '../images/game10.jpg', jar: 'call_of_duty_2_240x320-9173.jar', className: 'CODII', canvasSize: 'size-240x320' },
+    { id: 'g7', name: 'The Avengers Mobile', publisher: 'Gameloft', category: 'Action', size: '4.8 MB', platform: 'Both', plays: 3200, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg', jar: 'the_avengers_touch_480x800_259321.jar', className: 'GloftAVEN', canvasSize: 'size-480x800' },
+    { id: 'g8', name: 'Thor: The Dark World', publisher: 'Gameloft', category: 'Action', size: '3.8 MB', platform: 'Both', plays: 1800, status: 'Active', thumb: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg', jar: 'thor_the_dark_world_320x240_253099.jar', className: 'GloftTR2M', canvasSize: 'size-320x240' },
+    { id: 'g9', name: 'Super Bomberman', publisher: 'Hudson Soft', category: 'Arcade', size: '1.2 MB', platform: 'Mobile', plays: 940, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg', jar: 'super_bomberman_240x320-117069.jar', className: 'SB', canvasSize: 'size-240x320' },
+    { id: 'g10', name: "Scarlotti's Mafia War", publisher: 'Gameloft', category: 'Action', size: '2.6 MB', platform: 'Both', plays: 640, status: 'Active', thumb: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg', jar: 'scarlottis_mafia_war_240x320_157342.jar', className: 'Family', canvasSize: 'size-240x320' },
+    { id: 'g11', name: "Assassin's Creed: Brotherhood", publisher: 'Gameloft', category: 'Action', size: '4.2 MB', platform: 'Both', plays: 2400, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/9/93/Assassins_Creed_Brotherhood_cover.jpg', jar: 'assasin_s_creed_brot_360x640_139036.jar', className: 'GloftASBR', canvasSize: 'size-360x640' }
   ];
 
-  const SEED_UPLOADS = [
-    { id: 'u1', name: 'Modern Combat 4: Zero Hour', publisher: 'Gameloft', uploader: 'retro_gamer', category: 'Action', uploadedAt: '12 min ago', size: '4.8 MB', status: 'Pending', thumb: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg' },
-    { id: 'u2', name: 'FIFA 07 Mobile Edition', publisher: 'EA Mobile', uploader: 'game_lover91', category: 'Sports', uploadedAt: '45 min ago', size: '3.2 MB', status: 'Pending', thumb: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg' },
-    { id: 'u3', name: 'Bounce Tales Redux', publisher: 'Crescive', uploader: 'oldschool_nokia', category: 'Arcade', uploadedAt: '1 hour ago', size: '1.1 MB', status: 'Pending', thumb: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg' },
-    { id: 'u4', name: 'Metal Slug 3 Arcade HD', publisher: 'SNK Playmore', uploader: 'jar_master', category: 'Action', uploadedAt: '2 hours ago', size: '5.6 MB', status: 'Pending', thumb: 'https://m.media-amazon.com/images/I/81xU+cQ65QL._AC_UF1000,1000_QL80_.jpg' },
-    { id: 'u5', name: 'Street Fighter Alpha 3', publisher: 'Capcom', uploader: 'pixel_puncher', category: 'Action', uploadedAt: '4 hours ago', size: '4.1 MB', status: 'Under Review', thumb: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA' },
-    { id: 'u6', name: 'Tetris Mania 3D', publisher: 'EA Mobile', uploader: 'block_master', category: 'Puzzle', uploadedAt: '5 hours ago', size: '1.4 MB', status: 'Pending', thumb: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75' }
-  ];
+  const SEED_UPLOADS = [];
 
   const SEED_USERS = [
     { id: 'usr1', username: 'retro_gamer', email: 'retro@jarcade.com', role: 'User', dateJoined: '2026-01-15', lastActive: '5 min ago', gamesPlayed: 142, playTimeHours: 68.5, gamesUploaded: 12, status: 'Active', avatar: 'RG' },
     { id: 'usr2', username: 'game_lover91', email: 'gamelover91@gmail.com', role: 'User', dateJoined: '2026-02-01', lastActive: '22 min ago', gamesPlayed: 98, playTimeHours: 42.1, gamesUploaded: 5, status: 'Active', avatar: 'GL' },
     { id: 'usr3', username: 'oldschool_nokia', email: 'nokia_fan@yahoo.com', role: 'User', dateJoined: '2025-11-20', lastActive: '1 hour ago', gamesPlayed: 310, playTimeHours: 124.0, gamesUploaded: 28, status: 'Active', avatar: 'ON' },
     { id: 'usr4', username: 'jar_master', email: 'jarmaster@jarcade.com', role: 'Moderator', dateJoined: '2025-08-10', lastActive: '3 hours ago', gamesPlayed: 520, playTimeHours: 215.3, gamesUploaded: 45, status: 'Active', avatar: 'JM' },
-    { id: 'usr5', username: 'fighting_fan', email: 'tekken_king@outlook.com', role: 'User', dateJoined: '2026-03-12', lastActive: '10 min ago', gamesPlayed: 64, playTimeHours: 23.4, gamesUploaded: 3, status: 'Active', avatar: 'FF' },
-    { id: 'usr6', username: 'player_one', email: 'playerone@proton.me', role: 'User', dateJoined: '2026-04-05', lastActive: '4 min ago', gamesPlayed: 18, playTimeHours: 6.2, gamesUploaded: 0, status: 'Active', avatar: 'P1' },
-    { id: 'usr7', username: 'spammer_99', email: 'bot99@spam.xyz', role: 'User', dateJoined: '2026-05-18', lastActive: '2 days ago', gamesPlayed: 1, playTimeHours: 0.1, gamesUploaded: 2, status: 'Suspended', avatar: 'SP' },
     { id: 'usr8', username: 'Admin', email: 'admin@jarcade.com', role: 'Super Admin', dateJoined: '2025-01-01', lastActive: 'Just now', gamesPlayed: 1040, playTimeHours: 450.0, gamesUploaded: 120, status: 'Active', avatar: 'AD' }
   ];
 
-  const SEED_REPORTS = [
-    { id: 'rep1', gameId: 'g1', gameName: 'Asphalt 4: Elite 3D', reportedBy: 'speed_demon', complaint: 'Controls freeze during drift race on Nokia 5800 profile. Black screen when launching stage 3.', category: 'Bug / Not working', dateReported: '8 min ago', status: 'Open', notes: 'Need to test canvas profile size.' },
-    { id: 'rep2', gameId: 'g6', gameName: 'Tekken 3 Mobile', reportedBy: 'combo_master', complaint: 'Game resolution is stretched out in landscape orientation.', category: 'Bug / Not working', dateReported: '1 hour ago', status: 'Open', notes: '' },
-    { id: 'rep3', gameId: 'g8', gameName: 'Bounce Tales', reportedBy: 'casual_guy', complaint: 'Category lists this as Action instead of Arcade.', category: 'Wrong category', dateReported: '3 hours ago', status: 'Under Review', notes: 'Category should be updated to Arcade.' },
-    { id: 'rep4', gameId: 'g3', gameName: 'Prince of Persia', reportedBy: 'old_gamer', complaint: 'Duplicate file listing of existing Prince of Persia 2008 build.', category: 'Duplicate', dateReported: '1 day ago', status: 'Open', notes: '' },
-    { id: 'rep5', gameId: 'g7', gameName: 'FIFA 07 Mobile', reportedBy: 'soccer_fan', complaint: 'Sound cuts out after 2 minutes of playing commentary.', category: 'Bug / Not working', dateReported: '2 days ago', status: 'Resolved', notes: 'Fixed audio buffer configuration.' }
-  ];
+  const SEED_REPORTS = [];
 
   const SEED_ACTIVITY = [
-    { id: 'act1', icon: 'fa-solid fa-cloud-arrow-up', iconBg: 'var(--accent-soft)', iconColor: 'var(--accent)', desc: 'New game uploaded: <strong>Tekken 3</strong> by <em>fighting_fan</em>', user: 'fighting_fan', time: '2 min ago', category: 'Game' },
-    { id: 'act2', icon: 'fa-solid fa-user-plus', iconBg: 'var(--purple-soft)', iconColor: 'var(--purple)', desc: 'New user registered: <strong>player_one</strong>', user: 'player_one', time: '4 min ago', category: 'User' },
-    { id: 'act3', icon: 'fa-solid fa-flag', iconBg: 'var(--red-soft)', iconColor: 'var(--red)', desc: 'Report submitted for <strong>Asphalt 4</strong>', user: 'speed_demon', time: '8 min ago', category: 'Report' },
-    { id: 'act4', icon: 'fa-solid fa-check', iconBg: 'var(--green-soft)', iconColor: 'var(--green)', desc: 'Game approved: <strong>Contra</strong> by Admin', user: 'Admin', time: '15 min ago', category: 'Admin' },
-    { id: 'act5', icon: 'fa-solid fa-trash-can', iconBg: 'var(--red-soft)', iconColor: 'var(--red)', desc: 'Game removed: <strong>Fake GTA</strong> by Admin', user: 'Admin', time: '20 min ago', category: 'Admin' },
-    { id: 'act6', icon: 'fa-solid fa-user-shield', iconBg: 'var(--gold-soft)', iconColor: 'var(--gold)', desc: 'User role changed: <strong>jar_master</strong> upgraded to Moderator', user: 'Admin', time: '1 hour ago', category: 'Admin' },
-    { id: 'act7', icon: 'fa-solid fa-ban', iconBg: 'var(--red-soft)', iconColor: 'var(--red)', desc: 'User suspended: <strong>spammer_99</strong> due to repeated spam uploads', user: 'Admin', time: '3 hours ago', category: 'User' },
-    { id: 'act8', icon: 'fa-solid fa-gear', iconBg: 'var(--accent-soft)', iconColor: 'var(--accent)', desc: 'System settings updated: Maintenance mode turned OFF', user: 'Admin', time: '5 hours ago', category: 'System' }
+    { id: 'act1', icon: 'fa-solid fa-gamepad', iconBg: 'var(--accent-soft)', iconColor: 'var(--accent)', desc: 'Game played: <strong>Asphalt 6</strong>', user: 'Admin', time: '5 min ago', category: 'Game' },
+    { id: 'act2', icon: 'fa-solid fa-user-plus', iconBg: 'var(--purple-soft)', iconColor: 'var(--purple)', desc: 'System initialized & ready', user: 'System', time: '10 min ago', category: 'System' }
   ];
 
   const SEED_SETTINGS = {
@@ -113,10 +92,117 @@
     setStore,
     
     // Quick Data Accessors
-    getGames() { return getStore(KEYS.GAMES, SEED_GAMES); },
-    getUploads() { return getStore(KEYS.UPLOADS, SEED_UPLOADS); },
-    getUsers() { return getStore(KEYS.USERS, SEED_USERS); },
+    getGames() {
+      const games = getStore(KEYS.GAMES, SEED_GAMES);
+      // Ensure seed games exist and are up to date with jar file data
+      SEED_GAMES.forEach(seed => {
+        const idx = games.findIndex(g => g.id === seed.id || g.name === seed.name);
+        if (idx >= 0) {
+          games[idx] = { ...seed, ...games[idx], jar: seed.jar, className: seed.className, canvasSize: seed.canvasSize };
+        } else {
+          games.push(seed);
+        }
+      });
+      return games;
+    },
+
+    getUploads() {
+      // Sync from jarcadeUploadedGames (the platform single source of truth)
+      let platformUploads = [];
+      try {
+        platformUploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
+      } catch (e) {}
+
+      const adminUploads = getStore(KEYS.UPLOADS, SEED_UPLOADS);
+      // Combine platform uploads and admin uploads, ensuring cancelled/deleted ones are omitted
+      const map = new Map();
+      
+      platformUploads.forEach(u => {
+        map.set(u.id, {
+          id: u.id,
+          name: u.name,
+          publisher: u.publisher || 'Community',
+          uploader: u.uploader || (u.owner ? u.owner.replace(/^user-/, '') : 'User'),
+          category: u.category || 'Arcade',
+          uploadedAt: u.uploadedAt || 'Recently',
+          size: u.size || (u.fileSize ? (u.fileSize / (1024*1024)).toFixed(1) + ' MB' : '2.5 MB'),
+          status: u.status || 'Pending',
+          thumb: u.thumbnail || u.thumb || '../images/icon.webp',
+          fileName: u.fileName || '',
+          rejectionReason: u.rejectionReason || ''
+        });
+      });
+
+      adminUploads.forEach(u => {
+        if (!map.has(u.id)) {
+          map.set(u.id, u);
+        } else {
+          // Sync status
+          const existing = map.get(u.id);
+          map.set(u.id, { ...existing, ...u });
+        }
+      });
+
+      return Array.from(map.values());
+    },
+
+    getUsers() {
+      const users = getStore(KEYS.USERS, SEED_USERS);
+      // Read dynamic signed in users from jarcade_all_users or jarcadeUser
+      try {
+        const liveUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
+        liveUsers.forEach(lu => {
+          if (!users.some(u => u.id === lu.id || u.email?.toLowerCase() === lu.email?.toLowerCase())) {
+            users.unshift(lu);
+          }
+        });
+
+        const activeUser = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
+        if (activeUser && activeUser.email) {
+          const idx = users.findIndex(u => u.email?.toLowerCase() === activeUser.email?.toLowerCase());
+          if (idx < 0) {
+            users.unshift({
+              id: activeUser.id || 'usr_' + Date.now(),
+              username: activeUser.display || activeUser.email.split('@')[0],
+              email: activeUser.email,
+              role: activeUser.role || 'User',
+              dateJoined: activeUser.joinedAt ? activeUser.joinedAt.split('T')[0] : 'Just now',
+              lastActive: 'Just now',
+              gamesPlayed: 1,
+              playTimeHours: 0.5,
+              gamesUploaded: 0,
+              status: 'Active',
+              avatar: (activeUser.initials || 'P1').toUpperCase()
+            });
+          }
+        }
+      } catch (e) {}
+      return users;
+    },
+
     getReports() { return getStore(KEYS.REPORTS, SEED_REPORTS); },
+    getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
+    getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
+    getTestQueue() {
+      if (window.JarcadeTestLab?.getAll) return JarcadeTestLab.getAll();
+      return getStore(KEYS.TEST_QUEUE, []);
+    },
+
+    recordPlay(gameId) {
+      const games = this.getGames();
+      const g = games.find(x => x.id === gameId);
+      if (g) {
+        g.plays = (g.plays || 0) + 1;
+        this.setStore(KEYS.GAMES, games);
+        this.logActivity('fa-solid fa-play', `Game played: <strong>${g.name}</strong>`, 'Admin', 'Game');
+      }
+    },
+
+    clearActivity() {
+      this.setStore(KEYS.ACTIVITY, []);
+      this.showToast('Activity log cleared', 'success');
+      this.updateBadges();
+    },
     getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
     getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
     getTestQueue() {

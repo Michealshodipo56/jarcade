@@ -170,6 +170,16 @@
     const jarFile = file.name;
     const id = slugId(jarFile);
 
+    let thumb = '../images/icon.webp';
+    try {
+      if (window.JarcadeUploads?.extractIconFromJar) {
+        const extracted = await JarcadeUploads.extractIconFromJar(await file.arrayBuffer());
+        if (extracted) thumb = extracted;
+      }
+    } catch {
+      /* fallback to default */
+    }
+
     if (apiBase()) {
       try {
         const form = new FormData();
@@ -193,6 +203,7 @@
       name: prettyName(jarFile),
       jarFile,
       fileName: jarFile,
+      thumb,
       uploader: 'Admin',
       publisher: 'Test Lab',
       category: 'Test',

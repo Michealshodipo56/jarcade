@@ -406,6 +406,11 @@
           onConfirm: () => {
             const updated = users.filter(x => x.id !== id);
             JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, updated);
+            try {
+              const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
+              const nextAll = allUsers.filter(x => x.id !== id && x.email?.toLowerCase() !== u.email?.toLowerCase());
+              localStorage.setItem('jarcade_all_users', JSON.stringify(nextAll));
+            } catch (e) {}
             JarcadeAdmin.logActivity('fa-solid fa-trash-can', `User account deleted: <strong>${u.username}</strong>`, 'Admin', 'User');
             JarcadeAdmin.showToast(`Deleted user ${u.username}`, 'danger');
             window.renderUsersTable();
@@ -439,6 +444,11 @@
               let users = JarcadeAdmin.getUsers();
               users = users.filter(u => !selectedIds.includes(u.id));
               JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
+              try {
+                const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
+                const nextAll = allUsers.filter(u => !selectedIds.includes(u.id));
+                localStorage.setItem('jarcade_all_users', JSON.stringify(nextAll));
+              } catch (e) {}
               JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Bulk deleted ${selectedIds.length} user accounts`, 'Admin', 'User');
               JarcadeAdmin.showToast(`Successfully deleted ${selectedIds.length} user accounts`, 'danger');
               if (selectAllCb) selectAllCb.checked = false;
