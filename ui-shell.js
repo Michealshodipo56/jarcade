@@ -134,6 +134,222 @@
     localStorage.removeItem(REMEMBER_EMAIL_KEY);
   }
 
+  const SEARCH_HISTORY_KEY = 'jarcadeSearchHistory';
+
+  function getSearchHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSearchQuery(query) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    let history = getSearchHistory().filter(item => item.toLowerCase() !== q.toLowerCase());
+    history.unshift(q);
+    if (history.length > 8) history = history.slice(0, 8);
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history));
+  }
+
+  function removeSearchQuery(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const history = getSearchHistory().filter(item => item.toLowerCase() !== q);
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history));
+  }
+
+  function clearSearchHistory() {
+    localStorage.removeItem(SEARCH_HISTORY_KEY);
+  }
+
+  function injectSearchHistoryStyles() {
+    if (document.getElementById('jarcade-search-history-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'jarcade-search-history-styles';
+    style.textContent = `
+      .jarcade-search-history-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        min-width: 220px;
+        background: #0f172a;
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 12px;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 15px rgba(56, 189, 248, 0.15);
+        z-index: 9999;
+        padding: 6px 0;
+        backdrop-filter: blur(12px);
+        font-family: inherit;
+        display: none;
+      }
+      .jarcade-search-history-dropdown.is-active {
+        display: block;
+      }
+      .jarcade-search-history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 12px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #64748b;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+      }
+      .jarcade-search-history-clear {
+        background: none;
+        border: none;
+        color: #38bdf8;
+        font-size: 0.72rem;
+        cursor: pointer;
+        padding: 0;
+      }
+      .jarcade-search-history-clear:hover {
+        text-decoration: underline;
+      }
+      .jarcade-search-history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        color: #e2e8f0;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: background 0.12s ease;
+      }
+      .jarcade-search-history-item:hover {
+        background: rgba(56, 189, 248, 0.12);
+        color: #38bdf8;
+      }
+      .jarcade-search-history-item-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jarcade-search-history-item-left i {
+        color: #64748b;
+        font-size: 0.8rem;
+      }
+      .jarcade-search-history-remove {
+        background: none;
+        border: none;
+        color: #64748b;
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .jarcade-search-history-remove:hover {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.15);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function attachSearchHistoryUI(input) {
+    if (!input || input.dataset.hasSearchHistory) return;
+    input.dataset.hasSearchHistory = 'true';
+    injectSearchHistoryStyles();
+
+    const parent = input.parentElement;
+    if (getComputedStyle(parent).position === 'static') {
+      parent.style.position = 'relative';
+    }
+
+    const dropdown = document.createElement('div');
+    dropdown.className = 'jarcade-search-history-dropdown';
+    parent.appendChild(dropdown);
+
+    function renderDropdown() {
+      const history = getSearchHistory();
+      const val = input.value.trim().toLowerCase();
+      const filtered = val ? history.filter(item => item.toLowerCase().includes(val)) : history;
+
+      if (filtered.length === 0) {
+        dropdown.classList.remove('is-active');
+        return;
+      }
+
+      dropdown.innerHTML = `
+        <div class="jarcade-search-history-header">
+          <span><i class="fa-solid fa-clock-rotate-left"></i> Recent Searches</span>
+          <button type="button" class="jarcade-search-history-clear">Clear All</button>
+        </div>
+        ${filtered.map(item => `
+          <div class="jarcade-search-history-item" data-query="${item.replace(/"/g, '&quot;')}">
+            <div class="jarcade-search-history-item-left">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>${item}</span>
+            </div>
+            <button type="button" class="jarcade-search-history-remove" title="Remove" data-remove="${item.replace(/"/g, '&quot;')}">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `).join('')}
+      `;
+
+      dropdown.classList.add('is-active');
+
+      dropdown.querySelector('.jarcade-search-history-clear')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearSearchHistory();
+        dropdown.classList.remove('is-active');
+      });
+
+      dropdown.querySelectorAll('.jarcade-search-history-remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const query = btn.dataset.remove;
+          removeSearchQuery(query);
+          renderDropdown();
+        });
+      });
+
+      dropdown.querySelectorAll('.jarcade-search-history-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const query = item.dataset.query;
+          input.value = query;
+          dropdown.classList.remove('is-active');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          if (typeof window.executeSearch === 'function') {
+            window.executeSearch(query);
+          }
+        });
+      });
+    }
+
+    input.addEventListener('focus', renderDropdown);
+    input.addEventListener('input', renderDropdown);
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = input.value.trim();
+        if (val) {
+          saveSearchQuery(val);
+          dropdown.classList.remove('is-active');
+        }
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!parent.contains(e.target)) {
+        dropdown.classList.remove('is-active');
+      }
+    });
+  }
+
+  function autoAttachAllSearchInputs() {
+    const inputs = document.querySelectorAll('input[type="search"], input[id*="search"], input[class*="search"]');
+    inputs.forEach(attachSearchHistoryUI);
+  }
+
   window.JarcadeUI = {
     showPageLoader,
     hidePageLoader,
@@ -142,6 +358,11 @@
     rememberLoginEmail,
     getRememberedLoginEmail,
     clearRememberedLoginEmail,
+    getSearchHistory,
+    saveSearchQuery,
+    removeSearchQuery,
+    clearSearchHistory,
+    attachSearchHistoryUI,
   };
 
   window.addEventListener('pageshow', resetShellState);
@@ -154,6 +375,7 @@
       wireFavNavigation();
       wireNotifNavigation();
       wireInternalNavigation();
+      autoAttachAllSearchInputs();
     });
   } else {
     injectShell();
@@ -161,6 +383,7 @@
     wireFavNavigation();
     wireNotifNavigation();
     wireInternalNavigation();
+    autoAttachAllSearchInputs();
   }
 
   function wireFavNavigation() {
