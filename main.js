@@ -1,6 +1,11 @@
 function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') {
   const isLocalJar = !!currentPendingGame?.localJar;
-  if (!isLocalJar && window.JarcadeJars?.isLoaded?.() && !window.JarcadeJars.has(jar)) {
+  const storageUrl = currentPendingGame?.storageUrl || '';
+  const r2Available = !isLocalJar && !!(storageUrl || window.JarcadeStorage?.hasGame?.(jar, platform));
+  const r2Url = r2Available
+    ? (storageUrl || window.JarcadeStorage.gameUrl(jar, platform))
+    : '';
+  if (!isLocalJar && !r2Url && window.JarcadeJars?.isLoaded?.() && !window.JarcadeJars.has(jar)) {
     if (typeof showNotification === 'function') {
       showNotification('This game is not available yet.', 'info');
     }
@@ -17,12 +22,6 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
 
   const isMobile = platform === 'mobile';
   const baseUrl = isMobile ? 'java/mobile.html' : 'java/main.html';
-  let url = isLocalJar
-    ? `${baseUrl}?localjar=${encodeURIComponent(jar)}`
-    : `${baseUrl}?jars=jar/${jar}`;
-  if (className && !isLocalJar) {
-    url += `&midletClassName=${className}`;
-  }
   const profile = window.JarcadeDisplayProfiles?.resolve({
     canvasSize,
     jar: currentPendingGame?.fileName || jar,
@@ -33,16 +32,37 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     gameresize: 'resize-1',
   };
 
-  url += `&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
-  if (profile.rotate) {
-    url += `&rotate=${encodeURIComponent(profile.rotate)}`;
+  const launch = (href) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.location.assign(href);
+      });
+    });
+  };
+
+  const withProfile = (url) => {
+    let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
+    if (profile.rotate) href += `&rotate=${encodeURIComponent(profile.rotate)}`;
+    return href;
+  };
+
+  const localLaunch = () => {
+    let url = isLocalJar
+      ? `${baseUrl}?localjar=${encodeURIComponent(jar)}`
+      : `${baseUrl}?jars=jar/${jar}`;
+    if (className && !isLocalJar) url += `&midletClassName=${className}`;
+    launch(withProfile(url));
+  };
+
+  if (r2Url && window.JarcadeUploads?.installJarBuffer) {
+    window.JarcadeStorage.fetchJar(r2Url)
+      .then((buffer) => window.JarcadeUploads.installJarBuffer(jar, buffer))
+      .then(() => launch(withProfile(`${baseUrl}?localjar=${encodeURIComponent(jar)}`)))
+      .catch(() => localLaunch());
+    return;
   }
 
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      window.location.assign(url);
-    });
-  });
+  localLaunch();
 }
 
 const JarcadeJars = {
@@ -70,7 +90,10 @@ const JarcadeJars = {
   },
 
   has(jar) {
-    return !!jar && this._set instanceof Set && this._set.has(String(jar).toLowerCase());
+    return !!jar && (
+      (this._set instanceof Set && this._set.has(String(jar).toLowerCase()))
+      || !!window.JarcadeStorage?.hasGame?.(jar)
+    );
   },
 
   canPlay(jar, _className, _canvasSize, mobileJar = null, _mobileClassName = null, _mobileCanvasSize = null) {
