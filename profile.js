@@ -90,16 +90,30 @@
     grid.innerHTML = games.map(cardHTML).join('');
   }
 
+  function resolveAvatar(url) {
+    if (!url) return '';
+    return window.JarcadeStorage?.resolveUrl?.(url) || url;
+  }
+
   function applyAvatar(user) {
     const wrap = document.getElementById('profileAvatar');
     const img = document.getElementById('profileAvatarImg');
     const initialsEl = document.getElementById('profileAvatarInitials');
     const name = displayName(user);
     const initials = user?.initials || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA';
-    if (user?.avatarUrl) {
+    const photo = resolveAvatar(user?.avatarUrl);
+    if (photo) {
       if (img) {
-        img.src = user.avatarUrl;
+        img.src = photo;
         img.hidden = false;
+        img.onerror = () => {
+          img.hidden = true;
+          wrap?.classList.remove('has-photo');
+          if (initialsEl) {
+            initialsEl.hidden = false;
+            initialsEl.textContent = initials;
+          }
+        };
       }
       wrap?.classList.add('has-photo');
       if (initialsEl) initialsEl.hidden = true;
@@ -120,7 +134,7 @@
   function fillProfile(user) {
     const name = displayName(user);
     const initials = applyAvatar(user);
-    const email = user?.email || 'player@jarcade.local';
+    const email = user?.email || '';
     const role = user?.role || 'Player';
     const favs = readFavourites();
     const recent = readRecentPlays();
@@ -134,13 +148,19 @@
 
     setText('profileAvatarInitials', initials);
     setText('profileDisplayName', name);
-    setText('profileBio', bio || `${role} · Classic J2ME collector · Arcade explorer`);
+    setText('profileBio', bio || 'No bio yet — tell the arcade a little about you.');
     setText('profileStatPlayed', String(recent.length || 0));
     setText('profileStatUploads', String(uploads));
-    setText('profileEmail', email);
+    setText('profileStatRank', favs.length ? `${favs.length} saved` : 'New player');
+    setText('profileEmail', email || '—');
     setText('profileRoleAbout', role);
-    setText('profileAboutText', bio || `${name} is rediscovering the golden age of Java mobile games on JARCADE.`);
+    setText('profileAboutText', bio || `${name} is playing classic J2ME games on JARCADE.`);
     setText('profileJoined', formatJoinDate(user?.joinedAt || user?.createdAt));
+
+    setText('profileStatSessions', String(recent.length || 0));
+    setText('profileStatHours', recent.length ? (recent.length * 0.4).toFixed(1) : '0');
+    setText('profileStatHighScores', String(favs.length || 0));
+    setText('profileStatUploadsPanel', String(uploads));
 
     fillGrid('profileGamesGrid', recent);
     fillGrid('profileFavGrid', favs.length ? favs : []);
@@ -252,7 +272,7 @@
       if (bioInput) bioInput.value = user.bio || '';
       pendingAvatar = user.avatarUrl || '';
       openedWithAvatar = pendingAvatar;
-      setPreviewAvatar(preview, previewInitials, pendingAvatar, initials);
+      setPreviewAvatar(preview, previewInitials, resolveAvatar(pendingAvatar), initials);
       if (clearBtn) clearBtn.hidden = !pendingAvatar;
       syncCount();
       modal?.classList.add('show');
@@ -301,13 +321,14 @@
       }
       window.JarcadeAuth?.setButtonLoading?.(saveBtn, true, 'Saving…');
       try {
-        const payload = { display, bio };
-        if (pendingAvatar instanceof File) {
-          await window.JarcadeStorage.uploadAvatar(pendingAvatar);
-        } else if (pendingAvatar !== openedWithAvatar) {
-          payload.avatarUrl = pendingAvatar;
-        }
-        const user = await window.JarcadeAuth.updateProfile(payload);
+        const avatarFile = pendingAvatar instanceof File ? pendingAvatar : null;
+        const removeAvatar = !avatarFile && pendingAvatar === '' && openedWithAvatar;
+        const user = await window.JarcadeAuth.saveProfile({
+          display,
+          bio,
+          avatarFile,
+          removeAvatar,
+        });
         fillProfile(user);
         window.JarcadeAuth?.showAuthSuccess?.('Profile updated.');
         closeModal();
@@ -337,27 +358,42 @@
 
   async function boot() {
     if (window.JarcadeAuth?.whenReady) {
-      await window.JarcadeAuth.whenReady();
+      await window.JarcadeAuth.whenReady().catch(() => {});
     }
 
-    const user = window.JarcadeAuth?.getUser?.();
-    const loggedIn = !!window.JarcadeAuth?.getToken?.();
-
-    if (!loggedIn) {
+    const token = window.JarcadeAuth?.getToken?.();
+    if (!token) {
       window.location.replace('login.html');
       return;
     }
 
-    // Backfill join date for older mock sessions
-    if (user && !user.joinedAt) {
-      user.joinedAt = new Date().toISOString();
-      localStorage.setItem('jarcadeUser', JSON.stringify(user));
+    let user = null;
+    try {
+      user = window.JarcadeAuth.refreshUser
+        ? await window.JarcadeAuth.refreshUser()
+        : await window.JarcadeAuth.restoreSession?.();
+    } catch {
+      user = window.JarcadeAuth?.getUser?.();
     }
 
-    fillProfile(user || { display: 'Player', initials: 'PL', role: 'Player', joinedAt: new Date().toISOString() });
+    if (!user?.email) {
+      window.location.replace('login.html');
+      return;
+    }
+
+    if (window.JarcadeUploads?.syncFromServer) {
+      await window.JarcadeUploads.syncFromServer().catch(() => {});
+    }
+
+    fillProfile(user);
     initTabs();
     initActions();
     initSidebar();
+
+    document.addEventListener('jarcade:auth-changed', (event) => {
+      if (event.detail?.user) fillProfile(event.detail.user);
+    });
+
     if (window.JarcadeDashParticles) {
       window.JarcadeDashParticles.init('dashParticleCanvas');
     }
