@@ -129,6 +129,9 @@
           status: u.status || 'Pending',
           thumb: u.thumbnail || u.thumb || '../images/icon.webp',
           fileName: u.fileName || '',
+          storageKey: u.storageKey || '',
+          storageUrl: u.storageUrl || '',
+          platform: u.platform || '',
           rejectionReason: u.rejectionReason || ''
         });
       });
