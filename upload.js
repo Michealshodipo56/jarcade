@@ -59,16 +59,24 @@
       notify('Only .jar files are accepted.', 'error');
       return;
     }
-    if (file.size > MAX_JAR_BYTES) {
-      notify('That .jar is larger than 25 MB.', 'error');
+    const limit = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
+    if (file.size > limit) {
+      notify(`That .jar is larger than ${Math.round(limit / (1024 * 1024))} MB.`, 'error');
       return;
     }
-    selectedFile = file;
-    $('fileName').textContent = file.name;
-    $('fileSize').textContent = humanSize(file.size);
-    $('dropDefault').classList.add('hidden');
-    $('dropFile').classList.remove('hidden');
-    $('dropZone').classList.add('has-file');
+    file.slice(0, 4).arrayBuffer().then((buf) => {
+      const bytes = new Uint8Array(buf);
+      if (bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
+        notify('That file is not a valid .jar.', 'error');
+        return;
+      }
+      selectedFile = file;
+      $('fileName').textContent = file.name;
+      $('fileSize').textContent = humanSize(file.size);
+      $('dropDefault').classList.add('hidden');
+      $('dropFile').classList.remove('hidden');
+      $('dropZone').classList.add('has-file');
+    }).catch(() => notify('Could not read that file.', 'error'));
   }
 
   function clearFile() {
