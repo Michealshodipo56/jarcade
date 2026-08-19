@@ -167,6 +167,18 @@
     if (!file || !/\.jar$/i.test(file.name)) {
       throw new Error('Please choose a .jar file.');
     }
+
+    // Deep validation: size, ZIP structure, threat scan, manifest
+    if (window.JarcadeJarValidator?.validateJar) {
+      const result = await window.JarcadeJarValidator.validateJar(file);
+      if (!result.valid) {
+        throw new Error(result.error);
+      }
+      if (result.warnings?.length) {
+        result.warnings.forEach(w => console.warn('[TestLab]', w));
+      }
+    }
+
     const jarFile = file.name;
     const id = slugId(jarFile);
 
