@@ -56,7 +56,7 @@
 
   function renderFavouriteCard(game) {
     const name = escapeAttr(game.name);
-    const img = escapeAttr(game.img || 'images/placeholder.webp');
+    const img = escapeAttr(window.JarcadeStorage?.thumbSrc?.(game) || game.img || 'images/placeholder.webp');
     const playArgs = parsePlayArgs(game);
     const playable = isGamePlayable(game);
     const onclick = game.onclick || '';
@@ -74,7 +74,7 @@
     return `
       <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}">
         <div class="game-img-div">
-          <img loading="lazy" src="${img}" alt="${name}">
+          <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
           ${playMarkup}
         </div>
         <div class="game-text">
