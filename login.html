@@ -40,6 +40,7 @@
 
           <h1 class="auth-heading" id="authHeading">Welcome back</h1>
           <p class="auth-sub" id="authSub">Sign in to continue playing.</p>
+          <p class="auth-banner" id="authBanner" hidden role="alert"></p>
 
           <div class="social-row">
             <button type="button" class="social-btn" aria-label="Continue with Google"
@@ -68,7 +69,7 @@
               <label class="field-label" for="loginPassword">Password</label>
               <div class="field-wrap">
                 <input type="password" id="loginPassword" class="field-input"
-                       placeholder="••••••••••••" autocomplete="current-password">
+                       placeholder="••••••••••••" autocomplete="current-password" minlength="6">
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('loginPassword', this)">
                   <i class="fa-regular fa-eye"></i>
@@ -99,7 +100,7 @@
               <label class="field-label" for="signupUsername">Username</label>
               <div class="field-wrap">
                 <input type="text" id="signupUsername" class="field-input"
-                       placeholder="Choose a username" autocomplete="username">
+                       placeholder="Choose a username" autocomplete="username" minlength="3" maxlength="20" required>
               </div>
             </div>
 
@@ -107,7 +108,7 @@
               <label class="field-label" for="signupEmail">Email</label>
               <div class="field-wrap">
                 <input type="email" id="signupEmail" class="field-input"
-                       placeholder="your@email.com" autocomplete="email">
+                       placeholder="your@email.com" autocomplete="email" required>
               </div>
             </div>
 
@@ -115,7 +116,7 @@
               <label class="field-label" for="signupPassword">Password</label>
               <div class="field-wrap">
                 <input type="password" id="signupPassword" class="field-input"
-                       placeholder="••••••••••••" autocomplete="new-password">
+                       placeholder="At least 6 characters" autocomplete="new-password" minlength="6" required>
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('signupPassword', this)">
                   <i class="fa-regular fa-eye"></i>
@@ -127,7 +128,7 @@
               <label class="field-label" for="signupConfirm">Confirm password</label>
               <div class="field-wrap">
                 <input type="password" id="signupConfirm" class="field-input"
-                       placeholder="••••••••••••" autocomplete="new-password">
+                       placeholder="Repeat your password" autocomplete="new-password" minlength="6" required>
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('signupConfirm', this)">
                   <i class="fa-regular fa-eye"></i>
@@ -141,6 +142,27 @@
                 <span class="btn-cta-label">Create Account</span>
               </span>
             </button>
+          </form>
+
+          <form class="auth-form" id="forgotForm" novalidate autocomplete="off" hidden>
+            <div class="field-group">
+              <label class="field-label" for="forgotEmail">Email</label>
+              <div class="field-wrap">
+                <input type="email" id="forgotEmail" class="field-input"
+                       placeholder="your@email.com" autocomplete="email" required>
+              </div>
+            </div>
+            <button type="submit" class="auth-cta" id="forgotBtn">
+              <span class="btn-cta-glow" aria-hidden="true"></span>
+              <span class="btn-content">
+                <span class="btn-cta-label">Send reset link</span>
+              </span>
+            </button>
+            <a class="auth-cta forgot-continue" id="forgotContinue" hidden href="reset-password.html">
+              <span class="btn-content">
+                <span class="btn-cta-label">Continue to reset password</span>
+              </span>
+            </a>
           </form>
 
           <p class="switch-text" id="switchText">

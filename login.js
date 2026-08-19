@@ -1,69 +1,113 @@
 /* ============================================================
    JARCADE LOGIN — login.js
-   Login ↔ signup toggle + auth form handlers
+   Login ↔ signup ↔ forgot-password + auth form handlers
    ============================================================ */
 
 (function () {
   'use strict';
 
+  const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{2,19}$/;
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const MIN_PASSWORD = window.JarcadeAuth?.MIN_PASSWORD_LENGTH || 6;
+
   const loginForm = document.getElementById('loginForm');
   const signupForm = document.getElementById('signupForm');
+  const forgotForm = document.getElementById('forgotForm');
   const tabLogin = document.getElementById('tabLogin');
   const tabSignup = document.getElementById('tabSignup');
   const authHeading = document.getElementById('authHeading');
   const authSub = document.getElementById('authSub');
   const switchPrompt = document.getElementById('switchPrompt');
   const switchBtn = document.getElementById('switchBtn');
+  const socialRow = document.querySelector('.social-row');
+  const divider = document.querySelector('.auth-divider');
 
-  let isSignup = false;
+  let mode = 'login';
 
-  function setMode(signup) {
-    isSignup = signup;
+  function minPasswordMessage() {
+    return `Password must be at least ${MIN_PASSWORD} characters.`;
+  }
+
+  function setMode(next) {
+    mode = next;
+    const isSignup = next === 'signup';
+    const isForgot = next === 'forgot';
 
     if (loginForm) {
-      loginForm.classList.toggle('is-active', !signup);
-      loginForm.hidden = signup;
+      loginForm.classList.toggle('is-active', next === 'login');
+      loginForm.hidden = next !== 'login';
     }
     if (signupForm) {
-      signupForm.classList.toggle('is-active', signup);
-      signupForm.hidden = !signup;
+      signupForm.classList.toggle('is-active', isSignup);
+      signupForm.hidden = !isSignup;
+    }
+    if (forgotForm) {
+      forgotForm.classList.toggle('is-active', isForgot);
+      forgotForm.hidden = !isForgot;
     }
 
-    tabLogin?.classList.toggle('is-active', !signup);
-    tabSignup?.classList.toggle('is-active', signup);
-    tabLogin?.setAttribute('aria-selected', String(!signup));
-    tabSignup?.setAttribute('aria-selected', String(signup));
+    tabLogin?.classList.toggle('is-active', next === 'login' || isForgot);
+    tabSignup?.classList.toggle('is-active', isSignup);
+    tabLogin?.setAttribute('aria-selected', String(next === 'login' || isForgot));
+    tabSignup?.setAttribute('aria-selected', String(isSignup));
+
+    if (socialRow) socialRow.hidden = isForgot;
+    if (divider) divider.hidden = isForgot;
 
     if (authHeading) {
-      authHeading.textContent = signup ? 'Create an account' : 'Welcome back';
+      authHeading.textContent = isSignup
+        ? 'Create an account'
+        : isForgot
+          ? 'Reset password'
+          : 'Welcome back';
     }
     if (authSub) {
-      authSub.textContent = signup
+      authSub.textContent = isSignup
         ? 'Enter your details to join JARCADE.'
-        : 'Sign in to continue playing.';
+        : isForgot
+          ? 'We’ll send a reset link for your account.'
+          : 'Sign in to continue playing.';
     }
 
     if (switchPrompt) {
-      switchPrompt.textContent = signup
+      switchPrompt.textContent = isSignup
         ? 'Already have an account?'
-        : "Don't have an account?";
+        : isForgot
+          ? 'Remembered your password?'
+          : "Don't have an account?";
     }
     if (switchBtn) {
-      switchBtn.textContent = signup ? 'Login' : 'Sign up';
-      switchBtn.onclick = signup ? window.switchToLogin : window.switchToSignup;
+      switchBtn.textContent = isSignup || isForgot ? 'Login' : 'Sign up';
+      switchBtn.onclick = isSignup || isForgot ? window.switchToLogin : window.switchToSignup;
     }
 
-    document.title = signup ? 'JARCADE — Sign Up' : 'JARCADE — Sign In';
+    document.title = isSignup
+      ? 'JARCADE — Sign Up'
+      : isForgot
+        ? 'JARCADE — Reset Password'
+        : 'JARCADE — Sign In';
+
+    JarcadeAuth?.clearAuthBanner?.();
   }
 
   window.switchToSignup = function () {
-    if (isSignup) return;
-    setMode(true);
+    if (mode === 'signup') return;
+    setMode('signup');
   };
 
   window.switchToLogin = function () {
-    if (!isSignup) return;
-    setMode(false);
+    if (mode === 'login') return;
+    setMode('login');
+  };
+
+  window.switchToForgot = function () {
+    setMode('forgot');
+    const fromLogin = document.getElementById('loginEmail')?.value.trim() || '';
+    const forgotEmail = document.getElementById('forgotEmail');
+    if (forgotEmail && !forgotEmail.value && fromLogin.includes('@')) {
+      forgotEmail.value = fromLogin;
+    }
+    forgotEmail?.focus();
   };
 
   if (switchBtn) {
@@ -102,8 +146,10 @@
       const password = document.getElementById('loginPassword').value;
       const remember = document.getElementById('rememberMe')?.checked;
 
+      JarcadeAuth.clearAuthBanner?.();
+
       if (!email || !password) {
-        JarcadeAuth.showAuthError('Enter your email and password.');
+        JarcadeAuth.showAuthError('Enter your email or username and password.');
         return;
       }
 
@@ -127,17 +173,35 @@
       const username = document.getElementById('signupUsername').value.trim();
       const email = document.getElementById('signupEmail').value.trim();
       const password = document.getElementById('signupPassword').value;
-      const confirmPassword = document.getElementById('signupConfirm')?.value || password;
+      const confirmPassword = document.getElementById('signupConfirm')?.value || '';
 
-      if (!email || !password) {
+      JarcadeAuth.clearAuthBanner?.();
+
+      if (!username) {
+        JarcadeAuth.showAuthError('Choose a username.');
+        return;
+      }
+      if (!USERNAME_PATTERN.test(username)) {
+        JarcadeAuth.showAuthError('Username must be 3–20 letters, numbers, underscores, or hyphens.');
+        return;
+      }
+      if (!email) {
         JarcadeAuth.showAuthError('Email and password are required.');
         return;
       }
-      if (password.length < 6) {
-        JarcadeAuth.showAuthError('Password must be at least 6 characters.');
+      if (!EMAIL_PATTERN.test(email)) {
+        JarcadeAuth.showAuthError('Enter a valid email address.');
         return;
       }
-      if (document.getElementById('signupConfirm') && password !== confirmPassword) {
+      if (!password) {
+        JarcadeAuth.showAuthError('Email and password are required.');
+        return;
+      }
+      if (password.length < MIN_PASSWORD) {
+        JarcadeAuth.showAuthError(minPasswordMessage());
+        return;
+      }
+      if (password !== confirmPassword) {
         JarcadeAuth.showAuthError('Passwords do not match.');
         return;
       }
@@ -161,25 +225,48 @@
 
   const forgotLink = document.getElementById('forgotLink');
   if (forgotLink) {
-    forgotLink.addEventListener('click', async (e) => {
+    forgotLink.addEventListener('click', (e) => {
       e.preventDefault();
-      let email = document.getElementById('loginEmail')?.value.trim() || '';
-      if (!email) {
-        email = window.prompt('Enter the email for your JARCADE account:') || '';
-        email = email.trim();
-      }
-      if (!email) {
-        JarcadeAuth.showAuthError('Enter your email to reset your password.');
+      window.switchToForgot();
+    });
+  }
+
+  if (forgotForm) {
+    forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('forgotBtn');
+      const continueBtn = document.getElementById('forgotContinue');
+      const email = document.getElementById('forgotEmail')?.value.trim() || '';
+
+      JarcadeAuth.clearAuthBanner?.();
+      if (continueBtn) continueBtn.hidden = true;
+
+      if (!email || !EMAIL_PATTERN.test(email)) {
+        JarcadeAuth.showAuthError('Enter a valid email address.');
         return;
       }
+
+      JarcadeAuth.setButtonLoading(btn, true, 'Sending…');
       try {
         const data = await JarcadeAuth.forgotPassword(email);
-        JarcadeAuth.showAuthSuccess(data.message || 'Check your email for reset instructions.');
-        if (data.resetUrl && window.confirm('Open the password reset page now?')) {
-          window.location.href = data.resetUrl;
+        const token = data.resetToken || (data.resetUrl
+          ? new URL(data.resetUrl, window.location.href).searchParams.get('token')
+          : '');
+
+        if (token) {
+          const resetHref = `reset-password.html?token=${encodeURIComponent(token)}`;
+          JarcadeAuth.showAuthSuccess('Reset link ready. Continue to choose a new password.');
+          if (continueBtn) {
+            continueBtn.href = resetHref;
+            continueBtn.hidden = false;
+          }
+        } else {
+          JarcadeAuth.showAuthSuccess(data.message || 'If an account exists for that email, reset instructions have been sent.');
         }
       } catch (err) {
         JarcadeAuth.showAuthError(err.message || 'Could not start password reset.');
+      } finally {
+        JarcadeAuth.setButtonLoading(btn, false);
       }
     });
   }
@@ -197,5 +284,8 @@
     }
   };
 
-  setMode(false);
+  const params = new URLSearchParams(window.location.search);
+  const startSignup = params.get('signup') === '1' || params.get('mode') === 'signup';
+  const startForgot = params.get('forgot') === '1' || params.get('mode') === 'forgot';
+  setMode(startForgot ? 'forgot' : startSignup ? 'signup' : 'login');
 }());

@@ -1,8 +1,10 @@
 (function () {
   'use strict';
 
+  const MIN_PASSWORD = window.JarcadeAuth?.MIN_PASSWORD_LENGTH || 6;
   const params = new URLSearchParams(window.location.search);
-  const token = params.get('token');
+  const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+  const token = params.get('token') || hash.get('token');
 
   const form = document.getElementById('resetForm');
   const btn = document.getElementById('resetBtn');
@@ -18,8 +20,10 @@
     const password = document.getElementById('resetPassword')?.value || '';
     const confirmPassword = document.getElementById('resetConfirm')?.value || '';
 
-    if (password.length < 6) {
-      JarcadeAuth.showAuthError('Password must be at least 6 characters.');
+    JarcadeAuth.clearAuthBanner?.();
+
+    if (password.length < MIN_PASSWORD) {
+      JarcadeAuth.showAuthError(`Password must be at least ${MIN_PASSWORD} characters.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -37,10 +41,9 @@
         } else {
           window.location.href = 'login.html';
         }
-      }, 500);
+      }, 700);
     } catch (err) {
-      JarcadeAuth.showAuthError(err.message);
-    } finally {
+      JarcadeAuth.showAuthError(err.message || 'Could not reset password.');
       JarcadeAuth.setButtonLoading(btn, false);
     }
   });

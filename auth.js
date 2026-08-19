@@ -13,6 +13,8 @@
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
+  const PROD_SUPABASE_KEY = '';
+  const MIN_PASSWORD_LENGTH = 6;
 
   function detectApiBase() {
     if (window.JARCADE_API_URL) {
@@ -94,7 +96,7 @@
   }
 
   function isLoggedIn() {
-    return !!getToken() && document.body.getAttribute('data-logged-in') === 'true';
+    return !!getToken() && !!getUser();
   }
 
   function applyAuthUI(user) {
@@ -136,10 +138,15 @@
     if (type === 'error') alert(message);
   }
 
+  function errorFromResult(result, fallback) {
+    const data = result?.data || {};
+    return String(data.error || data.message || fallback || `Request failed (${result?.status || 0})`);
+  }
+
   async function api(path, options = {}) {
     const result = await apiRequest(path, options);
     if (!result.ok) {
-      throw new Error(result.data.error || `Request failed (${result.status})`);
+      throw new Error(errorFromResult(result, `Request failed (${result.status})`));
     }
     return result.data;
   }
@@ -332,13 +339,15 @@
   }
 
   async function forgotPassword(email) {
+    await wakeUpApi();
     return api('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email: String(email || '').trim() }),
     });
   }
 
   async function resetPassword({ token, password, confirmPassword }) {
+    await wakeUpApi();
     return api('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify({ token, password, confirmPassword }),
@@ -346,6 +355,7 @@
   }
 
   async function signup({ email, password, confirmPassword, display, username }) {
+    await wakeUpApi();
     const name = String(display || username || '').trim();
     const payload = { email, password, confirmPassword };
     if (name) {
@@ -353,40 +363,42 @@
       payload.username = name;
     }
 
-    let result = await apiRequest('/auth/signup', {
+    const result = await apiRequest('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
 
-    if (!result.ok && name && result.status === 400) {
-      result = await apiRequest('/auth/signup', {
-        method: 'POST',
-        body: JSON.stringify({ email, password, confirmPassword }),
-      });
-    }
-
     if (!result.ok) {
-      throw new Error(result.data.error || `Request failed (${result.status})`);
+      throw new Error(errorFromResult(result, 'Could not create account.'));
+    }
+    if (!result.data?.token) {
+      throw new Error('Could not create account.');
     }
 
     await persistSession(result.data.user, result.data.token, { display: name });
-    if (name) {
-      try {
-        await updateProfile({ display: name });
-      } catch {
-        /* profile API unavailable until backend is redeployed */
-      }
-    }
-
     return getUser();
   }
 
   async function login({ email, password }) {
-    const data = await api('/auth/login', {
+    await wakeUpApi();
+    const identifier = String(email || '').trim();
+    const result = await apiRequest('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: identifier, login: identifier, password }),
     });
-    await setSession(data.user, data.token);
+    if (!result.ok) {
+      if (result.status === 401) {
+        throw new Error('Invalid email or password.');
+      }
+      if (result.status === 429) {
+        throw new Error(errorFromResult(result, 'Too many login attempts. Try again later.'));
+      }
+      throw new Error(errorFromResult(result, 'Could not sign in.'));
+    }
+    if (!result.data?.token) {
+      throw new Error('Could not sign in.');
+    }
+    await setSession(result.data.user, result.data.token);
     return getUser();
   }
 
@@ -717,8 +729,20 @@
       return null;
     }
     try {
-      const data = await api('/auth/me');
-      await setSession(data.user, token);
+      const result = await apiRequest('/auth/me');
+      if (result.status === 401) {
+        clearSession();
+        return null;
+      }
+      if (!result.ok) {
+        const cached = getUser();
+        if (cached) {
+          applyAuthUI(cached);
+          return cached;
+        }
+        return null;
+      }
+      await setSession(result.data.user, token);
       return getUser();
     } catch {
       const cached = getUser();
@@ -726,7 +750,6 @@
         applyAuthUI(cached);
         return cached;
       }
-      clearSession();
       return null;
     }
   }
@@ -791,12 +814,28 @@
     }
   }
 
+  function showAuthBanner(message, type) {
+    const banner = document.getElementById('authBanner');
+    if (!banner) return;
+    const text = String(message || '').trim();
+    banner.hidden = !text;
+    banner.textContent = text;
+    banner.classList.remove('is-error', 'is-success');
+    if (text) banner.classList.add(type === 'success' ? 'is-success' : 'is-error');
+  }
+
   function showAuthError(message) {
+    showAuthBanner(message, 'error');
     notify(message, 'error');
   }
 
   function showAuthSuccess(message) {
+    showAuthBanner(message, 'success');
     notify(message, 'success');
+  }
+
+  function clearAuthBanner() {
+    showAuthBanner('');
   }
 
   window.JarcadeAuth = {
@@ -825,6 +864,8 @@
     setButtonLoading,
     showAuthError,
     showAuthSuccess,
+    clearAuthBanner,
+    MIN_PASSWORD_LENGTH,
     api,
     apiRequest,
     whenReady: null,

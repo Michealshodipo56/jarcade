@@ -304,6 +304,47 @@ button {
   display: flex;
 }
 
+.auth-form[hidden] {
+  display: none !important;
+}
+
+.auth-banner {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.auth-banner[hidden] {
+  display: none !important;
+}
+
+.auth-banner.is-error {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.auth-banner.is-success {
+  color: #bbf7d0;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.forgot-continue {
+  margin-top: 10px;
+  text-decoration: none;
+}
+
+.auth-cta[hidden],
+.forgot-continue[hidden],
+.social-row[hidden],
+.auth-divider[hidden] {
+  display: none !important;
+}
+
 .field-group {
   display: flex;
   flex-direction: column;
