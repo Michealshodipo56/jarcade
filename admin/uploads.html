@@ -8,6 +8,8 @@
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="admin.css">
   <script src="../config.js"></script>
+  <script src="../auth.js"></script>
+  <script src="../storage.js"></script>
   <script src="test-lab.js"></script>
 </head>
 <body>
@@ -283,12 +285,27 @@
       };
 
       // Approve
-      window.approveSingle = (id) => {
+      window.approveSingle = async (id) => {
         const uploads = JarcadeAdmin.getUploads();
         const u = uploads.find(x => x.id === id);
         if (!u) return;
 
-        u.status = 'Approved';
+        try {
+          if (window.JarcadeStorage?.approveUpload && window.JarcadeAuth?.getToken?.()) {
+            const game = await JarcadeStorage.approveUpload(id, u.platform);
+            if (game) {
+              u.status = 'Approved';
+              u.storageKey = game.storageKey || game.storage_key || u.storageKey;
+              u.storageUrl = game.storageUrl || game.storage_url || u.storageUrl;
+            }
+          } else {
+            u.status = 'Approved';
+          }
+        } catch (err) {
+          JarcadeAdmin.showToast(err.message || 'Could not approve that game.', 'danger');
+          return;
+        }
+
         JarcadeAdmin.setStore(JarcadeAdmin.KEYS.UPLOADS, uploads);
 
         // Move to Games
@@ -383,10 +400,19 @@
         overlay.querySelector('.modal-close-btn').onclick = close;
         overlay.querySelector('.modal-cancel-btn').onclick = close;
 
-        overlay.querySelector('#confirmRejectSubmitBtn').onclick = () => {
+        overlay.querySelector('#confirmRejectSubmitBtn').onclick = async () => {
           const reason = overlay.querySelector('#rejectionReasonInput').value.trim();
           if (!reason) {
             JarcadeAdmin.showToast('Rejection reason is required', 'danger');
+            return;
+          }
+
+          try {
+            if (window.JarcadeStorage?.rejectUpload && window.JarcadeAuth?.getToken?.()) {
+              await JarcadeStorage.rejectUpload(id, reason);
+            }
+          } catch (err) {
+            JarcadeAdmin.showToast(err.message || 'Could not reject that game.', 'danger');
             return;
           }
 
