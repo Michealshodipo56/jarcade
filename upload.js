@@ -238,8 +238,9 @@
         ? `<span class="my-upload-status badge-rejected" style="background: rgba(239,68,68,0.2); color:#ef4444; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-xmark"></i> Rejected</span>`
         : `<span class="my-upload-status badge-pending" style="background: rgba(249,115,22,0.2); color:#f97316; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-clock"></i> Pending — Submitted for approval</span>`;
 
+      const thumbSrc = window.JarcadeStorage?.resolveUrl?.(g.thumbnail) || g.thumbnail;
       const thumb = g.thumbnail
-        ? `<img loading="lazy" src="${esc(g.thumbnail)}" alt="${esc(g.name)}">`
+        ? `<img loading="lazy" src="${esc(thumbSrc)}" alt="${esc(g.name)}" onerror="window.JarcadeStorage?.onThumbError(this, '${esc(g.name)}')">`
         : `<div class="my-upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
       card.innerHTML = `
         <div class="my-upload-thumb">
