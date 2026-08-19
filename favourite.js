@@ -72,7 +72,7 @@
     }
 
     return `
-      <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}">
+      <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}" data-user-id="${escapeAttr(game.userId || 'jarcade')}">
         <div class="game-img-div">
           <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
           ${playMarkup}
@@ -80,13 +80,11 @@
         <div class="game-text">
           <div class="name">${name}</div>
           <div class="star">
-            <div class="stars-group">
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-              <i class="fa-solid fa-star" style="color: #ffcc00;"></i>
-            </div>
+            ${window.JarcadeSocial?.metaActionsHTML?.({ userId: game.userId || 'jarcade' }) || `
+            <div class="card-meta-actions">
+              <a class="card-meta-btn card-uploader" href="profile.html?user=jarcade" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
+              <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
+            </div>`}
             <i class="fa-solid fa-heart favourite-icon active" aria-label="Remove from favourites"></i>
           </div>
         </div>
