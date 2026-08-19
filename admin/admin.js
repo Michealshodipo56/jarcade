@@ -149,6 +149,37 @@
       return Array.from(map.values());
     },
 
+    async loadServerUploads() {
+      try {
+        const games = window.JarcadeStorage?.listUploads
+          ? await window.JarcadeStorage.listUploads('all')
+          : [];
+        if (!Array.isArray(games) || !games.length) return;
+        const mapped = games.map((g) => ({
+          id: g.id,
+          name: g.name,
+          publisher: 'Community',
+          uploader: g.userId || g.user_id || 'User',
+          category: g.category || 'Arcade',
+          uploadedAt: g.createdAt || g.created_at || 'Recently',
+          size: g.fileSize || g.file_size
+            ? ((g.fileSize || g.file_size) / (1024 * 1024)).toFixed(1) + ' MB'
+            : '',
+          status: g.status === 'approved' ? 'Approved' : (g.status === 'rejected' ? 'Rejected' : 'Pending'),
+          thumb: g.thumbnail || '../images/icon.webp',
+          fileName: g.fileName || g.file_name || '',
+          storageKey: g.storageKey || g.storage_key || '',
+          storageUrl: g.storageUrl || g.storage_url || '',
+          platform: g.platform || '',
+          rejectionReason: g.rejectionReason || g.rejection_reason || '',
+        }));
+        setStore(KEYS.UPLOADS, mapped);
+        this.refreshUploadViews();
+      } catch {
+        /* keep local queue if API is down */
+      }
+    },
+
     getUsers() {
       const users = getStore(KEYS.USERS, SEED_USERS);
       // Read dynamic signed in users from jarcade_all_users or jarcadeUser
@@ -470,6 +501,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // Update sidebar badges
     JarcadeAdmin.updateBadges();
+    JarcadeAdmin.loadServerUploads();
 
     // Sidebar Toggle — desktop collapse / mobile slide-in
     const shell = document.querySelector('.admin-shell');
