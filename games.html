@@ -27,6 +27,7 @@
   <script src="display-profiles.js" defer></script>
   <script src="main.js" defer></script>
   <script src="uploads.js" defer></script>
+  <script src="social.js" defer></script>
   <script src="dash-particles.js" defer></script>
 </head>
 <body class="dashboard-page games-page">
@@ -289,10 +290,13 @@
         ? (upload.description || "A community-uploaded J2ME game.")
         : descs[descIdx];
 
-      const starsHtml = '<div class="stars-group">' +
-        '<i class="fa-solid fa-star" style="color:#ffcc00"></i>'.repeat(4) +
-        '<i class="fa-regular fa-star" style="color:#ffcc00"></i>' +
-        '</div>';
+      const uploaderId = upload?.userId || (upload?.owner?.startsWith?.('user-') ? upload.owner.slice(5) : '') || 'jarcade';
+      const metaHtml = window.JarcadeSocial?.metaActionsHTML
+        ? window.JarcadeSocial.metaActionsHTML({ userId: uploaderId })
+        : `<div class="card-meta-actions">
+            <a class="card-meta-btn card-uploader" href="profile.html?user=${encodeURIComponent(uploaderId)}" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
+            <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
+          </div>`;
 
       const thumbHtml = upload
         ? (upload.thumbnail
@@ -314,10 +318,11 @@
           <div class="name">${escHtml(game.n)}</div>
           ${escHtml(desc)}
           <div class="star">
-            ${starsHtml}
+            ${metaHtml}
             <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
           </div>
         </div>`;
+      card.dataset.userId = uploaderId;
 
       if (upload) {
         card.dataset.uploadId = upload.id;
