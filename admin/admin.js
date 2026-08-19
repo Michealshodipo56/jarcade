@@ -400,63 +400,168 @@
       };
     },
 
-    // "+ Add Game" Modal Handler
-    openAddGameModal() {
+    publishGameToPlatform(gameId, customMeta = {}) {
+      let uploads = [];
+      try {
+        uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
+      } catch(e){}
+
+      let foundIdx = uploads.findIndex(u => u.id === gameId);
+      let gameEntry;
+
+      if (foundIdx >= 0) {
+        uploads[foundIdx].status = 'Approved';
+        if (customMeta.name) uploads[foundIdx].name = customMeta.name;
+        if (customMeta.category) uploads[foundIdx].category = customMeta.category;
+        if (customMeta.publisher) uploads[foundIdx].publisher = customMeta.publisher;
+        gameEntry = uploads[foundIdx];
+      } else {
+        const testQueue = this.getTestQueue();
+        const testItem = testQueue.find(t => t.id === gameId);
+        const adminUploads = this.getUploads();
+        const uploadItem = adminUploads.find(u => u.id === gameId);
+        const item = testItem || uploadItem || {};
+
+        gameEntry = {
+          id: gameId || 'pub-' + Date.now(),
+          name: customMeta.name || item.name || 'Published Game',
+          category: customMeta.category || item.category || 'arcade',
+          description: customMeta.description || item.description || 'Verified working J2ME game published by Admin.',
+          publisher: customMeta.publisher || item.publisher || 'Community',
+          status: 'Approved',
+          uploader: 'Admin',
+          uploadedAt: 'Just now',
+          size: item.size || '3.0 MB',
+          fileSize: item.fileSize || 3000000,
+          thumbnail: customMeta.thumb || item.thumb || item.thumbnail || '../images/icon.webp',
+          canvasSize: customMeta.canvasSize || item.canvasSize || '',
+          platform: customMeta.platform || item.platform || 'Both',
+          createdAt: new Date().toISOString()
+        };
+        uploads.unshift(gameEntry);
+      }
+
+      localStorage.setItem('jarcadeUploadedGames', JSON.stringify(uploads));
+
+      const adminUploads = this.getUploads();
+      const auIdx = adminUploads.findIndex(u => u.id === gameId);
+      if (auIdx >= 0) {
+        adminUploads[auIdx].status = 'Approved';
+        this.setStore(KEYS.UPLOADS, adminUploads);
+      }
+
+      this.logActivity('fa-solid fa-rocket', `Game published to main platform: <strong>${gameEntry.name}</strong>`, 'Admin', 'Game');
+      this.showToast(`"${gameEntry.name}" is live on main platform!`, 'success');
+      window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
+      this.refreshUploadViews();
+      return gameEntry;
+    },
+
+    unpublishGameFromPlatform(gameId) {
+      let uploads = [];
+      try {
+        uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
+      } catch(e){}
+
+      const found = uploads.find(u => u.id === gameId);
+      if (found) {
+        found.status = 'Pending';
+        localStorage.setItem('jarcadeUploadedGames', JSON.stringify(uploads));
+      }
+
+      const adminUploads = this.getUploads();
+      const au = adminUploads.find(u => u.id === gameId);
+      if (au) {
+        au.status = 'Pending';
+        this.setStore(KEYS.UPLOADS, adminUploads);
+      }
+
+      this.logActivity('fa-solid fa-eye-slash', `Game unpublished from main platform: <strong>${found?.name || gameId}</strong>`, 'Admin', 'Game');
+      this.showToast(`Game unpublished`, 'info');
+      window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
+      this.refreshUploadViews();
+    },
+
+    openPublishGameModal() {
+      const existing = document.getElementById('publishGameModalOverlay');
+      if (existing) existing.remove();
+
       const overlay = document.createElement('div');
       overlay.className = 'modal-overlay active';
+      overlay.id = 'publishGameModalOverlay';
       overlay.innerHTML = `
-        <div class="admin-modal" style="width: min(600px, 100%);">
+        <div class="admin-modal publish-modal-container">
           <div class="modal-header">
-            <h3 class="modal-title"><i class="fa-solid fa-plus" style="color:var(--accent);"></i> Add New Game</h3>
+            <h3 class="modal-title"><i class="fa-solid fa-rocket" style="color:var(--accent);"></i> Publish Game to Main Platform</h3>
             <button type="button" class="modal-close-btn">&times;</button>
           </div>
-          <form id="addGameForm">
-            <div class="modal-body">
-              <div class="form-group">
-                <label>Game Title *</label>
-                <input type="text" class="form-control" name="name" required placeholder="e.g. Tekken 3 Mobile">
+          
+          <div class="publish-tabs" role="tablist">
+            <button type="button" class="publish-tab active" data-tab="working"><i class="fa-solid fa-gamepad"></i> Tested & Working Games</button>
+            <button type="button" class="publish-tab" data-tab="upload"><i class="fa-solid fa-cloud-arrow-up"></i> Direct JAR Upload & Publish</button>
+          </div>
+
+          <div class="modal-body" style="padding-top:16px;">
+            <!-- TAB 1: WORKING GAMES LIST -->
+            <div id="publishTabWorking" class="publish-tab-content">
+              <div class="publish-search-bar">
+                <i class="fa-solid fa-magnifying-glass" style="color:var(--text-dim);"></i>
+                <input type="search" id="publishSearchInput" placeholder="Filter working games by name or category...">
               </div>
-              <div class="form-group">
-                <label>Publisher / Studio</label>
-                <input type="text" class="form-control" name="publisher" placeholder="e.g. Gameloft, EA Mobile">
-              </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                <div class="form-group">
-                  <label>Category</label>
-                  <select class="form-control" name="category">
-                    <option value="Action">Action</option>
-                    <option value="Racing">Racing</option>
-                    <option value="Sports">Sports</option>
-                    <option value="Arcade">Arcade</option>
-                    <option value="Puzzle">Puzzle</option>
-                    <option value="RPG">RPG</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Target Platform</label>
-                  <select class="form-control" name="platform">
-                    <option value="Both">Both Mobile & Desktop</option>
-                    <option value="Mobile">Mobile Touch</option>
-                    <option value="Desktop">Desktop Keyboard</option>
-                  </select>
-                </div>
-              </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                <div class="form-group">
-                  <label>File Size (MB)</label>
-                  <input type="text" class="form-control" name="size" placeholder="e.g. 3.4 MB" value="3.5 MB">
-                </div>
-                <div class="form-group">
-                  <label>Thumbnail Image URL</label>
-                  <input type="url" class="form-control" name="thumb" placeholder="https://...">
-                </div>
-              </div>
+              <div class="publish-game-list" id="publishGameList"></div>
             </div>
-            <div class="modal-footer">
-              <button type="button" class="btn-ghost modal-cancel-btn">Cancel</button>
-              <button type="submit" class="btn-cta">Save Game</button>
+
+            <!-- TAB 2: UPLOAD & PUBLISH -->
+            <div id="publishTabUpload" class="publish-tab-content" style="display:none;">
+              <form id="publishDirectForm">
+                <div class="form-group">
+                  <label>Select .JAR File *</label>
+                  <input type="file" id="publishFile" accept=".jar" class="form-control" required>
+                  <small id="publishScanStatus" style="display:block; margin-top:6px; color:var(--accent); font-size:0.8rem;"></small>
+                </div>
+                <div class="form-group">
+                  <label>Game Title *</label>
+                  <input type="text" class="form-control" name="name" id="publishName" required placeholder="e.g. Asphalt 6: Adrenaline">
+                </div>
+                <div class="form-group">
+                  <label>Publisher / Developer</label>
+                  <input type="text" class="form-control" name="publisher" placeholder="e.g. Gameloft, EA Mobile">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                  <div class="form-group">
+                    <label>Category</label>
+                    <select class="form-control" name="category" id="publishCategory">
+                      <option value="action">Action</option>
+                      <option value="racing">Racing</option>
+                      <option value="sports">Sports</option>
+                      <option value="arcade">Arcade</option>
+                      <option value="puzzle">Puzzle</option>
+                      <option value="rpg">RPG</option>
+                      <option value="shooting">Shooting</option>
+                      <option value="adventure">Adventure</option>
+                      <option value="strategy">Strategy</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Target Platform</label>
+                    <select class="form-control" name="platform">
+                      <option value="Both">Both Mobile & Desktop</option>
+                      <option value="Mobile">Mobile Touch</option>
+                      <option value="Desktop">Desktop Keyboard</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea class="form-control" name="description" rows="2" placeholder="Brief description of the game..."></textarea>
+                </div>
+                <div class="modal-footer" style="padding-left:0; padding-right:0; padding-bottom:0;">
+                  <button type="button" class="btn-ghost modal-cancel-btn">Cancel</button>
+                  <button type="submit" class="btn-cta" id="publishSubmitBtn"><i class="fa-solid fa-rocket"></i> Publish to Main Platform</button>
+                </div>
+              </form>
             </div>
-          </form>
+          </div>
         </div>
       `;
 
@@ -464,33 +569,188 @@
 
       const close = () => overlay.remove();
       overlay.querySelector('.modal-close-btn').onclick = close;
-      overlay.querySelector('.modal-cancel-btn').onclick = close;
+      overlay.querySelectorAll('.modal-cancel-btn').forEach(btn => btn.onclick = close);
 
-      overlay.querySelector('#addGameForm').onsubmit = (e) => {
+      const tabs = overlay.querySelectorAll('.publish-tab');
+      const tabWorking = overlay.querySelector('#publishTabWorking');
+      const tabUpload = overlay.querySelector('#publishTabUpload');
+
+      tabs.forEach(t => {
+        t.addEventListener('click', () => {
+          tabs.forEach(tab => tab.classList.remove('active'));
+          t.classList.add('active');
+          const target = t.dataset.tab;
+          if (target === 'working') {
+            tabWorking.style.display = 'block';
+            tabUpload.style.display = 'none';
+          } else {
+            tabWorking.style.display = 'none';
+            tabUpload.style.display = 'block';
+          }
+        });
+      });
+
+      const renderWorkingList = () => {
+        const query = (overlay.querySelector('#publishSearchInput')?.value || '').toLowerCase().trim();
+        const listEl = overlay.querySelector('#publishGameList');
+        
+        let allGames = [];
+        try {
+          const uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
+          allGames = [...uploads];
+        } catch(e){}
+
+        const adminUploads = JarcadeAdmin.getUploads();
+        adminUploads.forEach(au => {
+          if (!allGames.some(g => g.id === au.id)) {
+            allGames.push({
+              id: au.id,
+              name: au.name,
+              publisher: au.publisher,
+              category: au.category,
+              size: au.size,
+              status: au.status,
+              thumbnail: au.thumb || au.thumbnail || '../images/icon.webp'
+            });
+          }
+        });
+
+        const seedGames = JarcadeAdmin.getGames();
+        seedGames.forEach(sg => {
+          if (!allGames.some(g => g.id === sg.id || g.name === sg.name)) {
+            allGames.push({
+              id: sg.id,
+              name: sg.name,
+              publisher: sg.publisher,
+              category: sg.category,
+              size: sg.size,
+              status: 'Approved',
+              thumbnail: sg.thumb
+            });
+          }
+        });
+
+        if (query) {
+          allGames = allGames.filter(g => (g.name || '').toLowerCase().includes(query) || (g.category || '').toLowerCase().includes(query));
+        }
+
+        if (!allGames.length) {
+          listEl.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-dim);">No matching games found.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = allGames.map(g => {
+          const isPub = String(g.status || '').toLowerCase() === 'approved';
+          const thumb = g.thumbnail || g.thumb || '../images/icon.webp';
+          return `
+            <div class="publish-game-row">
+              <img src="${thumb}" alt="" class="publish-game-thumb" onerror="this.src='../images/icon.webp'">
+              <div class="publish-game-info">
+                <div class="publish-game-title">${g.name || 'Untitled Game'}</div>
+                <div class="publish-game-sub">
+                  <span>${g.publisher || 'Community'}</span> · 
+                  <span class="badge badge-blue">${g.category || 'Arcade'}</span> · 
+                  <span>${g.size || '3.0 MB'}</span>
+                </div>
+              </div>
+              <div class="publish-game-actions">
+                ${isPub 
+                  ? `<span class="status-pill status-active"><i class="fa-solid fa-circle-check"></i> Published</span>
+                     <button type="button" class="btn-sm btn-danger" onclick="JarcadeAdmin.unpublishGameFromPlatform('${g.id}'); JarcadeAdmin.openPublishGameModal();"><i class="fa-solid fa-ban"></i> Unpublish</button>`
+                  : `<span class="status-pill status-ready"><i class="fa-solid fa-circle-play"></i> Tested</span>
+                     <button type="button" class="btn-sm btn-cta" onclick="JarcadeAdmin.publishGameToPlatform('${g.id}'); JarcadeAdmin.openPublishGameModal();"><i class="fa-solid fa-rocket"></i> Publish</button>`
+                }
+                ${window.JarcadeUploads?.play ? `<button type="button" class="btn-sm btn-ghost" onclick="JarcadeUploads.play('${g.id}')"><i class="fa-solid fa-play"></i> Test</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      renderWorkingList();
+
+      const searchInput = overlay.querySelector('#publishSearchInput');
+      if (searchInput) searchInput.addEventListener('input', renderWorkingList);
+
+      const fileInput = overlay.querySelector('#publishFile');
+      const scanStatus = overlay.querySelector('#publishScanStatus');
+      let validatedFile = null;
+
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        scanStatus.style.color = 'var(--accent)';
+        scanStatus.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Scanning JAR for virus signatures & validating...';
+
+        if (window.JarcadeJarValidator?.validateJar) {
+          const res = await window.JarcadeJarValidator.validateJar(file);
+          if (!res.valid) {
+            scanStatus.style.color = 'var(--red)';
+            scanStatus.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> ${res.error}`;
+            validatedFile = null;
+            return;
+          }
+          scanStatus.style.color = 'var(--green)';
+          scanStatus.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Security Scan Passed! File is clean & safe.`;
+          validatedFile = file;
+
+          if (res.manifest) {
+            if (res.manifest['MIDlet-Name']) {
+              overlay.querySelector('#publishName').value = res.manifest['MIDlet-Name'];
+            }
+          }
+        } else {
+          scanStatus.style.color = 'var(--green)';
+          scanStatus.innerHTML = `<i class="fa-solid fa-circle-check"></i> File loaded successfully (${(file.size / (1024*1024)).toFixed(1)} MB)`;
+          validatedFile = file;
+        }
+      });
+
+      overlay.querySelector('#publishDirectForm').onsubmit = async (e) => {
         e.preventDefault();
+        const file = fileInput.files[0] || validatedFile;
+        if (!file) {
+          JarcadeAdmin.showToast('Please select a valid .jar file', 'danger');
+          return;
+        }
+
         const fd = new FormData(e.target);
-        const newGame = {
-          id: 'g_' + Date.now(),
+        const gameData = {
           name: fd.get('name').trim(),
-          publisher: fd.get('publisher').trim() || 'Community',
+          publisher: fd.get('publisher').trim() || 'Admin Published',
           category: fd.get('category'),
           platform: fd.get('platform'),
-          size: fd.get('size').trim() || '2.0 MB',
-          plays: 0,
-          status: 'Active',
-          thumb: fd.get('thumb').trim() || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg'
+          description: fd.get('description').trim() || 'Working J2ME game published by Admin.',
+          fileName: file.name,
+          fileSize: file.size,
+          status: 'Approved'
         };
 
-        const games = JarcadeAdmin.getGames();
-        games.unshift(newGame);
-        JarcadeAdmin.setStore(KEYS.GAMES, games);
-        JarcadeAdmin.logActivity('fa-solid fa-plus', `New game added: <strong>${newGame.name}</strong> by Admin`, 'Admin', 'Game');
-        JarcadeAdmin.showToast(`Game "${newGame.name}" added successfully!`, 'success');
-        close();
-        if (window.location.pathname.includes('games.html') && typeof window.renderGamesGrid === 'function') {
-          window.renderGamesGrid();
+        const submitBtn = overlay.querySelector('#publishSubmitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Publishing...';
+
+        try {
+          if (window.JarcadeUploads?.addUpload) {
+            const entry = await window.JarcadeUploads.addUpload(gameData, file);
+            JarcadeAdmin.publishGameToPlatform(entry.id, gameData);
+          } else {
+            const newId = 'up-' + Date.now();
+            JarcadeAdmin.publishGameToPlatform(newId, { ...gameData, id: newId });
+          }
+          close();
+        } catch(err) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="fa-solid fa-rocket"></i> Publish to Main Platform';
+          JarcadeAdmin.showToast(err.message || 'Could not publish game', 'danger');
         }
       };
+    },
+
+    // "+ Add Game" backward compatibility fallback
+    openAddGameModal() {
+      this.openPublishGameModal();
     }
   };
 
@@ -544,11 +804,11 @@
       }
     });
 
-    // Add Game Top Nav Button
+    // Publish Game Top Nav Button
     const addGameBtn = document.getElementById('headerAddGameBtn');
     if (addGameBtn) {
       addGameBtn.addEventListener('click', () => {
-        JarcadeAdmin.openAddGameModal();
+        JarcadeAdmin.openPublishGameModal();
       });
     }
 
