@@ -446,17 +446,51 @@
   async function addUpload(game, file) {
     let canvasSize = game.canvasSize || '';
     let thumbnail = game.thumbnail || '';
+
     if (file) {
+      /* ── Deep JAR validation (extension, size, ZIP structure, threats, manifest) */
+      if (window.JarcadeJarValidator?.validateJar) {
+        const result = await window.JarcadeJarValidator.validateJar(file);
+        if (!result.valid) {
+          throw new Error(result.error);
+        }
+
+        // Warn in console about any soft issues
+        if (result.warnings?.length) {
+          result.warnings.forEach(w => console.warn('[JarcadeUpload]', w));
+        }
+
+        // Auto-fill canvas size from manifest if not already set
+        if (!canvasSize && result.manifest) {
+          const m = result.manifest;
+          const midlet1 = m['MIDlet-1'] || '';
+          // MIDlet-1 format: "Name, Icon, ClassName"
+          const parts = midlet1.split(',');
+          const jarFileName = game.fileName || file.name;
+          const fromName = window.JarcadeDisplayProfiles?.parseSize?.(jarFileName);
+          if (fromName) canvasSize = `size-${fromName}`;
+        }
+
+        // Auto-fill game name from manifest if blank
+        if (!game.name && result.manifest?.['MIDlet-Name']) {
+          game.name = result.manifest['MIDlet-Name'];
+        }
+      } else {
+        // Fallback: basic size + magic bytes checks if validator not loaded
+        const limit = (window.JarcadeStorage?.maxUploadBytes?.()) || (15 * 1024 * 1024);
+        if (file.size > limit) {
+          throw new Error(`File too large: ${(file.size / (1024 * 1024)).toFixed(1)} MB. Maximum allowed is ${Math.round(limit / (1024 * 1024))} MB.`);
+        }
+        const buf4 = await file.slice(0, 4).arrayBuffer();
+        const b = new Uint8Array(buf4);
+        if (b[0] !== 0x50 || b[1] !== 0x4B || b[2] !== 0x03 || b[3] !== 0x04) {
+          throw new Error('This file is not a valid .jar archive.');
+        }
+      }
+
+      /* ── Read full buffer for canvas-size detection and icon extraction ── */
       try {
         const buffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(buffer);
-        if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
-          throw new Error('That file is not a valid .jar.');
-        }
-        const limit = window.JarcadeStorage?.maxUploadBytes?.() || (15 * 1024 * 1024);
-        if (file.size > limit) {
-          throw new Error('That .jar is larger than the upload limit.');
-        }
         if (!canvasSize) {
           const sizeKey = await detectJarDisplaySize(buffer, game.fileName || file.name);
           if (sizeKey) canvasSize = `size-${sizeKey}`;
@@ -464,8 +498,8 @@
         if (!thumbnail) {
           thumbnail = await extractIconFromJar(buffer);
         }
-      } catch (err) {
-        if (err?.message) throw err;
+      } catch {
+        /* non-fatal: canvas size will be auto or left blank */
       }
     }
 
