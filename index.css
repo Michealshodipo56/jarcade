@@ -1223,9 +1223,142 @@ html {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.stars-group {
+.stars-group,
+.card-meta-actions {
   display: flex;
-  gap: 0.2em;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 1.2em;
+}
+
+.card-meta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 1.55em;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #888;
+  font-size: 1.05em;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.card-meta-btn:hover {
+  transform: scale(1.15);
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.card-meta-btn.card-report:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.report-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 28500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.report-modal.show {
+  display: flex;
+}
+
+.report-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.report-modal__panel {
+  position: relative;
+  width: min(460px, 100%);
+  background: linear-gradient(145deg, rgba(24, 24, 36, 0.98), rgba(10, 10, 18, 0.99));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.report-modal__title {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.report-modal__lead {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.report-modal__game {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
+.report-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.report-reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.report-reason:hover,
+.report-reason:has(input:checked) {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.report-reason input {
+  accent-color: #38bdf8;
+}
+
+.report-modal textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  padding: 12px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.report-modal textarea:focus {
+  outline: none;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.report-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .favourite-icon {
