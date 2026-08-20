@@ -5,6 +5,32 @@
 (function () {
   'use strict';
 
+  /* ── Security: Enforce Admin Access ── */
+  function enforceAdminAccess() {
+    try {
+      const user = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
+      const token = localStorage.getItem('jarcadeAuthToken');
+      if (!token || !user) {
+        window.location.replace('../login.html?redirect=admin');
+        return false;
+      }
+      const role = String(user.role || '').toLowerCase();
+      const isAdmin = role === 'admin' || role === 'super admin' || role === 'moderator' || role === 'super administrator';
+      const email = String(user.email || '').toLowerCase();
+      const defaultAdmins = ['admin@jarcade.com', 'michealshodipo56@gmail.com', 'alex@jarcade.com'];
+      if (!isAdmin && !defaultAdmins.includes(email)) {
+        window.location.replace('../dashboard.html');
+        return false;
+      }
+    } catch (e) {
+      window.location.replace('../login.html');
+      return false;
+    }
+    return true;
+  }
+
+  if (!enforceAdminAccess()) return;
+
   /* ── Store Keys ── */
   const KEYS = {
     GAMES: 'jarcade_admin_games',
@@ -17,36 +43,11 @@
   };
 
   /* ── Initial Seed Data ── */
-  const SEED_GAMES = [
-    { id: 'g1', name: 'Asphalt 6: Adrenaline', publisher: 'Gameloft', category: 'Racing', size: '3.4 MB', platform: 'Both', plays: 5500, status: 'Active', thumb: '../images/images (6).jfif', jar: 'Asphalt6.jar', className: 'GloftASP6', canvasSize: 'size-320x240' },
-    { id: 'g2', name: 'God of War: Betrayal', publisher: 'Sony / Gameloft', category: 'Action', size: '3.1 MB', platform: 'Mobile', plays: 1200, status: 'Active', thumb: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA', jar: 'godofwar2.jar', className: 'GOWMIDlet', canvasSize: 'size-240x320' },
-    { id: 'g3', name: 'Gangstar Rio: City of Saints', publisher: 'Gameloft', category: 'Action', size: '4.5 MB', platform: 'Both', plays: 850, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png', jar: 'gangstar_rio_city_touch_480x800.jar', className: 'GloftGRIO', canvasSize: 'size-480x800' },
-    { id: 'g4', name: 'Batman: The Dark Knight', publisher: 'Gameloft', category: 'Action', size: '2.9 MB', platform: 'Mobile', plays: 2100, status: 'Active', thumb: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75', jar: 'batmannoki_8Qi8Psx7.jar', className: 'GloftTDKM', canvasSize: 'size-240x320' },
-    { id: 'g5', name: 'PES 2020', publisher: 'Konami', category: 'Sports', size: '3.2 MB', platform: 'Both', plays: 1400, status: 'Active', thumb: '../images/images (5).jfif', jar: 'pes2020.jar', className: 'a', canvasSize: 'size-240x320' },
-    { id: 'g6', name: 'Call of Duty 2', publisher: 'Activision / MForma', category: 'Action', size: '4.1 MB', platform: 'Desktop', plays: 4100, status: 'Active', thumb: '../images/game10.jpg', jar: 'call_of_duty_2_240x320-9173.jar', className: 'CODII', canvasSize: 'size-240x320' },
-    { id: 'g7', name: 'The Avengers Mobile', publisher: 'Gameloft', category: 'Action', size: '4.8 MB', platform: 'Both', plays: 3200, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg', jar: 'the_avengers_touch_480x800_259321.jar', className: 'GloftAVEN', canvasSize: 'size-480x800' },
-    { id: 'g8', name: 'Thor: The Dark World', publisher: 'Gameloft', category: 'Action', size: '3.8 MB', platform: 'Both', plays: 1800, status: 'Active', thumb: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg', jar: 'thor_the_dark_world_320x240_253099.jar', className: 'GloftTR2M', canvasSize: 'size-320x240' },
-    { id: 'g9', name: 'Super Bomberman', publisher: 'Hudson Soft', category: 'Arcade', size: '1.2 MB', platform: 'Mobile', plays: 940, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg', jar: 'super_bomberman_240x320-117069.jar', className: 'SB', canvasSize: 'size-240x320' },
-    { id: 'g10', name: "Scarlotti's Mafia War", publisher: 'Gameloft', category: 'Action', size: '2.6 MB', platform: 'Both', plays: 640, status: 'Active', thumb: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg', jar: 'scarlottis_mafia_war_240x320_157342.jar', className: 'Family', canvasSize: 'size-240x320' },
-    { id: 'g11', name: "Assassin's Creed: Brotherhood", publisher: 'Gameloft', category: 'Action', size: '4.2 MB', platform: 'Both', plays: 2400, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/9/93/Assassins_Creed_Brotherhood_cover.jpg', jar: 'assasin_s_creed_brot_360x640_139036.jar', className: 'GloftASBR', canvasSize: 'size-360x640' }
-  ];
-
+  const SEED_GAMES = [];
   const SEED_UPLOADS = [];
-
-  const SEED_USERS = [
-    { id: 'usr1', username: 'retro_gamer', email: 'retro@jarcade.com', role: 'User', dateJoined: '2026-01-15', lastActive: '5 min ago', gamesPlayed: 142, playTimeHours: 68.5, gamesUploaded: 12, status: 'Active', avatar: 'RG' },
-    { id: 'usr2', username: 'game_lover91', email: 'gamelover91@gmail.com', role: 'User', dateJoined: '2026-02-01', lastActive: '22 min ago', gamesPlayed: 98, playTimeHours: 42.1, gamesUploaded: 5, status: 'Active', avatar: 'GL' },
-    { id: 'usr3', username: 'oldschool_nokia', email: 'nokia_fan@yahoo.com', role: 'User', dateJoined: '2025-11-20', lastActive: '1 hour ago', gamesPlayed: 310, playTimeHours: 124.0, gamesUploaded: 28, status: 'Active', avatar: 'ON' },
-    { id: 'usr4', username: 'jar_master', email: 'jarmaster@jarcade.com', role: 'Moderator', dateJoined: '2025-08-10', lastActive: '3 hours ago', gamesPlayed: 520, playTimeHours: 215.3, gamesUploaded: 45, status: 'Active', avatar: 'JM' },
-    { id: 'usr8', username: 'Admin', email: 'admin@jarcade.com', role: 'Super Admin', dateJoined: '2025-01-01', lastActive: 'Just now', gamesPlayed: 1040, playTimeHours: 450.0, gamesUploaded: 120, status: 'Active', avatar: 'AD' }
-  ];
-
+  const SEED_USERS = [];
   const SEED_REPORTS = [];
-
-  const SEED_ACTIVITY = [
-    { id: 'act1', icon: 'fa-solid fa-gamepad', iconBg: 'var(--accent-soft)', iconColor: 'var(--accent)', desc: 'Game played: <strong>Asphalt 6</strong>', user: 'Admin', time: '5 min ago', category: 'Game' },
-    { id: 'act2', icon: 'fa-solid fa-user-plus', iconBg: 'var(--purple-soft)', iconColor: 'var(--purple)', desc: 'System initialized & ready', user: 'System', time: '10 min ago', category: 'System' }
-  ];
+  const SEED_ACTIVITY = [];
 
   const SEED_SETTINGS = {
     general: { siteName: 'JARCADE', tagline: 'The Ultimate Retro J2ME Mobile Arcade', contactEmail: 'admin@jarcade.com', maintenanceMode: false },
@@ -76,13 +77,11 @@
   }
 
   function initStore() {
-    if (!localStorage.getItem(KEYS.GAMES)) setStore(KEYS.GAMES, SEED_GAMES);
-    if (!localStorage.getItem(KEYS.UPLOADS)) setStore(KEYS.UPLOADS, SEED_UPLOADS);
-    if (!localStorage.getItem(KEYS.USERS)) setStore(KEYS.USERS, SEED_USERS);
-    if (!localStorage.getItem(KEYS.REPORTS)) setStore(KEYS.REPORTS, SEED_REPORTS);
-    if (!localStorage.getItem(KEYS.ACTIVITY)) setStore(KEYS.ACTIVITY, SEED_ACTIVITY);
+    // Only initialize settings and test queue with defaults.
+    // Users, reports, and uploads are loaded from the backend API on demand.
     if (!localStorage.getItem(KEYS.SETTINGS)) setStore(KEYS.SETTINGS, SEED_SETTINGS);
     if (!localStorage.getItem(KEYS.TEST_QUEUE)) setStore(KEYS.TEST_QUEUE, []);
+    if (!localStorage.getItem(KEYS.ACTIVITY)) setStore(KEYS.ACTIVITY, SEED_ACTIVITY);
   }
 
   /* ── Global API Methods ── */
@@ -93,60 +92,24 @@
     
     // Quick Data Accessors
     getGames() {
-      const games = getStore(KEYS.GAMES, SEED_GAMES);
-      // Ensure seed games exist and are up to date with jar file data
-      SEED_GAMES.forEach(seed => {
-        const idx = games.findIndex(g => g.id === seed.id || g.name === seed.name);
-        if (idx >= 0) {
-          games[idx] = { ...seed, ...games[idx], jar: seed.jar, className: seed.className, canvasSize: seed.canvasSize };
-        } else {
-          games.push(seed);
-        }
-      });
-      return games;
+      const uploads = this.getUploads();
+      return uploads.filter(u => u.status === 'Approved').map(u => ({
+        id: u.id,
+        name: u.name,
+        publisher: u.publisher || 'Community',
+        category: u.category || 'Arcade',
+        size: u.size || '3.0 MB',
+        platform: u.platform === 'mobile' ? 'Mobile' : (u.platform === 'desktop' ? 'Desktop' : 'Both'),
+        plays: u.plays || 0,
+        status: 'Active',
+        thumb: u.thumb || '../images/icon.webp',
+        jar: u.fileName || '',
+        canvasSize: u.canvasSize || 'size-240x320'
+      }));
     },
 
     getUploads() {
-      // Sync from jarcadeUploadedGames (the platform single source of truth)
-      let platformUploads = [];
-      try {
-        platformUploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-      } catch (e) {}
-
-      const adminUploads = getStore(KEYS.UPLOADS, SEED_UPLOADS);
-      // Combine platform uploads and admin uploads, ensuring cancelled/deleted ones are omitted
-      const map = new Map();
-      
-      platformUploads.forEach(u => {
-        map.set(u.id, {
-          id: u.id,
-          name: u.name,
-          publisher: u.publisher || 'Community',
-          uploader: u.uploader || (u.owner ? u.owner.replace(/^user-/, '') : 'User'),
-          category: u.category || 'Arcade',
-          uploadedAt: u.uploadedAt || 'Recently',
-          size: u.size || (u.fileSize ? (u.fileSize / (1024*1024)).toFixed(1) + ' MB' : '2.5 MB'),
-          status: u.status || 'Pending',
-          thumb: u.thumbnail || u.thumb || '../images/icon.webp',
-          fileName: u.fileName || '',
-          storageKey: u.storageKey || '',
-          storageUrl: u.storageUrl || '',
-          platform: u.platform || '',
-          rejectionReason: u.rejectionReason || ''
-        });
-      });
-
-      adminUploads.forEach(u => {
-        if (!map.has(u.id)) {
-          map.set(u.id, u);
-        } else {
-          // Sync status
-          const existing = map.get(u.id);
-          map.set(u.id, { ...existing, ...u });
-        }
-      });
-
-      return Array.from(map.values());
+      return getStore(KEYS.UPLOADS, SEED_UPLOADS);
     },
 
     async loadServerUploads() {
@@ -154,17 +117,16 @@
         const games = window.JarcadeStorage?.listUploads
           ? await window.JarcadeStorage.listUploads('all')
           : [];
-        if (!Array.isArray(games) || !games.length) return;
-        const mapped = games.map((g) => ({
+        const mapped = (games || []).map((g) => ({
           id: g.id,
           name: g.name,
-          publisher: 'Community',
+          publisher: g.publisher || 'Community',
           uploader: g.userId || g.user_id || 'User',
           category: g.category || 'Arcade',
-          uploadedAt: g.createdAt || g.created_at || 'Recently',
+          uploadedAt: g.createdAt ? new Date(g.createdAt).toLocaleDateString() : 'Recently',
           size: g.fileSize || g.file_size
             ? ((g.fileSize || g.file_size) / (1024 * 1024)).toFixed(1) + ' MB'
-            : '',
+            : '2.5 MB',
           status: g.status === 'approved' ? 'Approved' : (g.status === 'rejected' ? 'Rejected' : 'Pending'),
           thumb: g.thumbnail || '../images/icon.webp',
           fileName: g.fileName || g.file_name || '',
@@ -175,46 +137,168 @@
         }));
         setStore(KEYS.UPLOADS, mapped);
         this.refreshUploadViews();
-      } catch {
-        /* keep local queue if API is down */
+      } catch (e) {
+        console.error('loadServerUploads error:', e);
       }
     },
 
     getUsers() {
-      const users = getStore(KEYS.USERS, SEED_USERS);
-      // Read dynamic signed in users from jarcade_all_users or jarcadeUser
-      try {
-        const liveUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
-        liveUsers.forEach(lu => {
-          if (!users.some(u => u.id === lu.id || u.email?.toLowerCase() === lu.email?.toLowerCase())) {
-            users.unshift(lu);
-          }
-        });
-
-        const activeUser = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
-        if (activeUser && activeUser.email) {
-          const idx = users.findIndex(u => u.email?.toLowerCase() === activeUser.email?.toLowerCase());
-          if (idx < 0) {
-            users.unshift({
-              id: activeUser.id || 'usr_' + Date.now(),
-              username: activeUser.display || activeUser.email.split('@')[0],
-              email: activeUser.email,
-              role: activeUser.role || 'User',
-              dateJoined: activeUser.joinedAt ? activeUser.joinedAt.split('T')[0] : 'Just now',
-              lastActive: 'Just now',
-              gamesPlayed: 1,
-              playTimeHours: 0.5,
-              gamesUploaded: 0,
-              status: 'Active',
-              avatar: (activeUser.initials || 'P1').toUpperCase()
-            });
-          }
-        }
-      } catch (e) {}
-      return users;
+      return getStore(KEYS.USERS, SEED_USERS);
     },
 
-    getReports() { return getStore(KEYS.REPORTS, SEED_REPORTS); },
+    async loadServerUsers() {
+      try {
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/users`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.users)) {
+            const mapped = data.users.map(u => ({
+              id: u.id,
+              username: u.display || u.email.split('@')[0],
+              email: u.email,
+              role: u.role || 'User',
+              dateJoined: u.joinedAt ? new Date(u.joinedAt).toLocaleDateString() : 'Recently',
+              lastActive: u.lastActive || 'Just now',
+              gamesPlayed: u.gamesPlayed || 0,
+              playTimeHours: u.playTimeHours || 0.0,
+              gamesUploaded: u.gamesUploaded || 0,
+              status: u.status || 'Active',
+              avatar: u.initials || 'JA'
+            }));
+            setStore(KEYS.USERS, mapped);
+            if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
+          }
+        }
+      } catch (e) {
+        console.error('loadServerUsers error:', e);
+      }
+    },
+
+    getReports() {
+      return getStore(KEYS.REPORTS, SEED_REPORTS);
+    },
+
+    async loadServerReports() {
+      try {
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/reports`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.reports)) {
+            const mapped = data.reports.map(r => ({
+              id: r.id,
+              gameId: r.gameId,
+              gameName: r.gameName || 'Unknown Game',
+              reportedBy: r.userId || 'User',
+              complaint: r.details || 'No details provided.',
+              category: r.reason || 'Other',
+              dateReported: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Recently',
+              status: r.status === 'under review' ? 'Under Review' : (String(r.status || 'open')[0].toUpperCase() + String(r.status || 'open').slice(1))
+            }));
+            setStore(KEYS.REPORTS, mapped);
+            this.updateBadges();
+            if (typeof window.renderReportsTable === 'function') window.renderReportsTable();
+          }
+        }
+      } catch (e) {
+        console.error('loadServerReports error:', e);
+      }
+    },
+
+    async updateReportStatus(id, status) {
+      try {
+        const dbStatus = String(status).toLowerCase();
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/reports/${id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          },
+          body: JSON.stringify({ status: dbStatus })
+        });
+        if (res.ok) {
+          this.showToast(`Report status updated to ${status}`, 'success');
+          await this.loadServerReports();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          this.showToast(err.error || 'Failed to update report status', 'danger');
+        }
+      } catch (e) {
+        this.showToast('Network error updating report', 'danger');
+      }
+    },
+
+    async changeUserRole(id, role) {
+      try {
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/users/${id}/role`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          },
+          body: JSON.stringify({ role })
+        });
+        if (res.ok) {
+          this.showToast(`Updated role for user`, 'success');
+          await this.loadServerUsers();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          this.showToast(err.error || 'Failed to update user role', 'danger');
+        }
+      } catch (e) {
+        this.showToast('Network error updating user role', 'danger');
+      }
+    },
+
+    async changeUserStatus(id, status) {
+      try {
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/users/${id}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          },
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          this.showToast(`User status updated to ${status}`, status === 'Active' ? 'success' : 'danger');
+          await this.loadServerUsers();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          this.showToast(err.error || 'Failed to update user status', 'danger');
+        }
+      } catch (e) {
+        this.showToast('Network error updating user status', 'danger');
+      }
+    },
+
+    async apiDeleteUser(id) {
+      try {
+        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/users/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+          }
+        });
+        if (res.ok) {
+          this.showToast(`User account deleted`, 'danger');
+          await this.loadServerUsers();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          this.showToast(err.error || 'Failed to delete user account', 'danger');
+        }
+      } catch (e) {
+        this.showToast('Network error deleting user account', 'danger');
+      }
+    },
+
     getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
     getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
     getTestQueue() {
@@ -236,12 +320,6 @@
       this.setStore(KEYS.ACTIVITY, []);
       this.showToast('Activity log cleared', 'success');
       this.updateBadges();
-    },
-    getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
-    getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
-    getTestQueue() {
-      if (window.JarcadeTestLab?.getAll) return JarcadeTestLab.getAll();
-      return getStore(KEYS.TEST_QUEUE, []);
     },
 
     removeUploadEntry(id) {
@@ -759,9 +837,16 @@
 
   /* ── Setup Sidebar & UI Event Listeners ── */
   document.addEventListener('DOMContentLoaded', () => {
+    // Clear stale cached API data on each page visit so real data is always fetched
+    localStorage.removeItem(KEYS.USERS);
+    localStorage.removeItem(KEYS.REPORTS);
+    localStorage.removeItem(KEYS.UPLOADS);
+
     // Update sidebar badges
     JarcadeAdmin.updateBadges();
     JarcadeAdmin.loadServerUploads();
+    JarcadeAdmin.loadServerUsers();
+    JarcadeAdmin.loadServerReports();
 
     // Sidebar Toggle — desktop collapse / mobile slide-in
     const shell = document.querySelector('.admin-shell');

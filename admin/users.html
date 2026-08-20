@@ -42,7 +42,7 @@
         <a href="uploads.html" class="sidebar-link">
           <i class="fa-solid fa-cloud-arrow-up"></i>
           <span>Uploads / Pending</span>
-          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge">37</span>
+          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge" style="display:none">0</span>
         </a>
         <a href="users.html" class="sidebar-link active">
           <i class="fa-solid fa-users"></i>
@@ -51,7 +51,7 @@
         <a href="reports.html" class="sidebar-link">
           <i class="fa-solid fa-flag"></i>
           <span>Reports</span>
-          <span class="sidebar-badge badge-red" id="sidebarReportsBadge">12</span>
+          <span class="sidebar-badge badge-red" id="sidebarReportsBadge" style="display:none">0</span>
         </a>
         <a href="test.html" class="sidebar-link">
           <i class="fa-solid fa-vial"></i>
@@ -209,7 +209,7 @@
 
         // 1. Search
         const q = searchInput.value.trim().toLowerCase();
-        if (q) users = users.filter(u => u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+        if (q) users = users.filter(u => (u.username || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
 
         // 2. Role
         if (filterRole.value !== 'All') users = users.filter(u => u.role === filterRole.value);
@@ -218,8 +218,8 @@
         if (filterStatus.value !== 'All') users = users.filter(u => u.status === filterStatus.value);
 
         // 4. Sort
-        if (sortUsers.value === 'played') users.sort((a, b) => b.gamesPlayed - a.gamesPlayed);
-        else if (sortUsers.value === 'uploads') users.sort((a, b) => b.gamesUploaded - a.gamesUploaded);
+        if (sortUsers.value === 'played') users.sort((a, b) => (b.gamesPlayed || 0) - (a.gamesPlayed || 0));
+        else if (sortUsers.value === 'uploads') users.sort((a, b) => (b.gamesUploaded || 0) - (a.gamesUploaded || 0));
         else if (sortUsers.value === 'recent') users.reverse();
 
         countText.textContent = `Showing ${users.length} users`;
@@ -228,8 +228,10 @@
         if (users.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="10" style="padding: 40px; text-align: center; color: var(--text-muted);">
-                No user accounts found matching your query.
+              <td colspan="10" style="padding: 60px; text-align: center;">
+                <i class="fa-solid fa-users" style="font-size:2.5rem; color:var(--text-dim); display:block; margin-bottom:12px;"></i>
+                <div style="font-size:1rem; font-weight:700; color:#fff; margin-bottom:6px;">No Users Found</div>
+                <div style="color:var(--text-muted); font-size:0.85rem;">No user accounts found matching your query.</div>
               </td>
             </tr>
           `;
@@ -241,10 +243,10 @@
             <td><input type="checkbox" class="user-row-cb" value="${u.id}"></td>
             <td>
               <div class="table-user-cell">
-                <div class="user-avatar" style="width:36px; height:36px; font-size:0.8rem; flex-shrink:0;">${u.avatar}</div>
+                <div class="user-avatar" style="width:36px; height:36px; font-size:0.8rem; flex-shrink:0;">${u.avatar || 'JA'}</div>
                 <div>
-                  <div class="table-user-name">${u.username}</div>
-                  <div class="table-user-email">${u.email}</div>
+                  <div class="table-user-name">${u.username || u.email?.split('@')[0] || 'User'}</div>
+                  <div class="table-user-email">${u.email || ''}</div>
                 </div>
               </div>
             </td>
@@ -255,12 +257,12 @@
                 <option value="Super Admin" ${u.role === 'Super Admin' ? 'selected' : ''}>Super Admin</option>
               </select>
             </td>
-            <td>${u.dateJoined}</td>
-            <td>${u.lastActive}</td>
-            <td><strong>${u.gamesPlayed}</strong></td>
-            <td>${u.playTimeHours} hrs</td>
-            <td><strong>${u.gamesUploaded}</strong></td>
-            <td><span class="badge ${u.status === 'Active' ? 'badge-active' : 'badge-suspended'}">${u.status}</span></td>
+            <td>${u.dateJoined || '—'}</td>
+            <td>${u.lastActive || '—'}</td>
+            <td><strong>${u.gamesPlayed || 0}</strong></td>
+            <td>${(u.playTimeHours || 0).toFixed ? (u.playTimeHours || 0).toFixed(1) : u.playTimeHours || 0} hrs</td>
+            <td><strong>${u.gamesUploaded || 0}</strong></td>
+            <td><span class="badge ${u.status === 'Active' ? 'badge-active' : 'badge-suspended'}">${u.status || 'Active'}</span></td>
             <td>
               <div class="action-btns">
                 <button type="button" class="btn-icon" title="View Full Profile" onclick="viewUserProfile('${u.id}')">
@@ -278,16 +280,10 @@
         `).join('');
       };
 
-      // Change User Role
-      window.changeUserRole = (id, newRole) => {
-        const users = JarcadeAdmin.getUsers();
-        const u = users.find(x => x.id === id);
-        if (!u) return;
-
-        u.role = newRole;
-        JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
-        JarcadeAdmin.logActivity('fa-solid fa-user-shield', `Role updated: <strong>${u.username}</strong> changed to ${newRole}`, 'Admin', 'Admin');
-        JarcadeAdmin.showToast(`Updated role for ${u.username} to ${newRole}`, 'success');
+      // Change User Role — calls backend API
+      window.changeUserRole = async (id, newRole) => {
+        await JarcadeAdmin.changeUserRole(id, newRole);
+        JarcadeAdmin.logActivity('fa-solid fa-user-shield', `Role updated to ${newRole}`, 'Admin', 'Admin');
       };
 
       // View Profile Modal
@@ -345,7 +341,7 @@
         overlay.querySelectorAll('.modal-close-btn').forEach(btn => btn.onclick = () => overlay.remove());
       };
 
-      // Toggle Suspend Account
+      // Toggle Suspend Account — calls backend API
       window.toggleSuspendUser = (id) => {
         const users = JarcadeAdmin.getUsers();
         const u = users.find(x => x.id === id);
@@ -377,29 +373,24 @@
           overlay.querySelector('.modal-close-btn').onclick = close;
           overlay.querySelector('.modal-cancel-btn').onclick = close;
 
-          overlay.querySelector('#confirmSuspendBtn').onclick = () => {
+          overlay.querySelector('#confirmSuspendBtn').onclick = async () => {
             const reason = overlay.querySelector('#suspendReasonInput').value.trim();
             if (!reason) {
               JarcadeAdmin.showToast('Suspension reason is required', 'danger');
               return;
             }
-            u.status = 'Suspended';
-            JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
-            JarcadeAdmin.logActivity('fa-solid fa-ban', `User suspended: <strong>${u.username}</strong> (Reason: ${reason})`, 'Admin', 'User');
-            JarcadeAdmin.showToast(`Suspended ${u.username}`, 'danger');
             close();
-            window.renderUsersTable();
+            await JarcadeAdmin.changeUserStatus(id, 'Suspended');
+            JarcadeAdmin.logActivity('fa-solid fa-ban', `User suspended: <strong>${u.username}</strong> (${reason})`, 'Admin', 'User');
           };
         } else {
-          u.status = 'Active';
-          JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
-          JarcadeAdmin.logActivity('fa-solid fa-check', `User unsuspended: <strong>${u.username}</strong>`, 'Admin', 'User');
-          JarcadeAdmin.showToast(`Unsuspended ${u.username}`, 'success');
-          window.renderUsersTable();
+          JarcadeAdmin.changeUserStatus(id, 'Active').then(() => {
+            JarcadeAdmin.logActivity('fa-solid fa-check', `User unsuspended: <strong>${u.username}</strong>`, 'Admin', 'User');
+          });
         }
       };
 
-      // Delete User Account
+      // Delete User Account — calls backend API
       window.deleteUserAccount = (id) => {
         const users = JarcadeAdmin.getUsers();
         const u = users.find(x => x.id === id);
@@ -407,19 +398,11 @@
 
         JarcadeAdmin.confirmModal({
           title: `Delete User Account: ${u.username}`,
-          message: `Are you sure you want to permanently delete account "${u.username}"? All associated data will be removed.`,
+          message: `Are you sure you want to permanently delete account "${u.username}"? This action cannot be undone.`,
           confirmText: 'CONFIRM',
-          onConfirm: () => {
-            const updated = users.filter(x => x.id !== id);
-            JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, updated);
-            try {
-              const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
-              const nextAll = allUsers.filter(x => x.id !== id && x.email?.toLowerCase() !== u.email?.toLowerCase());
-              localStorage.setItem('jarcade_all_users', JSON.stringify(nextAll));
-            } catch (e) {}
+          onConfirm: async () => {
+            await JarcadeAdmin.apiDeleteUser(id);
             JarcadeAdmin.logActivity('fa-solid fa-trash-can', `User account deleted: <strong>${u.username}</strong>`, 'Admin', 'User');
-            JarcadeAdmin.showToast(`Deleted user ${u.username}`, 'danger');
-            window.renderUsersTable();
           }
         });
       };
@@ -446,19 +429,13 @@
             title: `Bulk Delete (${selectedIds.length} User Accounts)`,
             message: `Are you sure you want to permanently delete ${selectedIds.length} selected user accounts? This action cannot be undone.`,
             confirmText: 'CONFIRM',
-            onConfirm: () => {
-              let users = JarcadeAdmin.getUsers();
-              users = users.filter(u => !selectedIds.includes(u.id));
-              JarcadeAdmin.setStore(JarcadeAdmin.KEYS.USERS, users);
-              try {
-                const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
-                const nextAll = allUsers.filter(u => !selectedIds.includes(u.id));
-                localStorage.setItem('jarcade_all_users', JSON.stringify(nextAll));
-              } catch (e) {}
+            onConfirm: async () => {
+              for (const uid of selectedIds) {
+                await JarcadeAdmin.apiDeleteUser(uid);
+              }
               JarcadeAdmin.logActivity('fa-solid fa-trash-can', `Bulk deleted ${selectedIds.length} user accounts`, 'Admin', 'User');
               JarcadeAdmin.showToast(`Successfully deleted ${selectedIds.length} user accounts`, 'danger');
               if (selectAllCb) selectAllCb.checked = false;
-              window.renderUsersTable();
             }
           });
         });

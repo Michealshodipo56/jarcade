@@ -42,7 +42,7 @@
         <a href="uploads.html" class="sidebar-link">
           <i class="fa-solid fa-cloud-arrow-up"></i>
           <span>Uploads / Pending</span>
-          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge">37</span>
+          <span class="sidebar-badge badge-purple" id="sidebarUploadsBadge" style="display:none">0</span>
         </a>
         <a href="users.html" class="sidebar-link">
           <i class="fa-solid fa-users"></i>
@@ -51,7 +51,7 @@
         <a href="reports.html" class="sidebar-link active">
           <i class="fa-solid fa-flag"></i>
           <span>Reports</span>
-          <span class="sidebar-badge badge-red" id="sidebarReportsBadge">12</span>
+          <span class="sidebar-badge badge-red" id="sidebarReportsBadge" style="display:none">0</span>
         </a>
         <a href="test.html" class="sidebar-link">
           <i class="fa-solid fa-vial"></i>
@@ -341,32 +341,18 @@
         };
       };
 
-      // Resolve Report
-      window.resolveReport = (id) => {
-        const reports = JarcadeAdmin.getReports();
-        const r = reports.find(x => x.id === id);
-        if (!r) return;
-
-        r.status = 'Resolved';
-        JarcadeAdmin.setStore(JarcadeAdmin.KEYS.REPORTS, reports);
-        JarcadeAdmin.logActivity('fa-solid fa-check', `Report resolved for <strong>${r.gameName}</strong>`, 'Admin', 'Report');
-        JarcadeAdmin.showToast(`Report marked as Resolved`, 'success');
-        window.renderReportsTable();
-        JarcadeAdmin.updateBadges();
+      // Resolve Report — calls backend API
+      window.resolveReport = async (id) => {
+        const r = JarcadeAdmin.getReports().find(x => x.id === id);
+        await JarcadeAdmin.updateReportStatus(id, 'Resolved');
+        JarcadeAdmin.logActivity('fa-solid fa-check', `Report resolved for <strong>${r?.gameName || 'game'}</strong>`, 'Admin', 'Report');
       };
 
-      // Dismiss Report
-      window.dismissReport = (id) => {
-        const reports = JarcadeAdmin.getReports();
-        const r = reports.find(x => x.id === id);
-        if (!r) return;
-
-        r.status = 'Dismissed';
-        JarcadeAdmin.setStore(JarcadeAdmin.KEYS.REPORTS, reports);
-        JarcadeAdmin.logActivity('fa-solid fa-xmark', `Report dismissed for <strong>${r.gameName}</strong>`, 'Admin', 'Report');
-        JarcadeAdmin.showToast(`Report dismissed`, 'info');
-        window.renderReportsTable();
-        JarcadeAdmin.updateBadges();
+      // Dismiss Report — calls backend API
+      window.dismissReport = async (id) => {
+        const r = JarcadeAdmin.getReports().find(x => x.id === id);
+        await JarcadeAdmin.updateReportStatus(id, 'Dismissed');
+        JarcadeAdmin.logActivity('fa-solid fa-xmark', `Report dismissed for <strong>${r?.gameName || 'game'}</strong>`, 'Admin', 'Report');
       };
 
       // Tab switching
@@ -388,22 +374,24 @@
       };
 
       // Bulk Actions
-      document.getElementById('bulkResolveReportsBtn').onclick = () => {
+      document.getElementById('bulkResolveReportsBtn').onclick = async () => {
         const selected = Array.from(document.querySelectorAll('.report-row-cb:checked')).map(cb => cb.value);
         if (selected.length === 0) {
           JarcadeAdmin.showToast('Select at least one report row', 'info');
           return;
         }
-        selected.forEach(id => window.resolveReport(id));
+        for (const id of selected) await window.resolveReport(id);
+        JarcadeAdmin.showToast(`${selected.length} reports resolved`, 'success');
       };
 
-      document.getElementById('bulkDismissReportsBtn').onclick = () => {
+      document.getElementById('bulkDismissReportsBtn').onclick = async () => {
         const selected = Array.from(document.querySelectorAll('.report-row-cb:checked')).map(cb => cb.value);
         if (selected.length === 0) {
           JarcadeAdmin.showToast('Select at least one report row', 'info');
           return;
         }
-        selected.forEach(id => window.dismissReport(id));
+        for (const id of selected) await window.dismissReport(id);
+        JarcadeAdmin.showToast(`${selected.length} reports dismissed`, 'info');
       };
 
       window.renderReportsTable();
