@@ -65,7 +65,7 @@
       authSub.textContent = isSignup
         ? 'Enter your details to join JARCADE.'
         : isForgot
-          ? 'We’ll send a reset link for your account.'
+          ? 'We’ll email you a verification link. Open it to continue.'
           : 'Sign in to continue playing.';
     }
 
@@ -249,20 +249,10 @@
       JarcadeAuth.setButtonLoading(btn, true, 'Sending…');
       try {
         const data = await JarcadeAuth.forgotPassword(email);
-        const token = data.resetToken || (data.resetUrl
-          ? new URL(data.resetUrl, window.location.href).searchParams.get('token')
-          : '');
-
-        if (token) {
-          const resetHref = `reset-password.html?token=${encodeURIComponent(token)}`;
-          JarcadeAuth.showAuthSuccess('Reset link ready. Continue to choose a new password.');
-          if (continueBtn) {
-            continueBtn.href = resetHref;
-            continueBtn.hidden = false;
-          }
-        } else {
-          JarcadeAuth.showAuthSuccess(data.message || 'If an account exists for that email, reset instructions have been sent.');
-        }
+        JarcadeAuth.showAuthSuccess(
+          data.message ||
+            'Check your email. Click Verify on the message we sent — that unlocks the reset step.'
+        );
       } catch (err) {
         JarcadeAuth.showAuthError(err.message || 'Could not start password reset.');
       } finally {
@@ -286,6 +276,16 @@
 
   const params = new URLSearchParams(window.location.search);
   const startSignup = params.get('signup') === '1' || params.get('mode') === 'signup';
-  const startForgot = params.get('forgot') === '1' || params.get('mode') === 'forgot';
+  const resetToken = params.get('token') || params.get('resetToken');
+  const startForgot = resetToken || params.get('forgot') === '1' || params.get('mode') === 'forgot';
   setMode(startForgot ? 'forgot' : startSignup ? 'signup' : 'login');
+
+  if (resetToken) {
+    const continueBtn = document.getElementById('forgotContinue');
+    if (continueBtn) {
+      continueBtn.href = `reset-password.html?token=${encodeURIComponent(resetToken)}`;
+      continueBtn.hidden = false;
+    }
+    JarcadeAuth.showAuthSuccess('Email verified. Continue to choose a new password.');
+  }
 }());
