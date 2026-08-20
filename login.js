@@ -95,7 +95,7 @@
       authSub.textContent = isSignup
         ? 'Enter your details to join JARCADE.'
         : isForgot
-          ? 'We’ll email you a verification link. Open it to continue.'
+          ? 'We’ll email you a link. Tap Verify email to choose a new password.'
           : 'Sign in to continue playing.';
     }
 

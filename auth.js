@@ -525,8 +525,12 @@
   }
 
   function clearLocalAccountData() {
+    const user = getUser();
+    const userId = user?.id || '';
+    const email = String(user?.email || '').trim().toLowerCase();
+    const owner = userId ? `user-${userId}` : 'guest';
+
     try {
-      const owner = getUser()?.id ? `user-${getUser().id}` : 'guest';
       const uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
       if (Array.isArray(uploads)) {
         localStorage.setItem(
@@ -537,9 +541,51 @@
     } catch {
       /* ignore */
     }
+
+    if (email) {
+      localStorage.removeItem(oauthPasswordStorageKey(email));
+    }
+
+    if (userId) {
+      try {
+        const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
+        if (Array.isArray(allUsers)) {
+          localStorage.setItem(
+            'jarcade_all_users',
+            JSON.stringify(allUsers.filter((u) => u.id !== userId && String(u.email || '').toLowerCase() !== email))
+          );
+        }
+      } catch {
+        /* ignore */
+      }
+
+      try {
+        const friends = JSON.parse(localStorage.getItem('jarcadeFriends') || '{}');
+        if (friends && typeof friends === 'object' && friends[userId]) {
+          delete friends[userId];
+          localStorage.setItem('jarcadeFriends', JSON.stringify(friends));
+        }
+      } catch {
+        /* ignore */
+      }
+
+      localStorage.removeItem(`jarcadeFriendUploadSeen:${userId}`);
+
+      try {
+        const pending = JSON.parse(localStorage.getItem('jarcadePendingNotifs') || '{}');
+        if (pending && typeof pending === 'object' && pending[userId]) {
+          delete pending[userId];
+          localStorage.setItem('jarcadePendingNotifs', JSON.stringify(pending));
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     localStorage.removeItem('jarcadeRecentPlays');
     localStorage.removeItem('favourites');
     localStorage.removeItem('jarcadeNotifications');
+    window.JarcadeUI?.clearRememberedLoginEmail?.();
   }
 
   async function deleteAccount() {
