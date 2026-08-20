@@ -10,6 +10,7 @@
   const LOCAL_FAV_KEY = 'favourites';
   const DEV_TOKEN_PREFIX = 'dev-mock-';
   const OAUTH_PASS_PREFIX = 'jarcadeOAuthPass:';
+  const OAUTH_INTENT_KEY = 'jarcadeOAuthIntent';
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
@@ -568,42 +569,44 @@
     return false;
   }
 
+  function oauthIntentFrom(value) {
+    return String(value || '').trim().toLowerCase() === 'signup' ? 'signup' : 'login';
+  }
+
+  function rememberOAuthIntent(intent) {
+    try {
+      sessionStorage.setItem(OAUTH_INTENT_KEY, oauthIntentFrom(intent));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function consumeOAuthIntent() {
+    let stored = '';
+    try {
+      stored = sessionStorage.getItem(OAUTH_INTENT_KEY) || '';
+      sessionStorage.removeItem(OAUTH_INTENT_KEY);
+    } catch {
+      stored = '';
+    }
+    const params = new URLSearchParams(window.location.search);
+    return oauthIntentFrom(params.get('oauth_intent') || stored || 'login');
+  }
+
   async function completeSocialSignIn(accessToken) {
     const profile = profileFromSupabaseToken(accessToken);
-
-    try {
-      await wakeUpApi();
-      const attempts = [
-        { path: '/auth/oauth', body: { accessToken } },
-        { path: '/auth/login', body: { supabaseAccessToken: accessToken, accessToken } },
-      ];
-
-      for (const attempt of attempts) {
-        const result = await apiRequest(attempt.path, {
-          method: 'POST',
-          body: JSON.stringify(attempt.body),
-        });
-        if (result.ok && result.data?.token) {
-          return persistSession(result.data.user, result.data.token, profile);
-        }
-      }
-    } catch {
-      /* continue to fallback if API is unreachable or fails */
+    const intent = consumeOAuthIntent();
+    await wakeUpApi();
+    const result = await apiRequest('/auth/oauth', {
+      method: 'POST',
+      body: JSON.stringify({ accessToken, intent }),
+    });
+    if (result.ok && result.data?.token) {
+      return persistSession(result.data.user, result.data.token, profile);
     }
-
-    // Fallback: create session directly from valid Supabase OAuth token profile
-    const localUser = {
-      id: profile.sub || `google-${Date.now()}`,
-      email: profile.email,
-      display: profile.name,
-      displayName: profile.name,
-      username: profile.name,
-      avatarUrl: profile.avatarUrl,
-      role: 'Player',
-      provider: 'Google',
-      joinedAt: new Date().toISOString(),
-    };
-    return persistSession(localUser, accessToken, profile);
+    throw new Error(errorFromResult(result, intent === 'signup'
+      ? 'Could not create your account.'
+      : 'No JARCADE account for this email. Sign up first.'));
   }
 
   async function consumeOAuthRedirect() {
@@ -617,8 +620,11 @@
     const token = params.get('oauth_token');
     const accessToken = hash.get('access_token') || params.get('access_token');
     const authCode = params.get('code') || hash.get('code');
+    const intentHint = params.get('oauth_intent');
 
     if (!error && !token && !accessToken && !authCode) return;
+
+    if (intentHint) rememberOAuthIntent(intentHint);
 
     const googleBtn = document.querySelector('.social-btn[aria-label="Continue with Google"]');
     const githubBtn = document.querySelector('.social-btn[aria-label="Continue with GitHub"]');
@@ -627,7 +633,7 @@
     notify('Finishing Google / GitHub sign-in…', 'info');
 
     const clean = new URL(window.location.href);
-    ['oauth_error', 'oauth_token', 'error', 'error_description', 'error_code', 'code', 'access_token'].forEach((key) => {
+    ['oauth_error', 'oauth_token', 'oauth_intent', 'error', 'error_description', 'error_code', 'code', 'access_token'].forEach((key) => {
       clean.searchParams.delete(key);
     });
     history.replaceState({}, '', clean.pathname + clean.search);
@@ -711,7 +717,9 @@
     window.setTimeout(go, message ? 350 : 0);
   }
 
-  function oauthStartUrl(provider) {
+  function oauthStartUrl(provider, intent) {
+    const resolved = oauthIntentFrom(intent);
+    rememberOAuthIntent(resolved);
     const returnTo = `${window.location.origin}${window.location.pathname}`;
     const supabaseUrl = String(window.JARCADE_SUPABASE_URL || PROD_SUPABASE_URL).replace(/\/$/, '');
     const q = new URLSearchParams({

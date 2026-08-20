@@ -156,13 +156,13 @@
   window.signInWithGoogle = function () {
     const btn = document.querySelector('.social-btn[aria-label="Continue with Google"]');
     JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
-    window.location.href = JarcadeAuth.oauthStartUrl('google');
+    window.location.href = JarcadeAuth.oauthStartUrl('google', mode === 'signup' ? 'signup' : 'login');
   };
 
   window.signInWithGitHub = function () {
     const btn = document.querySelector('.social-btn[aria-label="Continue with GitHub"]');
     JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
-    window.location.href = JarcadeAuth.oauthStartUrl('github');
+    window.location.href = JarcadeAuth.oauthStartUrl('github', mode === 'signup' ? 'signup' : 'login');
   };
 
   if (loginForm) {

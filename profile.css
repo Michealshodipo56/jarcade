@@ -183,6 +183,12 @@
   padding-bottom: 10px;
 }
 
+.profile-btn[hidden],
+.profile-actions [hidden],
+#panel-uploads .profile-empty-card a[hidden] {
+  display: none !important;
+}
+
 .profile-btn {
   display: inline-flex;
   align-items: center;

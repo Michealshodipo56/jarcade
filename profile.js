@@ -139,6 +139,12 @@
     }
   }
 
+  function sameId(a, b) {
+    const left = String(a || '').trim().toLowerCase();
+    const right = String(b || '').trim().toLowerCase();
+    return !!left && !!right && left === right;
+  }
+
   function userIdOf(game) {
     return window.JarcadeSocial?.uploaderIdFrom?.(game)
       || game?.userId
@@ -237,23 +243,31 @@
   }
 
   function applyOwnerChrome(user, isOwn) {
+    const me = window.JarcadeAuth?.getUser?.();
+    const own = !!(isOwn
+      || sameId(user?.id, me?.id)
+      || sameId(user?.email, me?.email));
     const editBtn = document.getElementById('profileEditBtn');
     const friendBtn = document.getElementById('profileFriendBtn');
     const gamesTab = document.querySelector('.profile-tab[data-tab="games"]');
     const emailRow = document.getElementById('profileEmail')?.closest('div');
     document.querySelectorAll('.profile-tab[data-tab="favourites"], .profile-tab[data-tab="stats"]').forEach((tab) => {
-      tab.hidden = !isOwn;
+      tab.hidden = !own;
     });
-    if (gamesTab) gamesTab.textContent = isOwn ? 'Games' : 'Uploaded games';
-    if (editBtn) editBtn.hidden = !isOwn;
-    if (emailRow) emailRow.hidden = !isOwn;
+    if (gamesTab) gamesTab.textContent = own ? 'Games' : 'Uploaded games';
+    if (editBtn) editBtn.hidden = !own;
+    if (emailRow) emailRow.hidden = !own;
     const uploadCta = document.querySelector('#panel-uploads .profile-empty-card a');
-    if (uploadCta) uploadCta.hidden = !isOwn;
+    if (uploadCta) uploadCta.hidden = !own;
 
     if (!friendBtn) return;
-    const official = user?.id === 'jarcade' || user?.official;
-    friendBtn.hidden = isOwn || official;
+    const official = sameId(user?.id, 'jarcade') || user?.official;
+    friendBtn.hidden = own || official;
     friendBtn.dataset.userId = user?.id || '';
+    if (friendBtn.hidden) {
+      friendBtn.classList.remove('is-friend');
+      return;
+    }
     syncFriendButton(user, friendBtn);
   }
 
@@ -407,7 +421,7 @@
           avatarFile,
           removeAvatar,
         });
-        fillProfile(user);
+        fillProfile(user, { isOwn: true });
         window.JarcadeAuth?.showAuthSuccess?.('Profile updated.');
         closeModal();
       } catch (err) {
@@ -481,7 +495,7 @@
       me = window.JarcadeAuth?.getUser?.();
     }
 
-    const isOwn = !viewId || (me?.id && viewId === me.id);
+    const isOwn = !viewId || sameId(viewId, me?.id);
     if (isOwn && !window.JarcadeAuth?.getToken?.()) {
       window.location.replace('login.html');
       return;

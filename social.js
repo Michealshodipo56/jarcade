@@ -136,7 +136,7 @@
       return data.user || data;
     } catch {
       const me = currentUser();
-      if (me?.id === id) return me;
+      if (me?.id && String(me.id).toLowerCase() === id.toLowerCase()) return me;
       throw new Error('That player could not be found.');
     }
   }
@@ -169,7 +169,9 @@
     }
     const id = String(userId || '').trim();
     if (!id || id === OFFICIAL_ID) throw new Error('You cannot add this account as a friend.');
-    if (id === currentUserId()) throw new Error('You cannot add yourself.');
+    if (id.toLowerCase() === String(currentUserId() || '').toLowerCase()) {
+      throw new Error('You cannot add yourself.');
+    }
 
     try {
       await api('/friends', {
