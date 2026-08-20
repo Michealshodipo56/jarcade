@@ -286,9 +286,14 @@
         const data = await JarcadeAuth.forgotPassword(email);
         JarcadeAuth.showAuthSuccess(
           data.message ||
-            'Check your email and tap Verify. Keep this tab open — Continue will appear here.'
+            'Check your email and tap Verify email to choose a new password.'
         );
-        startResetPoll(data.pendingId);
+        if (data.verifyUrl && continueBtn) {
+          continueBtn.href = data.verifyUrl;
+          continueBtn.hidden = false;
+          continueBtn.textContent = 'Verify Email Now →';
+        }
+        if (data.pendingId) startResetPoll(data.pendingId);
       } catch (err) {
         JarcadeAuth.showAuthError(err.message || 'Could not start password reset.');
       } finally {
