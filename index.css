@@ -1854,17 +1854,25 @@ html {
   margin-top: 14px;
 }
 
-.footer-socials a {
+.footer-socials a,
+.footer-socials span {
   color: rgba(255, 255, 255, 0.5);
   font-size: 1.5em;
   text-decoration: none;
   transition: all 0.25s ease;
+  display: inline-flex;
+  line-height: 1;
 }
 
 .footer-socials a:hover {
   color: #ffcc00;
   transform: translateY(-3px);
   filter: drop-shadow(0 4px 8px rgba(255, 204, 0, 0.4));
+}
+
+.footer-socials span {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .footer-nav {

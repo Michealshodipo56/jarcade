@@ -23,6 +23,36 @@
   const divider = document.querySelector('.auth-divider');
 
   let mode = 'login';
+  let resetPoll = null;
+
+  function stopResetPoll() {
+    if (resetPoll) {
+      clearInterval(resetPoll);
+      resetPoll = null;
+    }
+  }
+
+  function startResetPoll(pendingId) {
+    stopResetPoll();
+    if (!pendingId || !window.JarcadeAuth?.resetStatus) return;
+    const continueBtn = document.getElementById('forgotContinue');
+    const check = async () => {
+      try {
+        const data = await JarcadeAuth.resetStatus(pendingId);
+        if (!data?.verified || !data.resetToken) return;
+        stopResetPoll();
+        if (continueBtn) {
+          continueBtn.href = `reset-password.html?token=${encodeURIComponent(data.resetToken)}`;
+          continueBtn.hidden = false;
+        }
+        JarcadeAuth.showAuthSuccess('Email verified. Continue to choose a new password.');
+      } catch {
+        /* keep waiting */
+      }
+    };
+    check();
+    resetPoll = setInterval(check, 2500);
+  }
 
   function minPasswordMessage() {
     return `Password must be at least ${MIN_PASSWORD} characters.`;
@@ -88,6 +118,11 @@
         : 'JARCADE — Sign In';
 
     JarcadeAuth?.clearAuthBanner?.();
+    if (next !== 'forgot') {
+      stopResetPoll();
+      const continueBtn = document.getElementById('forgotContinue');
+      if (continueBtn) continueBtn.hidden = true;
+    }
   }
 
   window.switchToSignup = function () {
@@ -251,8 +286,9 @@
         const data = await JarcadeAuth.forgotPassword(email);
         JarcadeAuth.showAuthSuccess(
           data.message ||
-            'Check your email. Click Verify on the message we sent — that unlocks the reset step.'
+            'Check your email and tap Verify. Keep this tab open — Continue will appear here.'
         );
+        startResetPoll(data.pendingId);
       } catch (err) {
         JarcadeAuth.showAuthError(err.message || 'Could not start password reset.');
       } finally {
@@ -276,16 +312,6 @@
 
   const params = new URLSearchParams(window.location.search);
   const startSignup = params.get('signup') === '1' || params.get('mode') === 'signup';
-  const resetToken = params.get('token') || params.get('resetToken');
-  const startForgot = resetToken || params.get('forgot') === '1' || params.get('mode') === 'forgot';
+  const startForgot = params.get('forgot') === '1' || params.get('mode') === 'forgot';
   setMode(startForgot ? 'forgot' : startSignup ? 'signup' : 'login');
-
-  if (resetToken) {
-    const continueBtn = document.getElementById('forgotContinue');
-    if (continueBtn) {
-      continueBtn.href = `reset-password.html?token=${encodeURIComponent(resetToken)}`;
-      continueBtn.hidden = false;
-    }
-    JarcadeAuth.showAuthSuccess('Email verified. Continue to choose a new password.');
-  }
 }());

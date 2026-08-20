@@ -346,6 +346,10 @@
     });
   }
 
+  async function resetStatus(pendingId) {
+    return api('/auth/reset-status?pendingId=' + encodeURIComponent(String(pendingId || '')));
+  }
+
   async function resetPassword({ token, password, confirmPassword }) {
     await wakeUpApi();
     return api('/auth/reset-password', {
@@ -854,6 +858,7 @@
     logout,
     deleteAccount,
     forgotPassword,
+    resetStatus,
     resetPassword,
     restoreSession,
     refreshUser,
