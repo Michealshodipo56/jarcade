@@ -401,9 +401,10 @@ function getLocalStarState() {
     return {
       counts: raw.counts && typeof raw.counts === 'object' ? raw.counts : {},
       mine: raw.mine && typeof raw.mine === 'object' ? raw.mine : {},
+      byUser: raw.byUser && typeof raw.byUser === 'object' ? raw.byUser : {},
     };
   } catch {
-    return { counts: {}, mine: {} };
+    return { counts: {}, mine: {}, byUser: {} };
   }
 }
 
@@ -411,6 +412,7 @@ function saveLocalStarState(state) {
   localStorage.setItem(STAR_STORAGE_KEY, JSON.stringify({
     counts: state.counts || {},
     mine: state.mine || {},
+    byUser: state.byUser || {},
   }));
 }
 
@@ -582,6 +584,7 @@ async function incrementVote(element) {
   const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
   let finalCount = optimisticCount;
   let finalStarred = nextStarred;
+  let usedLocalFallback = !apiBase;
 
   try {
     if (apiBase) {
@@ -600,32 +603,50 @@ async function incrementVote(element) {
             method: 'DELETE',
             headers,
           });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Could not update star.');
-      }
       const data = await res.json().catch(() => ({}));
-      if (typeof data.count === 'number') finalCount = data.count;
-      if (typeof data.starred === 'boolean') finalStarred = data.starred;
-    } else {
-      const local = getLocalStarState();
-      local.counts[voteKey] = finalCount;
-      if (finalStarred) local.mine[voteKey] = true;
-      else delete local.mine[voteKey];
-      saveLocalStarState(local);
+      if (!res.ok) {
+        // Table missing / API not ready — keep the star locally so the UI still works.
+        if (res.status >= 500 || res.status === 404 || res.status === 503) {
+          usedLocalFallback = true;
+        } else {
+          throw new Error(data.error || data.message || `Could not update star (${res.status}).`);
+        }
+      } else {
+        if (typeof data.count === 'number') finalCount = data.count;
+        if (typeof data.starred === 'boolean') finalStarred = data.starred;
+      }
     }
   } catch (err) {
-    applyStarStateToAll(voteKey, currentCount, currentlyStarred);
-    if (typeof showNotification === 'function') {
-      showNotification(err.message || 'Could not update star.', 'error');
+    // Network / cold-start failures: keep optimistic local star.
+    usedLocalFallback = true;
+    if (!/failed to fetch|network|timeout|awaking|cold/i.test(String(err.message || ''))) {
+      // keep going with local fallback
     }
-    return;
   }
 
   const local = getLocalStarState();
-  local.counts[voteKey] = finalCount;
-  if (finalStarred) local.mine[voteKey] = true;
-  else delete local.mine[voteKey];
+  const userKey = window.JarcadeAuth.getUser().id;
+  if (!local.byUser || typeof local.byUser !== 'object') local.byUser = {};
+  if (!local.byUser[userKey] || typeof local.byUser[userKey] !== 'object') local.byUser[userKey] = {};
+
+  if (finalStarred) {
+    if (!local.byUser[userKey][voteKey]) {
+      local.counts[voteKey] = Math.max(1, (Number(local.counts[voteKey]) || 0) + (currentlyStarred ? 0 : 1));
+    }
+    local.byUser[userKey][voteKey] = true;
+    local.mine[voteKey] = true;
+  } else {
+    if (local.byUser[userKey][voteKey]) {
+      local.counts[voteKey] = Math.max(0, (Number(local.counts[voteKey]) || 1) - 1);
+    }
+    delete local.byUser[userKey][voteKey];
+    delete local.mine[voteKey];
+  }
+  if (!usedLocalFallback) {
+    local.counts[voteKey] = finalCount;
+  } else {
+    finalCount = Number(local.counts[voteKey]) || (finalStarred ? 1 : 0);
+  }
   saveLocalStarState(local);
   applyStarStateToAll(voteKey, finalCount, finalStarred);
 
