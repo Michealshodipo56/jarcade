@@ -1,12 +1,9 @@
 /**
- * JARCADE — activity notifications store (bell badge + inbox page)
- * Extensible via type registry; persisted in localStorage.
+ * JARCADE — activity notifications (bell badge + inbox page)
+ * Backed by GET/POST/DELETE /api/notifications (in-memory cache, no localStorage).
  */
 (function (global) {
   'use strict';
-
-  const STORAGE_KEY = 'jarcadeNotifications';
-  const READ_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
   /** @type {Record<string, { category: string, icon: string, system?: boolean }>} */
   const TYPE_META = {
@@ -15,149 +12,79 @@
     friend: { category: 'social', icon: 'fa-user-plus', system: false },
   };
 
-  function hoursAgo(h) {
-    return new Date(Date.now() - h * 3600 * 1000).toISOString();
+  let itemsCache = [];
+  let syncPromise = null;
+
+  function isLoggedIn() {
+    return !!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id);
   }
 
-  function daysAgo(d) {
-    return new Date(Date.now() - d * 86400000).toISOString();
+  function api(path, options) {
+    if (typeof window.JarcadeAuth?.api === 'function') {
+      return window.JarcadeAuth.api(path, options);
+    }
+    throw new Error('Auth API unavailable');
   }
 
-  function defaultSeed(displayName) {
-    const name = displayName || 'Player';
-    return [
-      {
-        id: 'welcome-1',
-        type: 'welcome',
-        pinned: true,
-        read: false,
-        createdAt: hoursAgo(1),
-        actor: null,
-        textParts: null,
-        href: 'games.html',
-        game: null
-      },
-      {
-        id: 'upload-1',
-        type: 'game_upload',
-        pinned: false,
-        read: false,
-        createdAt: hoursAgo(3),
-        actor: { name: 'NeonPulse', initials: 'NP' },
-        game: {
-          id: 'asphalt',
-          name: 'Asphalt 4',
-          thumb: 'images/game5.jpg'
-        },
-        href: 'games.html',
-        textParts: null
-      },
-      {
-        id: 'upload-2',
-        type: 'game_upload',
-        pinned: false,
-        read: false,
-        createdAt: new Date(Date.now() - 26 * 3600 * 1000).toISOString(),
-        actor: { name: 'JarKnight', initials: 'JK' },
-        game: {
-          id: 'doom-rpg',
-          name: 'Doom RPG',
-          thumb: 'images/game2.png'
-        },
-        href: 'games.html',
-        textParts: null
-      },
-      {
-        id: 'upload-3',
-        type: 'game_upload',
-        pinned: false,
-        read: true,
-        readAt: daysAgo(4),
-        createdAt: daysAgo(4),
-        actor: { name: 'PixelForge', initials: 'PF' },
-        game: {
-          id: 'sonic',
-          name: 'Sonic Jump',
-          thumb: 'images/game7.jpg'
-        },
-        href: 'games.html',
-        textParts: null
+  function mapServerNotification(n) {
+    const actorName = n.actorName || n.actor_name || '';
+    return {
+      id: n.id,
+      type: n.type || 'game_upload',
+      pinned: false,
+      read: !!n.read,
+      createdAt: n.createdAt || n.created_at || new Date().toISOString(),
+      actor: actorName
+        ? { name: actorName, initials: String(actorName).replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'JA' }
+        : null,
+      game: (n.gameId || n.game_id)
+        ? { id: n.gameId || n.game_id, name: n.gameName || n.game_name || 'a game', thumb: '' }
+        : null,
+      href: n.href || 'games.html',
+      textParts: null,
+    };
+  }
+
+  function clearCache() {
+    itemsCache = [];
+    syncPromise = null;
+  }
+
+  async function syncFromServer() {
+    if (!isLoggedIn()) {
+      clearCache();
+      syncBadge();
+      return [];
+    }
+    if (syncPromise) return syncPromise;
+
+    syncPromise = (async () => {
+      try {
+        const data = await api('/notifications');
+        const list = Array.isArray(data.notifications) ? data.notifications : [];
+        itemsCache = list.map(mapServerNotification);
+        syncBadge();
+        return itemsCache.slice();
+      } catch {
+        itemsCache = [];
+        syncBadge();
+        return [];
+      } finally {
+        syncPromise = null;
       }
-    ];
-  }
+    })();
 
-  function readTimestamp(n) {
-    if (n.readAt) return new Date(n.readAt).getTime();
-    if (n.read && n.createdAt) return new Date(n.createdAt).getTime();
-    return 0;
-  }
-
-  function isExpiredRead(n) {
-    if (!n.read) return false;
-    const t = readTimestamp(n);
-    if (!t) return false;
-    return Date.now() - t >= READ_TTL_MS;
-  }
-
-  function pruneExpired(items) {
-    return items.filter((n) => !isExpiredRead(n));
-  }
-
-  function loadRaw() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-
-  function save(state) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-
-  function ensureSeeded() {
-    let state = loadRaw();
-    if (state && state.version === 2 && Array.isArray(state.items)) {
-      const pruned = pruneExpired(state.items);
-      if (pruned.length !== state.items.length) {
-        state.items = pruned;
-        save(state);
-      }
-      if (state.items.length) return state;
-    }
-    let display = 'Player';
-    try {
-      const u = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
-      if (u && u.display) display = u.display;
-    } catch { /* ignore */ }
-    // Only seed demo data on first visit (no prior store)
-    if (!state) {
-      state = { version: 2, items: defaultSeed(display) };
-      save(state);
-      return state;
-    }
-    state.version = 2;
-    state.items = pruneExpired(state.items || []);
-    save(state);
-    return state;
+    return syncPromise;
   }
 
   function getItems() {
-    return ensureSeeded().items.slice();
-  }
-
-  function updateItems(mutator) {
-    const state = ensureSeeded();
-    state.items = pruneExpired(mutator(state.items.slice()));
-    save(state);
-    syncBadge();
-    return state.items;
+    return itemsCache.slice();
   }
 
   function hasUnread() {
-    return getItems().some((n) => !n.read);
+    const alertsOn = window.JarcadeSettings?.get?.()?.activityAlerts !== false;
+    if (!alertsOn) return false;
+    return itemsCache.some((n) => !n.read);
   }
 
   function stampRead(n) {
@@ -165,31 +92,51 @@
     return { ...n, read: true, readAt: n.readAt || new Date().toISOString() };
   }
 
-  function markAllRead() {
-    return updateItems((items) => items.map(stampRead));
+  async function markAllRead() {
+    itemsCache = itemsCache.map(stampRead);
+    syncBadge();
+    if (!isLoggedIn()) return itemsCache.slice();
+    try {
+      await api('/notifications/read', { method: 'POST', body: '{}' });
+    } catch {
+      /* keep local read state */
+    }
+    return itemsCache.slice();
   }
 
   function markRead(id) {
-    return updateItems((items) =>
-      items.map((n) => (n.id === id ? stampRead(n) : n))
-    );
+    itemsCache = itemsCache.map((n) => (n.id === id ? stampRead(n) : n));
+    syncBadge();
+    return itemsCache.slice();
   }
 
   function addItem(item) {
     if (!item || !item.id) return getItems();
-    return updateItems((items) => {
-      if (items.some((n) => n.id === item.id)) return items;
-      return [{
-        pinned: false,
-        read: false,
-        createdAt: new Date().toISOString(),
-        actor: null,
-        game: null,
-        href: 'games.html',
-        textParts: null,
-        ...item,
-      }, ...items];
-    });
+    if (itemsCache.some((n) => n.id === item.id)) return getItems();
+    itemsCache = [{
+      pinned: false,
+      read: false,
+      createdAt: new Date().toISOString(),
+      actor: null,
+      game: null,
+      href: 'games.html',
+      textParts: null,
+      ...item,
+    }, ...itemsCache];
+    syncBadge();
+    return itemsCache.slice();
+  }
+
+  async function clearAll() {
+    itemsCache = [];
+    syncBadge();
+    if (!isLoggedIn()) return [];
+    try {
+      await api('/notifications', { method: 'DELETE' });
+    } catch {
+      /* ignore */
+    }
+    return [];
   }
 
   function getTypeMeta(type) {
@@ -226,6 +173,14 @@
     return 'earlier';
   }
 
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function buildMessage(n, viewerName) {
     if (n.type === 'welcome') {
       const who = viewerName || 'Player';
@@ -256,14 +211,6 @@
     return { html: escapeHtml(n.message || 'Notification'), plain: n.message || 'Notification' };
   }
 
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   function syncBadge() {
     const unread = hasUnread();
     document.querySelectorAll('.header-notif-btn').forEach((btn) => {
@@ -276,27 +223,38 @@
     });
   }
 
-  const api = {
+  const inboxApi = {
     TYPE_META,
     getItems,
     addItem,
     markAllRead,
     markRead,
+    clearAll,
     hasUnread,
     getTypeMeta,
     formatRelativeTime,
     dayBucket,
     buildMessage,
     syncBadge,
-    ensureSeeded,
-    escapeHtml
+    syncFromServer,
+    clearCache,
+    escapeHtml,
+    ensureSeeded: syncFromServer,
+    refreshBadge: syncBadge,
   };
 
-  global.JarcadeNotifInbox = api;
+  global.JarcadeNotifInbox = inboxApi;
 
   function bootBadge() {
-    ensureSeeded();
-    syncBadge();
+    const run = () => {
+      syncFromServer().catch(() => {});
+    };
+    if (window.JarcadeAuth?.whenReady) {
+      window.JarcadeAuth.whenReady().then(run).catch(run);
+    } else {
+      run();
+    }
+    document.addEventListener('jarcade:auth-changed', run);
   }
 
   if (document.readyState === 'loading') {

@@ -24,10 +24,12 @@
 
   function readRecentPlays() {
     try {
-      const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+      const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
       if (settings.privatePlayHistory) return [];
-      const list = JSON.parse(localStorage.getItem('jarcadeRecentPlays') || '[]');
-      return Array.isArray(list) ? list : [];
+      if (typeof window.getRecentPlays === 'function') {
+        return window.getRecentPlays() || [];
+      }
+      return [];
     } catch {
       return [];
     }
@@ -205,7 +207,7 @@
         gamesEmpty.hidden = theirUploads.length > 0;
       } else {
         try {
-          const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+          const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
           if (settings.privatePlayHistory) {
             gamesEmpty.textContent = 'Play history is private — change this in Settings.';
             gamesEmpty.hidden = false;
@@ -228,7 +230,7 @@
         uploadsCard.textContent = `${name} shares games with the arcade from this profile.`;
       } else {
         try {
-          const settings = JSON.parse(localStorage.getItem('jarcadeSettings') || '{}');
+          const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
           uploadsCard.textContent = settings.privateUploads
             ? 'Your uploads are private — they stay off the public arcade feed. Manage this in Settings.'
             : 'Upload your favourite J2ME jars and grow the arcade.';
@@ -514,6 +516,12 @@
     }
     if (isOwn && typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer().catch(() => {});
+    }
+    if (isOwn && typeof window.syncRecentPlaysFromServer === 'function') {
+      await window.syncRecentPlaysFromServer().catch(() => {});
+    }
+    if (isOwn && typeof window.JarcadeSettings?.syncFromServer === 'function') {
+      await window.JarcadeSettings.syncFromServer().catch(() => {});
     }
 
     let user = me;

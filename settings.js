@@ -1,11 +1,11 @@
 /**
  * JARCADE — Settings page
+ * Preference toggles sync via GET/PUT /api/settings (profile bio uses existing auth API).
  */
 (function () {
   'use strict';
 
-  const STORE_KEY = 'jarcadeSettings';
-  const DEFAULTS = {
+  const DEFAULTS = (window.JarcadeSettings && window.JarcadeSettings.defaults) || {
     sound: true,
     gamepad: true,
     autoResize: true,
@@ -15,6 +15,8 @@
     privateUploads: false,
     privatePlayHistory: false,
   };
+
+  let saveTimer = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -36,18 +38,34 @@
     console.log(message);
   }
 
+  function isLoggedIn() {
+    return !!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id);
+  }
+
   function loadSettings() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-      return { ...DEFAULTS, ...raw };
-    } catch {
-      return { ...DEFAULTS };
+    return window.JarcadeAuth?.getClientSettings?.() || window.JarcadeSettings?.get?.() || { ...DEFAULTS };
+  }
+
+  async function syncFromServer() {
+    if (window.JarcadeAuth?.syncSettingsFromServer) {
+      return window.JarcadeAuth.syncSettingsFromServer();
     }
+    if (window.JarcadeSettings?.syncFromServer) {
+      return window.JarcadeSettings.syncFromServer();
+    }
+    return loadSettings();
   }
 
   function saveSettings(next) {
-    localStorage.setItem(STORE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('jarcade:settings-changed', { detail: next }));
+    const merged = { ...DEFAULTS, ...next };
+    window.dispatchEvent(new CustomEvent('jarcade:settings-changed', { detail: merged }));
+    if (!isLoggedIn()) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      window.JarcadeAuth.saveSettings(merged).catch(() => {
+        notify('Could not sync settings — please try again', 'error');
+      });
+    }, 250);
   }
 
   function flashSaved() {
@@ -89,12 +107,20 @@
   function wireToggles() {
     document.querySelectorAll('.settings-toggle[data-key]').forEach((input) => {
       input.addEventListener('change', () => {
+        if (!isLoggedIn()) {
+          input.checked = !!loadSettings()[input.dataset.key];
+          notify('Sign in to save settings', 'info');
+          return;
+        }
         const settings = loadSettings();
         settings[input.dataset.key] = input.checked;
         saveSettings(settings);
         applyExperience(settings);
         if (input.dataset.key === 'privateUploads') {
           window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
+        }
+        if (input.dataset.key === 'activityAlerts') {
+          window.JarcadeNotifInbox?.syncBadge?.();
         }
         flashSaved();
       });
@@ -142,7 +168,7 @@
     if (statusEl) {
       statusEl.textContent = loggedIn
         ? (user?.email || user?.role || 'Signed in')
-        : 'Not signed in — sign in to sync favourites across devices';
+        : 'Not signed in — sign in to sync settings across devices';
     }
     applyPhoto(avatarEl, loggedIn ? user : null);
     if (!loggedIn && avatarEl) {
@@ -288,7 +314,7 @@
 
   function wireDataActions() {
     $('clearFavouritesBtn')?.addEventListener('click', async () => {
-      if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+      if (!isLoggedIn()) {
         notify('Sign in to manage favourites.', 'info');
         return;
       }
@@ -318,31 +344,57 @@
     });
 
     $('clearRecentBtn')?.addEventListener('click', async () => {
+      if (!isLoggedIn()) {
+        notify('Sign in to clear recent plays.', 'info');
+        return;
+      }
       const ok = await confirmAction({
         title: 'Clear recent plays?',
-        message: 'Your recent play history on this device will be wiped.',
+        message: 'Your recent play history will be wiped from your account.',
         confirmText: 'Clear',
         danger: true,
       });
       if (!ok) return;
-      localStorage.removeItem('jarcadeRecentPlays');
-      notify('Recent plays cleared.', 'success');
+      try {
+        await window.JarcadeAuth.clearRecentPlays();
+        if (typeof window.clearRecentPlaysCache === 'function') {
+          window.clearRecentPlaysCache();
+        }
+        if (typeof window.syncRecentPlaysFromServer === 'function') {
+          await window.syncRecentPlaysFromServer();
+        }
+        notify('Recent plays cleared.', 'success');
+      } catch {
+        notify('Could not clear recent plays — please try again', 'error');
+      }
     });
 
     $('clearNotifsBtn')?.addEventListener('click', async () => {
+      if (!isLoggedIn()) {
+        notify('Sign in to clear notifications.', 'info');
+        return;
+      }
       const ok = await confirmAction({
         title: 'Clear notifications?',
-        message: 'The activity inbox on this device will be emptied.',
+        message: 'Your activity inbox will be emptied.',
         confirmText: 'Clear',
         danger: true,
       });
       if (!ok) return;
-      localStorage.removeItem('jarcadeNotifications');
-      if (window.JarcadeNotifInbox?.refreshBadge) window.JarcadeNotifInbox.refreshBadge();
-      notify('Notifications cleared.', 'success');
+      try {
+        await window.JarcadeNotifInbox?.clearAll?.();
+        window.JarcadeNotifInbox?.syncBadge?.();
+        notify('Notifications cleared.', 'success');
+      } catch {
+        notify('Could not clear notifications — please try again', 'error');
+      }
     });
 
     $('resetSettingsBtn')?.addEventListener('click', async () => {
+      if (!isLoggedIn()) {
+        notify('Sign in to reset settings.', 'info');
+        return;
+      }
       const ok = await confirmAction({
         title: 'Reset preferences?',
         message: 'Playback, experience, privacy, and notification toggles return to defaults.',
@@ -358,14 +410,13 @@
     });
 
     $('deleteAccountBtn')?.addEventListener('click', async () => {
-      const loggedIn = !!window.JarcadeAuth?.getToken?.();
-      if (!loggedIn) {
+      if (!isLoggedIn()) {
         notify('Sign in to delete your account.', 'error');
         return;
       }
       const ok = await confirmAction({
         title: 'Delete account?',
-        message: 'This signs you out and removes your account data from this device. This cannot be undone.',
+        message: 'This signs you out and removes your account. This cannot be undone.',
         confirmText: 'Delete account',
         danger: true,
       });
@@ -381,7 +432,6 @@
           await window.JarcadeAuth.deleteAccount();
         } else {
           await window.JarcadeAuth?.logout?.();
-          localStorage.removeItem('jarcadeRecentPlays');
         }
         notify('Account deleted.', 'success');
         window.setTimeout(() => {
@@ -403,29 +453,45 @@
     document.getElementById('removeBtn')?.addEventListener('click', () => sidebar?.classList.remove('visible'));
   }
 
-  ready(() => {
+  ready(async () => {
     wireSidebar();
-    const settings = loadSettings();
-    syncToggles(settings);
     wireToggles();
     wireDataActions();
     wireProfileForm();
     syncAccount();
+
+    const apply = (settings) => {
+      syncToggles(settings);
+      applyExperience(settings);
+      if (settings.particles && window.JarcadeDashParticles) {
+        window.JarcadeDashParticles.init('dashParticleCanvas');
+        const canvas = $('dashParticleCanvas');
+        if (canvas) canvas.dataset.particlesOn = '1';
+      }
+    };
+
+    const bootSettings = async () => {
+      const settings = await syncFromServer();
+      apply(settings);
+    };
+
     if (window.JarcadeAuth?.whenReady) {
-      window.JarcadeAuth.whenReady().then(syncAccount).catch(() => {});
+      await window.JarcadeAuth.whenReady().catch(() => {});
     }
-    document.addEventListener('jarcade:auth-changed', syncAccount);
-    applyExperience(settings);
-    if (settings.particles && window.JarcadeDashParticles) {
-      window.JarcadeDashParticles.init('dashParticleCanvas');
-      const canvas = $('dashParticleCanvas');
-      if (canvas) canvas.dataset.particlesOn = '1';
-    }
+    await bootSettings();
+    syncAccount();
+
+    document.addEventListener('jarcade:auth-changed', () => {
+      syncAccount();
+      bootSettings();
+    });
     document.body.classList.add('is-ready');
   });
 
   window.JarcadeSettings = {
     get: loadSettings,
+    syncFromServer,
+    clearCache: () => window.JarcadeAuth?.clearSettingsCache?.(),
     defaults: { ...DEFAULTS },
   };
 })();

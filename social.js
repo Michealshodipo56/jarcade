@@ -7,7 +7,6 @@
   const OFFICIAL_ID = 'jarcade';
   const REPORTS_KEY = 'jarcade_admin_reports';
   const SEEN_UPLOADS_KEY = 'jarcadeFriendUploadSeen';
-  const PENDING_NOTIFS_KEY = 'jarcadePendingNotifs';
 
   // In-memory friends from GET /api/friends (not localStorage)
   let friendsCache = [];
@@ -406,6 +405,10 @@
 
   async function syncFriendUploadNotifications() {
     if (!isLoggedIn()) return;
+    if (typeof window.JarcadeNotifInbox?.syncFromServer === 'function') {
+      await window.JarcadeNotifInbox.syncFromServer();
+      return;
+    }
     try {
       const data = await api('/notifications');
       const items = Array.isArray(data.notifications) ? data.notifications : [];
@@ -422,30 +425,8 @@
         });
       });
     } catch {
-      /* local scan below */
+      /* ignore */
     }
-    const friends = await listFriends();
-    if (!friends.length) return;
-    const friendMap = new Map(friends.map((f) => [f.id, f]));
-    const games = window.JarcadeUploads?.getAll?.() || [];
-    const seen = readSeenIds();
-    if (!seen.size) {
-      games.forEach((game) => {
-        const uid = uploaderIdFrom(game);
-        if (friendMap.has(uid)) seen.add(game.id);
-      });
-      writeSeenIds(seen);
-      return;
-    }
-    let added = false;
-    games.forEach((game) => {
-      const uid = uploaderIdFrom(game);
-      if (!friendMap.has(uid) || seen.has(game.id) || uid === currentUserId()) return;
-      seen.add(game.id);
-      added = true;
-      notifyFriendUpload(game, friendMap.get(uid));
-    });
-    if (added) writeSeenIds(seen);
   }
 
   // Friend upload alerts are created by the backend (NotifyFriendsOfUpload).
@@ -453,27 +434,10 @@
     /* no-op — server notifies followers via /api/notifications */
   }
 
-  function drainPendingNotifications() {
-    const me = currentUserId();
-    if (!me || !window.JarcadeNotifInbox?.addItem) return;
-    try {
-      const pending = JSON.parse(localStorage.getItem(PENDING_NOTIFS_KEY) || '{}');
-      const items = Array.isArray(pending[me]) ? pending[me] : [];
-      items.forEach((item) => window.JarcadeNotifInbox.addItem(item));
-      if (items.length) {
-        delete pending[me];
-        localStorage.setItem(PENDING_NOTIFS_KEY, JSON.stringify(pending));
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-
   function boot() {
     bindCardActions();
     ensureReportModal();
     const run = () => {
-      drainPendingNotifications();
       syncFriendUploadNotifications().catch(() => {});
     };
     if (window.JarcadeAuth?.whenReady) {

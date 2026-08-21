@@ -410,11 +410,7 @@
   }
 
   function privacySettings() {
-    try {
-      return JSON.parse(localStorage.getItem('jarcadeSettings') || '{}') || {};
-    } catch {
-      return {};
-    }
+    return window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
   }
 
   function isPrivateUploadsEnabled() {

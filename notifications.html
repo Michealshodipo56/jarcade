@@ -679,18 +679,33 @@
           setTimeout(boot, 30);
           return;
         }
-        api.ensureSeeded();
-        // Capture unread styling for first paint, then mark all read (clears bell badge)
-        snapshot = api.getItems().map(function (n) {
-          return Object.assign({}, n);
-        });
-        api.markAllRead();
-        wire();
-        render();
-        if (window.JarcadeDashParticles) {
-          window.JarcadeDashParticles.init('dashParticleCanvas');
+
+        function finish(items) {
+          snapshot = (items || api.getItems()).map(function (n) {
+            return Object.assign({}, n);
+          });
+          Promise.resolve(api.markAllRead()).then(function () {
+            wire();
+            render();
+            if (window.JarcadeDashParticles) {
+              window.JarcadeDashParticles.init('dashParticleCanvas');
+            }
+            document.body.classList.add('is-ready');
+          });
         }
-        document.body.classList.add('is-ready');
+
+        var ready = window.JarcadeAuth && window.JarcadeAuth.whenReady
+          ? window.JarcadeAuth.whenReady()
+          : Promise.resolve();
+
+        ready.then(function () {
+          if (typeof api.syncFromServer === 'function') {
+            return api.syncFromServer();
+          }
+          return api.getItems();
+        }).then(finish).catch(function () {
+          finish([]);
+        });
       }
 
       if (document.readyState === 'loading') {

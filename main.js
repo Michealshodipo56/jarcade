@@ -235,6 +235,47 @@ async function syncFavouritesFromServer() {
 
 window.syncFavouritesFromServer = syncFavouritesFromServer;
 
+let recentPlaysList = [];
+let recentPlaysSyncPromise = null;
+
+function clearRecentPlaysCache() {
+  recentPlaysList = [];
+  recentPlaysSyncPromise = null;
+}
+
+window.clearRecentPlaysCache = clearRecentPlaysCache;
+
+async function syncRecentPlaysFromServer() {
+  if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+    clearRecentPlaysCache();
+    return [];
+  }
+  if (recentPlaysSyncPromise) return recentPlaysSyncPromise;
+
+  recentPlaysSyncPromise = (async () => {
+    try {
+      const games = await JarcadeAuth.fetchRecentPlays();
+      recentPlaysList = Array.isArray(games) ? games : [];
+      return recentPlaysList;
+    } catch {
+      recentPlaysList = [];
+      return [];
+    } finally {
+      recentPlaysSyncPromise = null;
+    }
+  })();
+
+  return recentPlaysSyncPromise;
+}
+
+window.syncRecentPlaysFromServer = syncRecentPlaysFromServer;
+
+function getRecentPlays() {
+  return recentPlaysList.slice();
+}
+
+window.getRecentPlays = getRecentPlays;
+
 function getFavourites() {
   return favouritesList.slice();
 }
@@ -423,9 +464,16 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeGameVotes();
 
   if (window.JarcadeAuth?.whenReady) {
-    JarcadeAuth.whenReady().then(() => syncFavouritesFromServer()).catch(() => {});
+    JarcadeAuth.whenReady().then(() => {
+      syncFavouritesFromServer().catch(() => {});
+      syncRecentPlaysFromServer().catch(() => {});
+      if (typeof window.JarcadeSettings?.syncFromServer === 'function') {
+        window.JarcadeSettings.syncFromServer().catch(() => {});
+      }
+    }).catch(() => {});
   } else {
     syncFavouritesFromServer().catch(() => {});
+    syncRecentPlaysFromServer().catch(() => {});
   }
 
   const searchInput = document.querySelector('.home-search-input');
@@ -1122,23 +1170,26 @@ function startActualGame() {
   }
 
   try {
-    const key = 'jarcadeRecentPlays';
-    const prev = JSON.parse(localStorage.getItem(key) || '[]');
-    const entry = {
-      name: currentPendingGame.title || selectedJar,
-      img: currentPendingGame.img || '',
-      jar: selectedJar,
-      className: selectedClassName,
-      canvasSize: selectedCanvasSize,
-      playedAt: new Date().toISOString(),
-      play: currentPendingGame.localJar && currentPendingGame.uploadId
-        ? `JarcadeUploads.play('${currentPendingGame.uploadId}')`
-        : `openChoiceModal('${selectedJar}', '${selectedClassName}', '${selectedCanvasSize}')`,
-    };
-    const next = [entry, ...(Array.isArray(prev) ? prev : [])]
-      .filter((g, i, arr) => arr.findIndex((x) => x.name === g.name) === i)
-      .slice(0, 24);
-    localStorage.setItem(key, JSON.stringify(next));
+    if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+      /* guests do not persist play history */
+    } else {
+      const entry = {
+        gameId: currentPendingGame.uploadId || currentPendingGame.title || selectedJar,
+        name: currentPendingGame.title || selectedJar,
+        img: currentPendingGame.img || '',
+        jar: selectedJar,
+        className: selectedClassName,
+        canvasSize: selectedCanvasSize,
+        play: currentPendingGame.localJar && currentPendingGame.uploadId
+          ? `JarcadeUploads.play('${currentPendingGame.uploadId}')`
+          : `openChoiceModal('${selectedJar}', '${selectedClassName}', '${selectedCanvasSize}')`,
+      };
+      window.JarcadeAuth.addRecentPlay(entry).then(() => {
+        if (typeof window.syncRecentPlaysFromServer === 'function') {
+          return window.syncRecentPlaysFromServer();
+        }
+      }).catch(() => {});
+    }
   } catch {
     /* ignore history errors */
   }

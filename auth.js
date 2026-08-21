@@ -277,6 +277,13 @@
     if (typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer();
     }
+    if (typeof window.syncRecentPlaysFromServer === 'function') {
+      await window.syncRecentPlaysFromServer().catch(() => {});
+    }
+    await syncSettingsFromServer().catch(() => {});
+    if (typeof window.JarcadeNotifInbox?.syncFromServer === 'function') {
+      await window.JarcadeNotifInbox.syncFromServer().catch(() => {});
+    }
     return next;
   }
 
@@ -289,6 +296,17 @@
     }
     if (typeof window.JarcadeSocial?.clearFriendsCache === 'function') {
       window.JarcadeSocial.clearFriendsCache();
+    }
+    if (typeof window.JarcadeNotifInbox?.clearCache === 'function') {
+      window.JarcadeNotifInbox.clearCache();
+    }
+    if (typeof window.clearRecentPlaysCache === 'function') {
+      window.clearRecentPlaysCache();
+    }
+    if (typeof window.JarcadeSettings?.clearCache === 'function') {
+      window.JarcadeSettings.clearCache();
+    } else {
+      clearSettingsCache();
     }
   }
 
@@ -509,21 +527,13 @@
     }
 
     if (userId) {
-      try {
-        const pending = JSON.parse(localStorage.getItem('jarcadePendingNotifs') || '{}');
-        if (pending && typeof pending === 'object' && pending[userId]) {
-          delete pending[userId];
-          localStorage.setItem('jarcadePendingNotifs', JSON.stringify(pending));
-        }
-      } catch {
-        /* ignore */
-      }
-
       localStorage.removeItem(`jarcadeFriendUploadSeen:${userId}`);
     }
 
     localStorage.removeItem('jarcadeRecentPlays');
     localStorage.removeItem('jarcadeNotifications');
+    localStorage.removeItem('jarcadePendingNotifs');
+    localStorage.removeItem('jarcadeSettings');
     localStorage.removeItem('jarcade_all_users');
     localStorage.removeItem('jarcade_admin_users');
     localStorage.removeItem('jarcadeFriends');
@@ -808,6 +818,87 @@
     return !!data.favourited;
   }
 
+  async function fetchRecentPlays() {
+    const data = await api('/recent-plays');
+    return Array.isArray(data.games) ? data.games : [];
+  }
+
+  async function addRecentPlay(entry) {
+    await api('/recent-plays', {
+      method: 'POST',
+      body: JSON.stringify({
+        gameId: entry?.gameId || entry?.name || '',
+        name: entry?.name || '',
+        img: entry?.img || '',
+        jar: entry?.jar || '',
+        className: entry?.className || '',
+        canvasSize: entry?.canvasSize || '',
+        play: entry?.play || '',
+      }),
+    });
+    return true;
+  }
+
+  async function clearRecentPlays() {
+    await api('/recent-plays', { method: 'DELETE' });
+    return true;
+  }
+
+  const SETTINGS_DEFAULTS = {
+    sound: true,
+    gamepad: true,
+    autoResize: true,
+    particles: true,
+    reduceMotion: false,
+    activityAlerts: true,
+    privateUploads: false,
+    privatePlayHistory: false,
+  };
+
+  let settingsCache = { ...SETTINGS_DEFAULTS };
+
+  async function fetchSettings() {
+    const data = await api('/settings');
+    return data.settings || {};
+  }
+
+  async function saveSettings(settings) {
+    const data = await api('/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings || {}),
+    });
+    const next = data.settings || settings || {};
+    settingsCache = { ...SETTINGS_DEFAULTS, ...next };
+    return settingsCache;
+  }
+
+  function getClientSettings() {
+    return { ...SETTINGS_DEFAULTS, ...settingsCache };
+  }
+
+  function clearSettingsCache() {
+    settingsCache = { ...SETTINGS_DEFAULTS };
+  }
+
+  async function syncSettingsFromServer() {
+    if (!getToken() || !getUser()?.id) {
+      clearSettingsCache();
+      return getClientSettings();
+    }
+    try {
+      const remote = await fetchSettings();
+      settingsCache = { ...SETTINGS_DEFAULTS, ...(remote || {}) };
+    } catch {
+      /* keep defaults */
+    }
+    try {
+      document.body.classList.toggle('reduce-motion', !!settingsCache.reduceMotion);
+    } catch {
+      /* ignore */
+    }
+    return getClientSettings();
+  }
+
   function setButtonLoading(btn, loading, label) {
     if (!btn) return;
     if (loading) {
@@ -879,6 +970,14 @@
     addFavourite,
     removeFavourite,
     favouriteStatus,
+    fetchRecentPlays,
+    addRecentPlay,
+    clearRecentPlays,
+    fetchSettings,
+    saveSettings,
+    syncSettingsFromServer,
+    getClientSettings,
+    clearSettingsCache,
     setButtonLoading,
     showAuthError,
     showAuthSuccess,
@@ -892,11 +991,19 @@
   // Back-compat alias for login page
   JarcadeAuth.register = JarcadeAuth.signup;
 
+  window.JarcadeSettings = {
+    get: getClientSettings,
+    syncFromServer: syncSettingsFromServer,
+    clearCache: clearSettingsCache,
+    defaults: { ...SETTINGS_DEFAULTS },
+  };
+
   const authReady = (async () => {
     if (document.readyState === 'loading') {
       await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     }
     await restoreSession();
+    await syncSettingsFromServer().catch(() => {});
     redirectAfterAuth();
   })();
 
