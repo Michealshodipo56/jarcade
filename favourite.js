@@ -1,11 +1,11 @@
 /**
- * JARCADE — Favourites page
+ * JARCADE — Favourites page (API-backed, account sync)
  */
 (function () {
   'use strict';
 
   function escapeAttr(value) {
-    return String(value)
+    return String(value || '')
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
       .replace(/</g, '&lt;');
@@ -24,11 +24,6 @@
     return null;
   }
 
-  function jarsFromPlayArgs(args) {
-    if (!Array.isArray(args)) return [];
-    return args.filter((part) => typeof part === 'string' && part.endsWith('.jar'));
-  }
-
   function isGamePlayable(game) {
     const playArgs = parsePlayArgs(game);
     if (playArgs) {
@@ -42,13 +37,35 @@
     return jars.some((jar) => window.JarcadeJars.has(jar));
   }
 
+  function renderSignedOutState(container) {
+    container.innerHTML = `
+      <div class="favourites-empty reveal-up">
+        <div class="favourites-empty-ghost" aria-hidden="true">
+          <i class="fa-solid fa-heart"></i>
+        </div>
+        <p>Sign in to see your favourites</p>
+        <span>Sign in to see your favourites across all devices. <a href="login.html">Sign in</a></span>
+      </div>`;
+    if (window.JarcadeAnimations) window.JarcadeAnimations.refresh(container);
+  }
+
+  function renderLoadingState(container) {
+    container.innerHTML = `
+      <div class="favourites-empty reveal-up">
+        <div class="favourites-empty-ghost" aria-hidden="true">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+        </div>
+        <p>Loading favourites…</p>
+      </div>`;
+  }
+
   function renderEmptyState(container) {
     container.innerHTML = `
       <div class="favourites-empty reveal-up">
         <div class="favourites-empty-ghost" aria-hidden="true">
           <i class="fa-solid fa-heart"></i>
         </div>
-        <p>No favourites yet</p>
+        <p>No favourites yet — heart a game to save it here</p>
         <span>Heart games from the <a href="dashboard.html">home page</a> or <a href="games.html">games catalog</a> to collect them here.</span>
       </div>`;
     if (window.JarcadeAnimations) window.JarcadeAnimations.refresh(container);
@@ -56,6 +73,7 @@
 
   function renderFavouriteCard(game) {
     const name = escapeAttr(game.name);
+    const gameId = escapeAttr(game.gameId || '');
     const img = escapeAttr(window.JarcadeStorage?.thumbSrc?.(game) || game.img || 'images/placeholder.webp');
     const playArgs = parsePlayArgs(game);
     const playable = isGamePlayable(game);
@@ -72,7 +90,7 @@
     }
 
     return `
-      <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}" data-user-id="${escapeAttr(game.userId || 'jarcade')}">
+      <div class="game${playable ? '' : ' is-unavailable'}" data-game-name="${name}" data-star-key="${gameId}" data-user-id="${escapeAttr(game.userId || 'jarcade')}">
         <div class="game-img-div">
           <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
           ${playMarkup}
@@ -85,7 +103,7 @@
               <a class="card-meta-btn card-uploader" href="profile.html?user=jarcade" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
               <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
             </div>`}
-            <i class="fa-solid fa-heart favourite-icon active" aria-label="Remove from favourites"></i>
+            <i class="fa-solid fa-heart favourite-icon active" data-game-id="${gameId}" aria-label="Remove from favourites"></i>
           </div>
         </div>
       </div>`;
@@ -118,11 +136,11 @@
     el.hidden = count === 0;
   }
 
-  function renderFavourites() {
+  function renderFavourites(list) {
     const favList = document.getElementById('favourite-list');
     if (!favList) return;
 
-    const favourites = typeof getFavourites === 'function' ? getFavourites() : [];
+    const favourites = Array.isArray(list) ? list : (typeof getFavourites === 'function' ? getFavourites() : []);
     updateCount(favourites.length);
 
     if (favourites.length === 0) {
@@ -136,9 +154,12 @@
     favList.querySelectorAll('.favourite-icon').forEach((heart) => {
       heart.addEventListener('click', (event) => {
         event.stopPropagation();
-        const gameCard = heart.closest('.game');
-        const name = gameCard?.dataset.gameName || gameCard?.querySelector('.name')?.textContent;
-        if (name) removeFromFavs(name, gameCard, heart);
+        if (typeof toggleFavourite === 'function') {
+          toggleFavourite(heart).then(() => {
+            const remaining = typeof getFavourites === 'function' ? getFavourites() : [];
+            renderFavourites(remaining);
+          });
+        }
       });
     });
 
@@ -146,61 +167,44 @@
     if (window.JarcadeAnimations) window.JarcadeAnimations.refresh(favList);
   }
 
-  function removeFromFavs(name, gameCard, heart) {
-    const remove = async () => {
-      try {
-        if (window.JarcadeAuth?.getToken()) {
-          await JarcadeAuth.removeFavourite(name);
-          const favourites = await JarcadeAuth.fetchFavourites();
-          saveFavourites(favourites);
-        } else {
-          const favourites = getFavourites().filter((f) => f.name !== name);
-          saveFavourites(favourites);
-        }
-      } catch (err) {
-        showNotification(err.message || 'Could not remove favourite.', 'error');
-        return;
+  async function boot() {
+    const favList = document.getElementById('favourite-list');
+    if (!favList) return;
+
+    if (window.JarcadeAuth?.whenReady) {
+      await window.JarcadeAuth.whenReady().catch(() => {});
+    }
+
+    if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+      updateCount(0);
+      renderSignedOutState(favList);
+      return;
+    }
+
+    renderLoadingState(favList);
+    try {
+      const games = typeof syncFavouritesFromServer === 'function'
+        ? await syncFavouritesFromServer()
+        : await window.JarcadeAuth.fetchFavourites();
+      renderFavourites(games);
+    } catch {
+      renderEmptyState(favList);
+      if (typeof showNotification === 'function') {
+        showNotification('Could not load favourites — please try again', 'error');
       }
+    }
 
-      setFavouriteState(heart, false);
-      gameCard.classList.add('is-removing');
-
-      setTimeout(() => {
-        renderFavourites();
-      }, 300);
-
-      showNotification(`Removed ${name} from favourites!`, 'success');
-    };
-    remove();
-  }
-
-  function init() {
-    const loadFavourites = () => {
-      if (window.JarcadeAuth?.whenReady) {
-        JarcadeAuth.whenReady()
-          .then(() => syncFavouritesFromServer().then(renderFavourites))
-          .catch(renderFavourites);
-      } else {
-        syncFavouritesFromServer().then(renderFavourites).catch(renderFavourites);
-      }
-    };
-
-    loadFavourites();
-
-    const renderWhenJarsReady = () => renderFavourites();
     if (window.JarcadeJars?.load) {
-      if (window.JarcadeJars.isLoaded()) {
-        renderWhenJarsReady();
-      } else {
-        document.addEventListener('jarcade:jars-ready', renderWhenJarsReady, { once: true });
-      }
+      const rerender = () => renderFavourites(typeof getFavourites === 'function' ? getFavourites() : []);
+      if (window.JarcadeJars.isLoaded()) rerender();
+      else document.addEventListener('jarcade:jars-ready', rerender, { once: true });
       window.JarcadeJars.load();
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    init();
+    boot();
   }
 })();

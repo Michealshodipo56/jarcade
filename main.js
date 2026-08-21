@@ -185,53 +185,105 @@ function toggleDropdown() {
   document.getElementById("categoryDropdown").classList.toggle("show");
 }
 
-let favouritesCache = null;
+let favouritesList = [];
+let favouriteIdSet = new Set();
+let favouritesSyncPromise = null;
 
 function clearFavouritesCache() {
-  favouritesCache = null;
+  favouritesList = [];
+  favouriteIdSet = new Set();
+  favouritesSyncPromise = null;
 }
 
 window.clearFavouritesCache = clearFavouritesCache;
 
+function rebuildFavouriteIdSet(list) {
+  favouriteIdSet = new Set(
+    (Array.isArray(list) ? list : [])
+      .map((g) => String(g.gameId || g.id || '').trim())
+      .filter(Boolean)
+  );
+}
+
 async function syncFavouritesFromServer() {
-  if (window.JarcadeAuth?.getToken()) {
-    try {
-      favouritesCache = await JarcadeAuth.fetchFavourites();
-      localStorage.setItem('favourites', JSON.stringify(favouritesCache));
-      return favouritesCache;
-    } catch {
-      /* fall through to local */
-    }
+  if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+    clearFavouritesCache();
+    applyFavouriteHearts(document);
+    return [];
   }
-  favouritesCache = JSON.parse(localStorage.getItem('favourites') || '[]');
-  return favouritesCache;
+
+  if (favouritesSyncPromise) return favouritesSyncPromise;
+
+  favouritesSyncPromise = (async () => {
+    try {
+      const games = await JarcadeAuth.fetchFavourites();
+      favouritesList = Array.isArray(games) ? games : [];
+      rebuildFavouriteIdSet(favouritesList);
+      applyFavouriteHearts(document);
+      return favouritesList;
+    } catch (err) {
+      favouritesList = [];
+      favouriteIdSet = new Set();
+      throw err;
+    } finally {
+      favouritesSyncPromise = null;
+    }
+  })();
+
+  return favouritesSyncPromise;
 }
 
 window.syncFavouritesFromServer = syncFavouritesFromServer;
 
 function getFavourites() {
-  if (favouritesCache) return favouritesCache;
-  try {
-    return JSON.parse(localStorage.getItem('favourites')) || [];
-  } catch {
-    return [];
-  }
+  return favouritesList.slice();
 }
 
-function saveFavourites(favourites) {
-  favouritesCache = favourites;
-  localStorage.setItem('favourites', JSON.stringify(favourites));
+function isGameFavourited(gameId) {
+  return favouriteIdSet.has(String(gameId || '').trim());
+}
+
+function getGameFavouriteKey(gameCard) {
+  if (typeof getGameStarKey === 'function') return getGameStarKey(gameCard);
+  return slugify(gameCard?.querySelector('.name')?.textContent || 'game');
 }
 
 function setFavouriteState(element, isFavourite) {
+  if (!element) return;
   element.classList.toggle('fa-regular', !isFavourite);
   element.classList.toggle('fa-solid', isFavourite);
   element.classList.toggle('active', isFavourite);
 }
 
+function applyFavouriteHearts(scope) {
+  const root = scope instanceof Element ? scope : document;
+  root.querySelectorAll('.game').forEach((card) => {
+    const heart = card.querySelector('.favourite-icon');
+    if (!heart) return;
+    const gameId = getGameFavouriteKey(card);
+    card.dataset.starKey = card.dataset.starKey || gameId;
+    heart.dataset.gameId = gameId;
+    setFavouriteState(heart, isGameFavourited(gameId));
+  });
+}
+
+window.applyFavouriteHearts = applyFavouriteHearts;
+window.getFavourites = getFavourites;
+window.isGameFavourited = isGameFavourited;
+
 async function toggleFavourite(element) {
   const gameCard = element.closest('.game');
-  const gameName = gameCard.querySelector('.name').innerText;
+  if (!gameCard) return;
+
+  if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+    if (typeof showNotification === 'function') {
+      showNotification('Sign in to save favourites', 'info');
+    }
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const gameName = gameCard.querySelector('.name')?.innerText || 'Game';
   const gameImg = gameCard.querySelector('img')?.src || '';
   const playOverlay = gameCard.querySelector('.play-overlay');
   const onclickAttr = playOverlay?.getAttribute('onclick') || '';
@@ -244,42 +296,62 @@ async function toggleFavourite(element) {
     }
   }
 
-  let favourites = getFavourites();
-  const existingIndex = favourites.findIndex((f) => f.name === gameName);
-  const isAdding = existingIndex === -1;
+  const gameId = element.dataset.gameId || getGameFavouriteKey(gameCard);
+  const wasFavourited = isGameFavourited(gameId);
+  const nextFavourited = !wasFavourited;
+
+  setFavouriteState(element, nextFavourited);
+  if (nextFavourited) favouriteIdSet.add(gameId);
+  else favouriteIdSet.delete(gameId);
 
   try {
-    if (window.JarcadeAuth?.getToken()) {
-      if (isAdding) {
-        await JarcadeAuth.addFavourite({ name: gameName, img: gameImg, onclick: onclickAttr, playArgs });
-      } else {
-        await JarcadeAuth.removeFavourite(gameName);
-      }
-      favourites = await JarcadeAuth.fetchFavourites();
-      saveFavourites(favourites);
+    if (nextFavourited) {
+      await JarcadeAuth.addFavourite({
+        gameId,
+        name: gameName,
+        img: gameImg,
+        onclick: onclickAttr,
+        playArgs,
+      });
+      const existing = favouritesList.findIndex((g) => g.gameId === gameId);
+      const item = {
+        gameId,
+        name: gameName,
+        img: gameImg,
+        onclick: onclickAttr,
+        playArgs: Array.isArray(playArgs) ? playArgs : [],
+      };
+      if (existing >= 0) favouritesList[existing] = { ...favouritesList[existing], ...item };
+      else favouritesList.unshift(item);
     } else {
-      if (isAdding) {
-        favourites.push({ name: gameName, img: gameImg, onclick: onclickAttr, playArgs });
-      } else {
-        favourites.splice(existingIndex, 1);
-      }
-      saveFavourites(favourites);
+      await JarcadeAuth.removeFavourite(gameId);
+      favouritesList = favouritesList.filter((g) => g.gameId !== gameId);
     }
+    rebuildFavouriteIdSet(favouritesList);
+    applyFavouriteHearts(document);
   } catch (err) {
-    showNotification(err.message || 'Could not update favourites.', 'error');
+    setFavouriteState(element, wasFavourited);
+    if (wasFavourited) favouriteIdSet.add(gameId);
+    else favouriteIdSet.delete(gameId);
+    if (typeof showNotification === 'function') {
+      showNotification('Could not update favourites — please try again', 'error');
+    }
     return;
   }
 
-  showNotification(
-    isAdding ? `Added ${gameName} to favourites!` : `Removed ${gameName} from favourites!`,
-    'success'
-  );
+  if (typeof showNotification === 'function') {
+    showNotification(
+      nextFavourited ? `Added ${gameName} to favourites!` : `Removed ${gameName} from favourites!`,
+      'success'
+    );
+  }
 
-  setFavouriteState(element, isAdding);
   element.classList.remove('heart-pop');
   void element.offsetWidth;
   element.classList.add('heart-pop');
 }
+
+window.toggleFavourite = toggleFavourite;
 
 window.setModalOpen = syncModalState;
 
@@ -393,28 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-const STAR_STORAGE_KEY = 'jarcadeGameStars';
-
-function getLocalStarState() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STAR_STORAGE_KEY) || '{}');
-    return {
-      counts: raw.counts && typeof raw.counts === 'object' ? raw.counts : {},
-      mine: raw.mine && typeof raw.mine === 'object' ? raw.mine : {},
-      byUser: raw.byUser && typeof raw.byUser === 'object' ? raw.byUser : {},
-    };
-  } catch {
-    return { counts: {}, mine: {}, byUser: {} };
-  }
-}
-
-function saveLocalStarState(state) {
-  localStorage.setItem(STAR_STORAGE_KEY, JSON.stringify({
-    counts: state.counts || {},
-    mine: state.mine || {},
-    byUser: state.byUser || {},
-  }));
-}
+const starCountCache = {};
+const starMineCache = {};
 
 function getGameStarKey(gameCard) {
   if (!gameCard) return 'game';
@@ -482,6 +534,8 @@ function createVoteCounter() {
 }
 
 function applyStarStateToAll(voteKey, count, starred) {
+  starCountCache[voteKey] = Math.max(0, Number(count) || 0);
+  starMineCache[voteKey] = !!starred;
   document.querySelectorAll('.card-rating').forEach((counter) => {
     if (counter.dataset.voteKey === voteKey) {
       setVoteDisplay(counter, count, starred);
@@ -493,10 +547,9 @@ async function fetchStarStats(ids) {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return { counts: {}, starred: {} };
 
-  const local = getLocalStarState();
   const fallback = {
-    counts: Object.fromEntries(unique.map((id) => [id, Number(local.counts[id]) || 0])),
-    starred: Object.fromEntries(unique.map((id) => [id, !!local.mine[id]])),
+    counts: Object.fromEntries(unique.map((id) => [id, Number(starCountCache[id]) || 0])),
+    starred: Object.fromEntries(unique.map((id) => [id, !!starMineCache[id]])),
   };
 
   const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
@@ -515,14 +568,9 @@ async function fetchStarStats(ids) {
       if (!row?.id) return;
       counts[row.id] = Number(row.count) || 0;
       starred[row.id] = !!row.starred;
+      starCountCache[row.id] = counts[row.id];
+      starMineCache[row.id] = starred[row.id];
     });
-    const nextLocal = getLocalStarState();
-    unique.forEach((id) => {
-      nextLocal.counts[id] = counts[id];
-      if (starred[id]) nextLocal.mine[id] = true;
-      else delete nextLocal.mine[id];
-    });
-    saveLocalStarState(nextLocal);
     return { counts, starred };
   } catch {
     return fallback;
@@ -549,10 +597,12 @@ async function initializeGameVotes(scope) {
     keys.push(voteKey);
 
     if (card.dataset.votesInit !== '1') {
-      setVoteDisplay(counter, 0, false);
+      setVoteDisplay(counter, starCountCache[voteKey] || 0, !!starMineCache[voteKey]);
       card.dataset.votesInit = '1';
     }
   });
+
+  applyFavouriteHearts(root);
 
   const stats = await fetchStarStats(keys);
   keys.forEach((key) => {
@@ -582,79 +632,49 @@ async function incrementVote(element) {
   applyStarStateToAll(voteKey, optimisticCount, nextStarred);
 
   const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
-  let finalCount = optimisticCount;
-  let finalStarred = nextStarred;
-  let usedLocalFallback = !apiBase;
+  if (!apiBase) {
+    applyStarStateToAll(voteKey, currentCount, currentlyStarred);
+    if (typeof showNotification === 'function') {
+      showNotification('Could not update star — please try again', 'error');
+    }
+    return;
+  }
 
   try {
-    if (apiBase) {
-      const headers = {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${window.JarcadeAuth.getToken()}`,
-      };
-      const res = nextStarred
-        ? await fetch(`${apiBase}/stars`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ gameId: voteKey }),
-          })
-        : await fetch(`${apiBase}/stars/${encodeURIComponent(voteKey)}`, {
-            method: 'DELETE',
-            headers,
-          });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        // Table missing / API not ready — keep the star locally so the UI still works.
-        if (res.status >= 500 || res.status === 404 || res.status === 503) {
-          usedLocalFallback = true;
-        } else {
-          throw new Error(data.error || data.message || `Could not update star (${res.status}).`);
-        }
-      } else {
-        if (typeof data.count === 'number') finalCount = data.count;
-        if (typeof data.starred === 'boolean') finalStarred = data.starred;
-      }
+    const headers = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${window.JarcadeAuth.getToken()}`,
+    };
+    const res = nextStarred
+      ? await fetch(`${apiBase}/stars`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ gameId: voteKey }),
+        })
+      : await fetch(`${apiBase}/stars/${encodeURIComponent(voteKey)}`, {
+          method: 'DELETE',
+          headers,
+        });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || data.message || `Could not update star (${res.status}).`);
+    }
+    const finalCount = typeof data.count === 'number' ? data.count : optimisticCount;
+    const finalStarred = typeof data.starred === 'boolean' ? data.starred : nextStarred;
+    applyStarStateToAll(voteKey, finalCount, finalStarred);
+
+    if (finalStarred) {
+      element.classList.remove('star-burst');
+      void element.offsetWidth;
+      element.classList.add('star-burst');
+      element.addEventListener('animationend', () => element.classList.remove('star-burst'), { once: true });
     }
   } catch (err) {
-    // Network / cold-start failures: keep optimistic local star.
-    usedLocalFallback = true;
-    if (!/failed to fetch|network|timeout|awaking|cold/i.test(String(err.message || ''))) {
-      // keep going with local fallback
+    applyStarStateToAll(voteKey, currentCount, currentlyStarred);
+    if (typeof showNotification === 'function') {
+      showNotification(err.message || 'Could not update star — please try again', 'error');
     }
-  }
-
-  const local = getLocalStarState();
-  const userKey = window.JarcadeAuth.getUser().id;
-  if (!local.byUser || typeof local.byUser !== 'object') local.byUser = {};
-  if (!local.byUser[userKey] || typeof local.byUser[userKey] !== 'object') local.byUser[userKey] = {};
-
-  if (finalStarred) {
-    if (!local.byUser[userKey][voteKey]) {
-      local.counts[voteKey] = Math.max(1, (Number(local.counts[voteKey]) || 0) + (currentlyStarred ? 0 : 1));
-    }
-    local.byUser[userKey][voteKey] = true;
-    local.mine[voteKey] = true;
-  } else {
-    if (local.byUser[userKey][voteKey]) {
-      local.counts[voteKey] = Math.max(0, (Number(local.counts[voteKey]) || 1) - 1);
-    }
-    delete local.byUser[userKey][voteKey];
-    delete local.mine[voteKey];
-  }
-  if (!usedLocalFallback) {
-    local.counts[voteKey] = finalCount;
-  } else {
-    finalCount = Number(local.counts[voteKey]) || (finalStarred ? 1 : 0);
-  }
-  saveLocalStarState(local);
-  applyStarStateToAll(voteKey, finalCount, finalStarred);
-
-  if (finalStarred) {
-    element.classList.remove('star-burst');
-    void element.offsetWidth;
-    element.classList.add('star-burst');
-    element.addEventListener('animationend', () => element.classList.remove('star-burst'), { once: true });
   }
 }
 
@@ -954,6 +974,31 @@ const UNIFIED_MOBILE_GAMES = {
     jar: 'gangstar_rio_city_touch_480x800.jar',
     className: 'GloftGRIO',
     canvasSize: 'size-480x800',
+  },
+  'gangstar_rio_320x240.jar': {
+    jar: 'gangstar_rio_city_touch_480x800.jar',
+    className: 'GloftGRIO',
+    canvasSize: 'size-480x800',
+  },
+  'asphalt6.jar': {
+    jar: 'asphalt_6_adrenalin_480x800_260848.jar',
+    className: 'GloftASP6',
+    canvasSize: 'size-480x800',
+  },
+  'asphalt_6.jar': {
+    jar: 'asphalt_6_adrenalin_480x800_260848.jar',
+    className: 'GloftASP6',
+    canvasSize: 'size-480x800',
+  },
+  'thor_the_dark_world_320x240_253099.jar': {
+    jar: 'thor_the_dark_world_480x800_touch_192928.jar',
+    className: 'GloftTR2M',
+    canvasSize: 'size-480x800',
+  },
+  'bouncetales.jar': {
+    jar: 'BounceTales_both.jar',
+    className: 'RMIDlet',
+    canvasSize: 'size-240x320',
   },
 };
 

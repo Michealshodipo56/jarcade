@@ -382,7 +382,7 @@
         <div class="game">
           <div class="game-img-div">
             <img loading="lazy" src="images/images (6).jfif" alt="Asphalt 6: Adrenaline">
-            <div onclick="openChoiceModal('Asphalt6.jar', 'GloftASP6', 'size-320x240')" class="play-overlay">
+            <div onclick="openChoiceModal('asphalt_6_adrenalin_480x800_260848.jar', 'GloftASP6', 'size-480x800')" class="play-overlay">
               <i class="fa-solid fa-gamepad"></i>
             </div>
             <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
@@ -482,7 +482,7 @@
         <div class="game">
           <div class="game-img-div">
             <img loading="lazy" src="https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg" alt="Thor: The Dark World">
-            <div onclick="openChoiceModal('thor_the_dark_world_320x240_253099.jar', 'GloftTR2M', 'size-320x240', 'thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800')" class="play-overlay">
+            <div onclick="openChoiceModal('thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800')" class="play-overlay">
               <i class="fa-solid fa-gamepad"></i>
             </div>
             <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
@@ -721,7 +721,7 @@
         <div class="game">
           <div class="game-img-div">
             <img loading="lazy" src="https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg" alt="Thor: The Dark World">
-            <div onclick="openChoiceModal('thor_the_dark_world_320x240_253099.jar', 'GloftTR2M', 'size-320x240', 'thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800')" class="play-overlay">
+            <div onclick="openChoiceModal('thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800')" class="play-overlay">
               <i class="fa-solid fa-gamepad"></i>
             </div>
             <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
@@ -979,19 +979,6 @@
       const removeBtn = document.getElementById('removeBtn');
       if (menuBtn) menuBtn.addEventListener('click', () => sidebar.classList.add('visible'));
       if (removeBtn) removeBtn.addEventListener('click', () => sidebar.classList.remove('visible'));
-
-      // Sync heart state from localStorage
-      const favourites = JSON.parse(localStorage.getItem('favourites')) || [];
-      document.querySelectorAll('.game').forEach(card => {
-        const name = card.querySelector('.name')?.innerText;
-        if (name && favourites.find(f => f.name === name)) {
-          const heart = card.querySelector('.favourite-icon');
-          if (heart) {
-            heart.classList.remove('fa-regular');
-            heart.classList.add('fa-solid', 'active');
-          }
-        }
-      });
     });
   </script>
 

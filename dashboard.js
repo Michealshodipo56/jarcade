@@ -49,7 +49,7 @@
       title: 'Asphalt 6',
       img: 'images/images (6).jfif',
       tone: 'gold',
-      playArgs: ['Asphalt6.jar', 'GloftASP6', 'size-320x240'],
+      playArgs: ['asphalt_6_adrenalin_480x800_260848.jar', 'GloftASP6', 'size-480x800'],
     },
     {
       title: 'Black Myth',
@@ -73,7 +73,7 @@
       title: 'Gangstar Vegas',
       img: 'images/images (2).jfif',
       tone: 'sky',
-      playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240'],
+      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
     },
     {
       title: 'Arcade Hit',
@@ -321,7 +321,7 @@
       name: 'Asphalt 6: Adrenaline',
       desc: 'The ultimate racing game for mobile returns with more speed!',
       img: 'images/images (6).jfif',
-      playArgs: ['Asphalt6.jar', 'GloftASP6', 'size-320x240'],
+      playArgs: ['asphalt_6_adrenalin_480x800_260848.jar', 'GloftASP6', 'size-480x800'],
     },
     {
       name: 'Black Myth: Wukong',
@@ -375,7 +375,7 @@
       name: 'Gangstar Vegas',
       desc: 'Build your empire in the neon-soaked streets of Vegas.',
       img: 'images/images (2).jfif',
-      playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240'],
+      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
     },
     {
       name: "Assassin's Creed: Brotherhood",

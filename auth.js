@@ -7,7 +7,6 @@
 
   const TOKEN_KEY = 'jarcadeAuthToken';
   const USER_KEY = 'jarcadeUser';
-  const LOCAL_FAV_KEY = 'favourites';
   const DEV_TOKEN_PREFIX = 'dev-mock-';
   const OAUTH_PASS_PREFIX = 'jarcadeOAuthPass:';
   const OAUTH_INTENT_KEY = 'jarcadeOAuthIntent';
@@ -263,18 +262,6 @@
     const merged = mergeSessionProfile(user, profile);
     await setSession(merged, token);
     return getUser();
-  }
-
-  function readLocalFavourites() {
-    try {
-      return JSON.parse(localStorage.getItem(LOCAL_FAV_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  function writeLocalFavourites(list) {
-    localStorage.setItem(LOCAL_FAV_KEY, JSON.stringify(list));
   }
 
   async function setSession(user, token) {
@@ -583,7 +570,6 @@
     }
 
     localStorage.removeItem('jarcadeRecentPlays');
-    localStorage.removeItem('favourites');
     localStorage.removeItem('jarcadeNotifications');
     window.JarcadeUI?.clearRememberedLoginEmail?.();
   }
@@ -833,21 +819,37 @@
   }
 
   async function fetchFavourites() {
-    return readLocalFavourites();
+    const data = await api('/favourites');
+    return Array.isArray(data.games) ? data.games : [];
   }
 
-  async function addFavourite({ name, img, onclick, playArgs }) {
-    const list = readLocalFavourites();
-    const idx = list.findIndex((f) => f.name === name);
-    const item = { name, img: img || '', onclick: onclick || '' };
-    if (Array.isArray(playArgs) && playArgs.length) item.playArgs = playArgs;
-    if (idx >= 0) list[idx] = item;
-    else list.push(item);
-    writeLocalFavourites(list);
+  async function addFavourite({ gameId, name, img, onclick, playArgs }) {
+    const id = String(gameId || '').trim();
+    if (!id) throw new Error('Game id is required.');
+    await api(`/favourites/${encodeURIComponent(id)}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        name: name || '',
+        img: img || '',
+        onclick: onclick || '',
+        playArgs: Array.isArray(playArgs) ? playArgs : [],
+      }),
+    });
+    return true;
   }
 
-  async function removeFavourite(name) {
-    writeLocalFavourites(readLocalFavourites().filter((f) => f.name !== name));
+  async function removeFavourite(gameId) {
+    const id = String(gameId || '').trim();
+    if (!id) throw new Error('Game id is required.');
+    await api(`/favourites/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return false;
+  }
+
+  async function favouriteStatus(gameId) {
+    const id = String(gameId || '').trim();
+    if (!id) return false;
+    const data = await api(`/favourites/${encodeURIComponent(id)}/status`);
+    return !!data.favourited;
   }
 
   function setButtonLoading(btn, loading, label) {
@@ -920,6 +922,7 @@
     fetchFavourites,
     addFavourite,
     removeFavourite,
+    favouriteStatus,
     setButtonLoading,
     showAuthError,
     showAuthSuccess,

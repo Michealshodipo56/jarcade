@@ -142,7 +142,7 @@
     if (statusEl) {
       statusEl.textContent = loggedIn
         ? (user?.email || user?.role || 'Signed in')
-        : 'Not signed in — favourites stay on this device';
+        : 'Not signed in — sign in to sync favourites across devices';
     }
     applyPhoto(avatarEl, loggedIn ? user : null);
     if (!loggedIn && avatarEl) {
@@ -288,15 +288,33 @@
 
   function wireDataActions() {
     $('clearFavouritesBtn')?.addEventListener('click', async () => {
+      if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+        notify('Sign in to manage favourites.', 'info');
+        return;
+      }
       const ok = await confirmAction({
         title: 'Clear favourites?',
-        message: 'All hearted games on this device will be removed.',
+        message: 'All hearted games on your account will be removed.',
         confirmText: 'Clear',
         danger: true,
       });
       if (!ok) return;
-      localStorage.setItem('favourites', '[]');
-      notify('Favourites cleared.', 'success');
+      try {
+        const games = typeof window.getFavourites === 'function'
+          ? window.getFavourites()
+          : await window.JarcadeAuth.fetchFavourites();
+        await Promise.all(
+          (games || []).map((g) => window.JarcadeAuth.removeFavourite(g.gameId || g.id))
+        );
+        if (typeof window.syncFavouritesFromServer === 'function') {
+          await window.syncFavouritesFromServer();
+        } else if (typeof window.clearFavouritesCache === 'function') {
+          window.clearFavouritesCache();
+        }
+        notify('Favourites cleared.', 'success');
+      } catch {
+        notify('Could not clear favourites — please try again', 'error');
+      }
     });
 
     $('clearRecentBtn')?.addEventListener('click', async () => {

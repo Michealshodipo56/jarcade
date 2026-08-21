@@ -16,11 +16,10 @@
   }
 
   function readFavourites() {
-    try {
-      return JSON.parse(localStorage.getItem('favourites') || '[]');
-    } catch {
-      return [];
+    if (typeof window.getFavourites === 'function') {
+      return window.getFavourites() || [];
     }
+    return [];
   }
 
   function readRecentPlays() {
@@ -507,6 +506,9 @@
 
     if (window.JarcadeUploads?.syncFromServer) {
       await window.JarcadeUploads.syncFromServer().catch(() => {});
+    }
+    if (isOwn && typeof window.syncFavouritesFromServer === 'function') {
+      await window.syncFavouritesFromServer().catch(() => {});
     }
 
     let user = me;
