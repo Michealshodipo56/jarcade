@@ -307,6 +307,7 @@
         document.getElementById('statRegisteredUsers').textContent = users.length.toLocaleString();
         document.getElementById('statTotalReports').textContent = reports.length;
       }
+      window.renderAdminDashboardStats = updateStats;
       updateStats();
 
       // 2. High Fidelity & Dynamic Chart.js

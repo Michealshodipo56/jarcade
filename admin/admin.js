@@ -35,7 +35,6 @@
   const KEYS = {
     GAMES: 'jarcade_admin_games',
     UPLOADS: 'jarcade_admin_uploads',
-    USERS: 'jarcade_admin_users',
     REPORTS: 'jarcade_admin_reports',
     TEST_QUEUE: 'jarcade_admin_test_queue',
     ACTIVITY: 'jarcade_admin_activity',
@@ -45,9 +44,11 @@
   /* ── Initial Seed Data ── */
   const SEED_GAMES = [];
   const SEED_UPLOADS = [];
-  const SEED_USERS = [];
   const SEED_REPORTS = [];
   const SEED_ACTIVITY = [];
+
+  // In-memory users from GET /api/admin/users (not localStorage)
+  let usersCache = [];
 
   const SEED_SETTINGS = {
     general: { siteName: 'JARCADE', tagline: 'The Ultimate Retro J2ME Mobile Arcade', contactEmail: 'admin@jarcade.com', maintenanceMode: false },
@@ -167,38 +168,45 @@
     },
 
     getUsers() {
-      return getStore(KEYS.USERS, SEED_USERS);
+      return Array.isArray(usersCache) ? usersCache.slice() : [];
     },
 
     async loadServerUsers() {
       try {
-        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/users`, {
+        const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api').replace(/\/$/, '');
+        const res = await fetch(`${apiBase}/admin/users`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
+            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`,
+            'Accept': 'application/json',
           }
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.users)) {
-            const mapped = data.users.map(u => ({
-              id: u.id,
-              username: u.display || u.email.split('@')[0],
-              email: u.email,
-              role: u.role || 'User',
-              dateJoined: u.joinedAt ? new Date(u.joinedAt).toLocaleDateString() : 'Recently',
-              lastActive: u.lastActive || 'Just now',
-              gamesPlayed: u.gamesPlayed || 0,
-              playTimeHours: u.playTimeHours || 0.0,
-              gamesUploaded: u.gamesUploaded || 0,
-              status: u.status || 'Active',
-              avatar: u.initials || 'JA'
-            }));
-            setStore(KEYS.USERS, mapped);
-            if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
-          }
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          this.showToast?.(err.error || 'Could not load users from the server', 'danger');
+          return;
+        }
+        const data = await res.json();
+        if (Array.isArray(data.users)) {
+          usersCache = data.users.map(u => ({
+            id: u.id,
+            username: u.display || (u.email ? u.email.split('@')[0] : 'User'),
+            email: u.email,
+            role: u.role || 'User',
+            dateJoined: u.joinedAt ? new Date(u.joinedAt).toLocaleDateString() : 'Recently',
+            lastActive: u.lastActive || 'Just now',
+            gamesPlayed: u.gamesPlayed || 0,
+            playTimeHours: u.playTimeHours || 0.0,
+            gamesUploaded: u.gamesUploaded || 0,
+            status: u.status || 'Active',
+            avatar: u.initials || 'JA'
+          }));
+          if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
+          if (typeof window.renderAdminDashboardStats === 'function') window.renderAdminDashboardStats();
+          this.updateBadges();
         }
       } catch (e) {
         console.error('loadServerUsers error:', e);
+        this.showToast?.('Could not load users from the server', 'danger');
       }
     },
 
@@ -862,9 +870,11 @@
   /* ── Setup Sidebar & UI Event Listeners ── */
   document.addEventListener('DOMContentLoaded', () => {
     // Clear stale cached API data on each page visit so real data is always fetched
-    localStorage.removeItem(KEYS.USERS);
     localStorage.removeItem(KEYS.REPORTS);
     localStorage.removeItem(KEYS.UPLOADS);
+    localStorage.removeItem('jarcade_all_users');
+    localStorage.removeItem('jarcade_admin_users');
+    usersCache = [];
 
     // Update sidebar badges
     JarcadeAdmin.updateBadges();

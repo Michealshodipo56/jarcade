@@ -273,34 +273,6 @@
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(next));
 
-    // Persist to jarcade_all_users for Admin User Management
-    try {
-      const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
-      const idx = allUsers.findIndex((u) => u.email?.toLowerCase() === next.email?.toLowerCase() || u.id === next.id);
-      const userRecord = {
-        id: next.id || `usr_${Date.now()}`,
-        username: next.display || next.username || next.email?.split('@')[0] || 'Player',
-        email: next.email || 'user@jarcade.com',
-        role: next.role || 'User',
-        dateJoined: next.joinedAt ? next.joinedAt.split('T')[0] : new Date().toISOString().split('T')[0],
-        lastActive: 'Just now',
-        gamesPlayed: next.gamesPlayed || 0,
-        playTimeHours: next.playTimeHours || 0,
-        gamesUploaded: next.gamesUploaded || 0,
-        status: 'Active',
-        avatar: (next.initials || 'P1').toUpperCase(),
-        provider: next.provider || (token?.startsWith('dev-') ? 'Local' : 'Auth')
-      };
-      if (idx >= 0) {
-        allUsers[idx] = { ...allUsers[idx], ...userRecord };
-      } else {
-        allUsers.unshift(userRecord);
-      }
-      localStorage.setItem('jarcade_all_users', JSON.stringify(allUsers));
-    } catch (e) {
-      /* ignore */
-    }
-
     applyAuthUI(next);
     if (typeof window.syncFavouritesFromServer === 'function') {
       await window.syncFavouritesFromServer();
@@ -535,18 +507,6 @@
 
     if (userId) {
       try {
-        const allUsers = JSON.parse(localStorage.getItem('jarcade_all_users') || '[]');
-        if (Array.isArray(allUsers)) {
-          localStorage.setItem(
-            'jarcade_all_users',
-            JSON.stringify(allUsers.filter((u) => u.id !== userId && String(u.email || '').toLowerCase() !== email))
-          );
-        }
-      } catch {
-        /* ignore */
-      }
-
-      try {
         const friends = JSON.parse(localStorage.getItem('jarcadeFriends') || '{}');
         if (friends && typeof friends === 'object' && friends[userId]) {
           delete friends[userId];
@@ -571,6 +531,8 @@
 
     localStorage.removeItem('jarcadeRecentPlays');
     localStorage.removeItem('jarcadeNotifications');
+    localStorage.removeItem('jarcade_all_users');
+    localStorage.removeItem('jarcade_admin_users');
     window.JarcadeUI?.clearRememberedLoginEmail?.();
   }
 
