@@ -198,7 +198,9 @@
             playTimeHours: u.playTimeHours || 0.0,
             gamesUploaded: u.gamesUploaded || 0,
             status: u.status || 'Active',
-            avatar: u.initials || 'JA'
+            avatar: u.initials || 'JA',
+            friends: Array.isArray(u.friends) ? u.friends : [],
+            friendsCount: typeof u.friendsCount === 'number' ? u.friendsCount : (Array.isArray(u.friends) ? u.friends.length : 0),
           }));
           if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
           if (typeof window.renderAdminDashboardStats === 'function') window.renderAdminDashboardStats();

@@ -438,6 +438,11 @@
       const userId = friendBtn.dataset.userId;
       if (!userId) return;
       if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+        if (typeof window.showNotification === 'function') {
+          window.showNotification('Sign in to add friends', 'info');
+        } else {
+          window.JarcadeAuth?.showAuthError?.('Sign in to add friends');
+        }
         window.location.href = 'login.html';
         return;
       }

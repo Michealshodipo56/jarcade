@@ -287,6 +287,9 @@
     if (typeof window.clearFavouritesCache === 'function') {
       window.clearFavouritesCache();
     }
+    if (typeof window.JarcadeSocial?.clearFriendsCache === 'function') {
+      window.JarcadeSocial.clearFriendsCache();
+    }
   }
 
   async function loginWithGoogle(idToken) {
@@ -507,18 +510,6 @@
 
     if (userId) {
       try {
-        const friends = JSON.parse(localStorage.getItem('jarcadeFriends') || '{}');
-        if (friends && typeof friends === 'object' && friends[userId]) {
-          delete friends[userId];
-          localStorage.setItem('jarcadeFriends', JSON.stringify(friends));
-        }
-      } catch {
-        /* ignore */
-      }
-
-      localStorage.removeItem(`jarcadeFriendUploadSeen:${userId}`);
-
-      try {
         const pending = JSON.parse(localStorage.getItem('jarcadePendingNotifs') || '{}');
         if (pending && typeof pending === 'object' && pending[userId]) {
           delete pending[userId];
@@ -527,12 +518,15 @@
       } catch {
         /* ignore */
       }
+
+      localStorage.removeItem(`jarcadeFriendUploadSeen:${userId}`);
     }
 
     localStorage.removeItem('jarcadeRecentPlays');
     localStorage.removeItem('jarcadeNotifications');
     localStorage.removeItem('jarcade_all_users');
     localStorage.removeItem('jarcade_admin_users');
+    localStorage.removeItem('jarcadeFriends');
     window.JarcadeUI?.clearRememberedLoginEmail?.();
   }
 

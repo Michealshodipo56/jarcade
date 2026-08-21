@@ -5,10 +5,13 @@
   'use strict';
 
   const OFFICIAL_ID = 'jarcade';
-  const FRIENDS_KEY = 'jarcadeFriends';
   const REPORTS_KEY = 'jarcade_admin_reports';
   const SEEN_UPLOADS_KEY = 'jarcadeFriendUploadSeen';
   const PENDING_NOTIFS_KEY = 'jarcadePendingNotifs';
+
+  // In-memory friends from GET /api/friends (not localStorage)
+  let friendsCache = [];
+  let friendsSyncPromise = null;
 
   const REPORT_REASONS = [
     { id: 'wrong_orientation', label: 'Wrong orientation', category: 'Wrong orientation' },
@@ -64,32 +67,9 @@
     return data;
   }
 
-  function readFriendsStore() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(FRIENDS_KEY) || '{}');
-      return raw && typeof raw === 'object' ? raw : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function writeFriendsStore(store) {
-    localStorage.setItem(FRIENDS_KEY, JSON.stringify(store));
-  }
-
-  function localFriends() {
-    const id = currentUserId();
-    if (!id) return [];
-    const store = readFriendsStore();
-    return Array.isArray(store[id]) ? store[id] : [];
-  }
-
-  function setLocalFriends(list) {
-    const id = currentUserId();
-    if (!id) return;
-    const store = readFriendsStore();
-    store[id] = list;
-    writeFriendsStore(store);
+  function clearFriendsCache() {
+    friendsCache = [];
+    friendsSyncPromise = null;
   }
 
   function uploaderIdFrom(game) {
@@ -142,19 +122,31 @@
   }
 
   async function listFriends() {
-    if (!isLoggedIn()) return [];
-    try {
-      const data = await api('/friends');
-      const friends = Array.isArray(data.friends) ? data.friends : [];
-      setLocalFriends(friends);
-      return friends;
-    } catch {
-      return localFriends();
+    if (!isLoggedIn()) {
+      clearFriendsCache();
+      return [];
     }
+    if (friendsSyncPromise) return friendsSyncPromise;
+
+    friendsSyncPromise = (async () => {
+      try {
+        const data = await api('/friends');
+        friendsCache = Array.isArray(data.friends) ? data.friends : [];
+        return friendsCache.slice();
+      } catch {
+        friendsCache = [];
+        return [];
+      } finally {
+        friendsSyncPromise = null;
+      }
+    })();
+
+    return friendsSyncPromise;
   }
 
   function isFriendLocal(userId) {
-    return localFriends().some((f) => f.id === userId);
+    const id = String(userId || '').trim();
+    return friendsCache.some((f) => f.id === id);
   }
 
   async function isFriend(userId) {
@@ -164,6 +156,7 @@
 
   async function addFriend(userId, profile) {
     if (!isLoggedIn()) {
+      notify('Sign in to add friends', 'info');
       window.location.href = 'login.html';
       return false;
     }
@@ -173,19 +166,12 @@
       throw new Error('You cannot add yourself.');
     }
 
-    try {
-      await api('/friends', {
-        method: 'POST',
-        body: JSON.stringify({ userId: id }),
-      });
-    } catch (err) {
-      const msg = String(err.message || '');
-      if (!/already|friend/i.test(msg) && !/not found|404|could not reach/i.test(msg)) {
-        /* still save locally so the feature works before the API is deployed */
-      }
-    }
+    await api('/friends', {
+      method: 'POST',
+      body: JSON.stringify({ userId: id }),
+    });
 
-    const next = localFriends().filter((f) => f.id !== id);
+    const next = friendsCache.filter((f) => f.id !== id);
     next.unshift({
       id,
       display: profile?.display || profile?.displayName || 'Player',
@@ -193,7 +179,8 @@
       initials: profile?.initials || 'JA',
       addedAt: new Date().toISOString(),
     });
-    setLocalFriends(next);
+    friendsCache = next;
+
     try {
       const seen = readSeenIds();
       (window.JarcadeUploads?.getByUser?.(id) || []).forEach((g) => seen.add(g.id));
@@ -205,13 +192,14 @@
   }
 
   async function removeFriend(userId) {
-    const id = String(userId || '').trim();
-    try {
-      await api(`/friends/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    } catch {
-      /* local fallback */
+    if (!isLoggedIn()) {
+      notify('Sign in to manage friends', 'info');
+      window.location.href = 'login.html';
+      return;
     }
-    setLocalFriends(localFriends().filter((f) => f.id !== id));
+    const id = String(userId || '').trim();
+    await api(`/friends/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    friendsCache = friendsCache.filter((f) => f.id !== id);
   }
 
   function gameFromCard(card) {
@@ -460,41 +448,9 @@
     if (added) writeSeenIds(seen);
   }
 
-  function notifyFriendsOfUpload(game) {
-    const actor = currentUser();
-    if (!actor?.id || !game) return;
-    const item = {
-      id: `friend-upload-${game.id}`,
-      type: 'game_upload',
-      pinned: false,
-      read: false,
-      createdAt: game.createdAt || new Date().toISOString(),
-      actor: {
-        name: actor.display || 'A friend',
-        initials: actor.initials || 'JA',
-      },
-      game: {
-        id: game.id,
-        name: game.name,
-        thumb: game.thumbnail || game.img || '',
-      },
-      href: 'games.html',
-    };
-    try {
-      const store = readFriendsStore();
-      const pending = JSON.parse(localStorage.getItem(PENDING_NOTIFS_KEY) || '{}');
-      Object.entries(store).forEach(([followerId, list]) => {
-        if (followerId === actor.id) return;
-        if (!Array.isArray(list) || !list.some((f) => f.id === actor.id)) return;
-        pending[followerId] = Array.isArray(pending[followerId]) ? pending[followerId] : [];
-        if (!pending[followerId].some((n) => n.id === item.id)) {
-          pending[followerId].unshift(item);
-        }
-      });
-      localStorage.setItem(PENDING_NOTIFS_KEY, JSON.stringify(pending));
-    } catch {
-      /* ignore */
-    }
+  // Friend upload alerts are created by the backend (NotifyFriendsOfUpload).
+  function notifyFriendsOfUpload() {
+    /* no-op — server notifies followers via /api/notifications */
   }
 
   function drainPendingNotifications() {
@@ -545,6 +501,7 @@
     isFriendLocal,
     addFriend,
     removeFriend,
+    clearFriendsCache,
     openReportModal,
     notifyFriendsOfUpload,
     officialProfile,
