@@ -60,6 +60,17 @@
     ]
   };
 
+  const DEFAULT_PLATFORM_GAMES = [
+    { id: 'g1', name: 'God of War', publisher: 'Gameloft / Sony', category: 'Action', size: '1.2 MB', platform: 'Both', plays: 1240, status: 'Active', thumb: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA', jar: 'godofwar2.jar', canvasSize: 'size-240x320' },
+    { id: 'g2', name: 'Gangstar Rio: City of Saints', publisher: 'Gameloft', category: 'Action', size: '2.8 MB', platform: 'Mobile', plays: 850, status: 'Active', thumb: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png', jar: 'gangstar_rio_city_touch_480x800.jar', canvasSize: 'size-480x800' },
+    { id: 'g3', name: 'The Dark Knight Rises', publisher: 'Gameloft', category: 'Action', size: '1.5 MB', platform: 'Both', plays: 2100, status: 'Active', thumb: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75', jar: 'batmannoki_8Qi8Psx7.jar', canvasSize: 'size-240x320' },
+    { id: 'g4', name: 'PES 2020 Real Football', publisher: 'EA Mobile / Konami', category: 'Sports', size: '1.1 MB', platform: 'Both', plays: 1400, status: 'Active', thumb: '../images/images (5).jfif', jar: 'pes2020.jar', canvasSize: 'size-240x320' },
+    { id: 'g5', name: 'Asphalt 6: Adrenaline', publisher: 'Gameloft', category: 'Racing', size: '3.4 MB', platform: 'Both', plays: 5500, status: 'Active', thumb: '../images/images (6).jfif', jar: 'Asphalt6.jar', canvasSize: 'size-320x240' },
+    { id: 'g6', name: 'Bounce Tales', publisher: 'Nokia', category: 'Arcade', size: '0.8 MB', platform: 'Both', plays: 4300, status: 'Active', thumb: '../images/icon.webp', jar: 'BounceTales.jar', canvasSize: 'size-240x320' },
+    { id: 'g7', name: 'Plants vs Zombies', publisher: 'PopCap Games', category: 'Puzzle', size: '2.1 MB', platform: 'Both', plays: 3200, status: 'Active', thumb: '../images/icon.webp', jar: 'pvz.jar', canvasSize: 'size-240x320' },
+    { id: 'g8', name: 'Assassin\'s Creed III', publisher: 'Gameloft', category: 'Action', size: '1.9 MB', platform: 'Both', plays: 1800, status: 'Active', thumb: '../images/icon.webp', jar: 'ckxt3.jar', canvasSize: 'size-240x320' }
+  ];
+
   /* ── Store Management Helpers ── */
   function getStore(key, defaultData) {
     try {
@@ -92,8 +103,12 @@
     
     // Quick Data Accessors
     getGames() {
+      const customStore = getStore(KEYS.GAMES, null);
+      if (customStore && Array.isArray(customStore) && customStore.length > 0) {
+        return customStore;
+      }
       const uploads = this.getUploads();
-      return uploads.filter(u => u.status === 'Approved').map(u => ({
+      const approved = uploads.filter(u => u.status === 'Approved').map(u => ({
         id: u.id,
         name: u.name,
         publisher: u.publisher || 'Community',
@@ -106,6 +121,15 @@
         jar: u.fileName || '',
         canvasSize: u.canvasSize || 'size-240x320'
       }));
+
+      // Combine platform defaults with approved uploads, avoiding duplicate IDs
+      const combined = [...DEFAULT_PLATFORM_GAMES];
+      approved.forEach(app => {
+        if (!combined.some(g => g.id === app.id)) {
+          combined.push(app);
+        }
+      });
+      return combined;
     },
 
     getUploads() {

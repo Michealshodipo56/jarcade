@@ -1,0 +1,172 @@
+/**
+ * JARCADE — Game Cache (IndexedDB)
+ * 
+ * Downloads JAR files from Cloudflare R2 on first play.
+ * On subsequent plays the cached binary is served from IndexedDB
+ * so no network request is needed.
+ *
+ * API:
+ *   JarcadeGameCache.load(jarKey, progressCallback) → Promise<Blob>
+ *   JarcadeGameCache.has(jarKey)                    → Promise<boolean>
+ *   JarcadeGameCache.remove(jarKey)                 → Promise<void>
+ *   JarcadeGameCache.clear()                        → Promise<void>
+ *   JarcadeGameCache.list()                         → Promise<string[]>
+ */
+(function () {
+  'use strict';
+
+  const DB_NAME = 'jarcade-game-cache';
+  const DB_VERSION = 1;
+  const STORE_JARS = 'jars';
+  const STORE_META = 'meta';
+
+  let _db = null;
+
+  function openDB() {
+    if (_db) return Promise.resolve(_db);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_JARS)) {
+          db.createObjectStore(STORE_JARS);
+        }
+        if (!db.objectStoreNames.contains(STORE_META)) {
+          db.createObjectStore(STORE_META);
+        }
+      };
+      req.onsuccess = (e) => { _db = e.target.result; resolve(_db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function dbGet(storeName, key) {
+    return openDB().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function dbPut(storeName, key, value) {
+    return openDB().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const req = tx.objectStore(storeName).put(value, key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function dbDelete(storeName, key) {
+    return openDB().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const req = tx.objectStore(storeName).delete(key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function dbKeys(storeName) {
+    return openDB().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAllKeys();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function apiBase() {
+    return (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api')
+      .replace(/\/$/, '');
+  }
+
+  /** 
+   * Download JAR from R2 via the backend proxy, streaming with progress.
+   * @param {string} r2Key  e.g. "games/mobile/gangstar_rio_city_touch_480x800.jar"
+   * @param {function(number,number)} onProgress  called with (loaded, total) bytes
+   * @returns {Promise<Blob>}
+   */
+  async function downloadFromCloud(r2Key, onProgress) {
+    const token = window.JarcadeAuth?.getToken?.() || '';
+    const url = `${apiBase()}/storage/file?key=${encodeURIComponent(r2Key)}`;
+    const headers = { Accept: 'application/octet-stream' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      throw new Error(`Cloud download failed: ${res.status} ${res.statusText}`);
+    }
+
+    const total = parseInt(res.headers.get('Content-Length') || '0', 10);
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.length;
+      if (onProgress) onProgress(loaded, total || loaded);
+    }
+
+    return new Blob(chunks, { type: 'application/java-archive' });
+  }
+
+  /**
+   * Load a JAR — from cache if available, otherwise download from cloud.
+   * @param {string} jarKey   Unique key (e.g. R2 key or jar filename)
+   * @param {function(number,number,string)} onProgress  (loaded, total, phase)
+   * @returns {Promise<Blob>}
+   */
+  async function load(jarKey, onProgress) {
+    // 1. Try IndexedDB cache first
+    const cached = await dbGet(STORE_JARS, jarKey).catch(() => null);
+    if (cached instanceof Blob && cached.size > 0) {
+      if (onProgress) onProgress(cached.size, cached.size, 'cached');
+      return cached;
+    }
+
+    // 2. Download from cloud
+    if (onProgress) onProgress(0, 0, 'downloading');
+    const blob = await downloadFromCloud(jarKey, (loaded, total) => {
+      if (onProgress) onProgress(loaded, total, 'downloading');
+    });
+
+    // 3. Cache in IndexedDB
+    try {
+      await dbPut(STORE_JARS, jarKey, blob);
+      await dbPut(STORE_META, jarKey, { key: jarKey, size: blob.size, cachedAt: Date.now() });
+    } catch (e) {
+      console.warn('JarcadeGameCache: could not cache JAR (storage full?)', e);
+    }
+
+    return blob;
+  }
+
+  async function has(jarKey) {
+    const v = await dbGet(STORE_JARS, jarKey).catch(() => null);
+    return v instanceof Blob && v.size > 0;
+  }
+
+  async function remove(jarKey) {
+    await dbDelete(STORE_JARS, jarKey);
+    await dbDelete(STORE_META, jarKey);
+  }
+
+  async function clear() {
+    const keys = await dbKeys(STORE_JARS);
+    for (const k of keys) {
+      await dbDelete(STORE_JARS, k);
+      await dbDelete(STORE_META, k).catch(() => {});
+    }
+  }
+
+  async function list() {
+    return dbKeys(STORE_JARS);
+  }
+
+  window.JarcadeGameCache = { load, has, remove, clear, list };
+
+})();

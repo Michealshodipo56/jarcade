@@ -196,31 +196,31 @@
             <div style="display:flex; flex-direction:column; gap:16px;">
               <div>
                 <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
-                  <span><i class="fa-solid fa-file-zipper" style="color:var(--accent);"></i> JAR Game Files (86%)</span>
-                  <strong>41.5 GB</strong>
+                  <span><i class="fa-solid fa-file-zipper" style="color:var(--accent);"></i> JAR Game Files (<span id="breakdownJarPct">0%</span>)</span>
+                  <strong id="breakdownJarSize">0 MB</strong>
                 </div>
                 <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
-                  <div style="background:var(--accent); width:86%; height:100%;"></div>
+                  <div id="breakdownJarBar" style="background:var(--accent); width:0%; height:100%; transition: width 0.3s ease;"></div>
                 </div>
               </div>
 
               <div>
                 <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
-                  <span><i class="fa-solid fa-image" style="color:var(--purple);"></i> Cover Images & Thumbnails (11%)</span>
-                  <strong>5.4 GB</strong>
+                  <span><i class="fa-solid fa-image" style="color:var(--purple);"></i> Cover Images & Thumbnails (<span id="breakdownImagePct">0%</span>)</span>
+                  <strong id="breakdownImageSize">0 MB</strong>
                 </div>
                 <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
-                  <div style="background:var(--purple); width:11%; height:100%;"></div>
+                  <div id="breakdownImageBar" style="background:var(--purple); width:0%; height:100%; transition: width 0.3s ease;"></div>
                 </div>
               </div>
 
               <div>
                 <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
-                  <span><i class="fa-solid fa-database" style="color:var(--green);"></i> Database & User Records (3%)</span>
-                  <strong>1.3 GB</strong>
+                  <span><i class="fa-solid fa-cloud-arrow-up" style="color:var(--orange);"></i> Pending Uploads (<span id="breakdownPendingPct">0%</span>)</span>
+                  <strong id="breakdownPendingSize">0 MB</strong>
                 </div>
                 <div style="background:rgba(255,255,255,0.06); height:8px; border-radius:4px; overflow:hidden;">
-                  <div style="background:var(--green); width:3%; height:100%;"></div>
+                  <div id="breakdownPendingBar" style="background:var(--orange); width:0%; height:100%; transition: width 0.3s ease;"></div>
                 </div>
               </div>
             </div>
@@ -352,6 +352,15 @@
         await window.JarcadeAuth?.whenReady?.();
         const stats = await window.JarcadeStorage?.stats?.();
         if (stats) {
+          const tot = stats.totalBytes || 1;
+          const jarBytes = stats.jarBytes || 0;
+          const imgBytes = stats.imageBytes || 0;
+          const pendBytes = stats.pendingBytes || 0;
+
+          const jarPct = Math.round((jarBytes / tot) * 100);
+          const imgPct = Math.round((imgBytes / tot) * 100);
+          const pendPct = Math.round((pendBytes / tot) * 100);
+
           document.getElementById('statTotalValue').textContent = fmtBytes(stats.totalBytes);
           document.getElementById('statTotalTrend').textContent = stats.enabled ? 'Cloudflare R2' : 'local fallback';
           document.getElementById('statJarValue').textContent = fmtBytes(stats.jarBytes);
@@ -360,6 +369,21 @@
           document.getElementById('statImageTrend').textContent = `${stats.imageCount || 0} images`;
           document.getElementById('statPendingValue').textContent = fmtBytes(stats.pendingBytes);
           document.getElementById('statPendingTrend').textContent = `${stats.pendingCount || 0} awaiting approval`;
+
+          if (document.getElementById('breakdownJarSize')) {
+            document.getElementById('breakdownJarSize').textContent = fmtBytes(jarBytes);
+            document.getElementById('breakdownJarPct').textContent = `${jarPct}%`;
+            document.getElementById('breakdownJarBar').style.width = `${jarPct}%`;
+
+            document.getElementById('breakdownImageSize').textContent = fmtBytes(imgBytes);
+            document.getElementById('breakdownImagePct').textContent = `${imgPct}%`;
+            document.getElementById('breakdownImageBar').style.width = `${imgPct}%`;
+
+            document.getElementById('breakdownPendingSize').textContent = fmtBytes(pendBytes);
+            document.getElementById('breakdownPendingPct').textContent = `${pendPct}%`;
+            document.getElementById('breakdownPendingBar').style.width = `${pendPct}%`;
+          }
+
           topFiles = (stats.largest || []).map((f) => ({
             id: f.key,
             filename: f.key.split('/').pop(),
@@ -370,8 +394,8 @@
           }));
           renderStorageFiles();
         }
-      } catch {
-        /* keep empty state */
+      } catch (err) {
+        console.error('Storage stats error:', err);
       }
 
       document.getElementById('cleanTempCacheBtn').onclick = () => {

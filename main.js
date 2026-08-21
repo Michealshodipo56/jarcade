@@ -5,18 +5,6 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
   const r2Url = r2Available
     ? (storageUrl || window.JarcadeStorage.gameUrl(jar, platform))
     : '';
-  if (!isLocalJar && !r2Url && window.JarcadeJars?.isLoaded?.() && !window.JarcadeJars.has(jar)) {
-    if (typeof showNotification === 'function') {
-      showNotification('This game is not available yet.', 'info');
-    }
-    return;
-  }
-
-  const overlay = document.getElementById('game-loader-overlay');
-  if (overlay) {
-    overlay.classList.add('active');
-    overlay.setAttribute('aria-hidden', 'false');
-  }
 
   setBackgroundMotionPaused(true);
 
@@ -53,6 +41,19 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     if (className && !isLocalJar) url += `&midletClassName=${className}`;
     launch(withProfile(url));
   };
+
+  // ☁️ Cloud Download + IndexedDB Cache Launcher
+  if (window.JarcadeLauncher && !isLocalJar) {
+    window.JarcadeLauncher.play({
+      jar,
+      midlet: className,
+      canvasSize,
+      platform,
+      name: currentPendingGame?.name || jar.replace(/\.jar$/i, ''),
+      localFallback: true,
+    });
+    return;
+  }
 
   if (r2Url && window.JarcadeUploads?.installJarBuffer) {
     window.JarcadeStorage.fetchJar(r2Url)
@@ -131,7 +132,6 @@ if (document.readyState === 'loading') {
   JarcadeJars.load();
 }
 
-const VOTE_STORAGE_KEY = 'gameCardVotes';
 const DEVICE_ID_STORAGE_KEY = 'jarcadeDeviceId';
 
 function getDeviceId() {
@@ -393,49 +393,78 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-function getVoteCounts() {
+const STAR_STORAGE_KEY = 'jarcadeGameStars';
+
+function getLocalStarState() {
   try {
-    return JSON.parse(localStorage.getItem(VOTE_STORAGE_KEY)) || {};
-  } catch (error) {
-    return {};
+    const raw = JSON.parse(localStorage.getItem(STAR_STORAGE_KEY) || '{}');
+    return {
+      counts: raw.counts && typeof raw.counts === 'object' ? raw.counts : {},
+      mine: raw.mine && typeof raw.mine === 'object' ? raw.mine : {},
+    };
+  } catch {
+    return { counts: {}, mine: {} };
   }
 }
 
-function saveVoteCounts(votes) {
-  localStorage.setItem(VOTE_STORAGE_KEY, JSON.stringify(votes));
+function saveLocalStarState(state) {
+  localStorage.setItem(STAR_STORAGE_KEY, JSON.stringify({
+    counts: state.counts || {},
+    mine: state.mine || {},
+  }));
 }
 
-function getGameVoteKey(gameCard) {
-  const name = gameCard.querySelector('.name')?.textContent;
-  const overlayAction = gameCard.querySelector('.play-overlay')?.getAttribute('onclick');
-  const image = gameCard.querySelector('img');
+function getGameStarKey(gameCard) {
+  if (!gameCard) return 'game';
+  if (gameCard.dataset.uploadId) return `upload-${gameCard.dataset.uploadId}`;
+  if (gameCard.dataset.starKey) return gameCard.dataset.starKey;
 
-  return slugify(name || overlayAction || image?.alt || image?.src || 'game');
+  const overlay = gameCard.querySelector('.play-overlay');
+  const playArgsRaw = overlay?.dataset?.playArgs;
+  if (playArgsRaw) {
+    try {
+      const args = JSON.parse(playArgsRaw);
+      if (Array.isArray(args) && args[0]) {
+        return `jar-${slugify(args[0])}`;
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
+  const onclick = overlay?.getAttribute('onclick') || '';
+  const jarMatch = onclick.match(/['"]([^'"]+\.jar)['"]/i);
+  if (jarMatch?.[1]) return `jar-${slugify(jarMatch[1])}`;
+
+  const name = gameCard.querySelector('.name')?.textContent;
+  const image = gameCard.querySelector('img');
+  return slugify(name || image?.alt || image?.src || 'game');
 }
 
 function formatVoteCount(count) {
-  if (count >= 1000) {
-    const formatted = (count / 1000).toFixed(1).replace(/\.0$/, '');
+  const n = Math.max(0, Number(count) || 0);
+  if (n >= 1000) {
+    const formatted = (n / 1000).toFixed(1).replace(/\.0$/, '');
     return `${formatted}K`;
   }
-
-  return String(count);
+  return String(n);
 }
 
-function setVoteDisplay(counter, count) {
+function setVoteDisplay(counter, count, starred) {
   const countEl = counter.querySelector('.count');
   const star = counter.querySelector('i');
-  const isVoted = count > 0;
+  const isStarred = !!starred;
 
-  counter.dataset.voted = isVoted ? 'true' : 'false';
+  counter.dataset.voted = isStarred ? 'true' : 'false';
+  counter.dataset.count = String(Math.max(0, Number(count) || 0));
 
   if (countEl) {
     countEl.innerText = formatVoteCount(count);
   }
 
   if (star) {
-    star.classList.toggle('fa-regular', !isVoted);
-    star.classList.toggle('fa-solid', isVoted);
+    star.classList.toggle('fa-regular', !isStarred);
+    star.classList.toggle('fa-solid', isStarred);
   }
 }
 
@@ -450,13 +479,59 @@ function createVoteCounter() {
   return counter;
 }
 
-function initializeGameVotes(scope) {
+function applyStarStateToAll(voteKey, count, starred) {
+  document.querySelectorAll('.card-rating').forEach((counter) => {
+    if (counter.dataset.voteKey === voteKey) {
+      setVoteDisplay(counter, count, starred);
+    }
+  });
+}
+
+async function fetchStarStats(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return { counts: {}, starred: {} };
+
+  const local = getLocalStarState();
+  const fallback = {
+    counts: Object.fromEntries(unique.map((id) => [id, Number(local.counts[id]) || 0])),
+    starred: Object.fromEntries(unique.map((id) => [id, !!local.mine[id]])),
+  };
+
+  const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
+  if (!apiBase) return fallback;
+
+  try {
+    const headers = { Accept: 'application/json' };
+    const token = window.JarcadeAuth?.getToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${apiBase}/stars?ids=${encodeURIComponent(unique.join(','))}`, { headers });
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    const counts = { ...fallback.counts };
+    const starred = { ...fallback.starred };
+    (Array.isArray(data.games) ? data.games : []).forEach((row) => {
+      if (!row?.id) return;
+      counts[row.id] = Number(row.count) || 0;
+      starred[row.id] = !!row.starred;
+    });
+    const nextLocal = getLocalStarState();
+    unique.forEach((id) => {
+      nextLocal.counts[id] = counts[id];
+      if (starred[id]) nextLocal.mine[id] = true;
+      else delete nextLocal.mine[id];
+    });
+    saveLocalStarState(nextLocal);
+    return { counts, starred };
+  } catch {
+    return fallback;
+  }
+}
+
+async function initializeGameVotes(scope) {
   const root = scope instanceof Element ? scope : document;
-  const votes = getVoteCounts();
+  const keys = [];
 
   root.querySelectorAll('.game').forEach((card) => {
-    if (card.dataset.votesInit === '1') return;
-
     const imageWrap = card.querySelector('.game-img-div');
     if (!imageWrap) return;
 
@@ -466,49 +541,110 @@ function initializeGameVotes(scope) {
       imageWrap.appendChild(counter);
     }
 
-    const voteKey = getGameVoteKey(card);
-    const count = Number(votes[voteKey]) || 0;
-
+    const voteKey = getGameStarKey(card);
+    card.dataset.starKey = voteKey;
     counter.dataset.voteKey = voteKey;
-    setVoteDisplay(counter, count);
-    card.dataset.votesInit = '1';
-  });
-}
+    keys.push(voteKey);
 
-function incrementVote(element) {
-  const gameCard = element.closest('.game');
-  const countEl = element.querySelector('.count');
-
-  if (!gameCard || !countEl) {
-    return;
-  }
-
-  const voteKey = element.dataset.voteKey || getGameVoteKey(gameCard);
-  const votes = getVoteCounts();
-  const hasVote = Number(votes[voteKey]) > 0;
-  const nextCount = hasVote ? 0 : 1;
-
-  if (nextCount === 0) {
-    delete votes[voteKey];
-  } else {
-    votes[voteKey] = nextCount;
-  }
-
-  saveVoteCounts(votes);
-
-  document.querySelectorAll('.card-rating').forEach((counter) => {
-    if (counter.dataset.voteKey === voteKey) {
-      setVoteDisplay(counter, nextCount);
+    if (card.dataset.votesInit !== '1') {
+      setVoteDisplay(counter, 0, false);
+      card.dataset.votesInit = '1';
     }
   });
 
-  if (nextCount > 0) {
+  const stats = await fetchStarStats(keys);
+  keys.forEach((key) => {
+    applyStarStateToAll(key, stats.counts[key] || 0, !!stats.starred[key]);
+  });
+}
+
+async function incrementVote(element) {
+  const gameCard = element.closest('.game');
+  const countEl = element.querySelector('.count');
+  if (!gameCard || !countEl) return;
+
+  if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
+    if (typeof showNotification === 'function') {
+      showNotification('Sign in to star games.', 'info');
+    }
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const voteKey = element.dataset.voteKey || getGameStarKey(gameCard);
+  const currentlyStarred = element.dataset.voted === 'true';
+  const currentCount = Number(element.dataset.count) || 0;
+  const nextStarred = !currentlyStarred;
+  const optimisticCount = Math.max(0, currentCount + (nextStarred ? 1 : -1));
+
+  applyStarStateToAll(voteKey, optimisticCount, nextStarred);
+
+  const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
+  let finalCount = optimisticCount;
+  let finalStarred = nextStarred;
+
+  try {
+    if (apiBase) {
+      const headers = {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${window.JarcadeAuth.getToken()}`,
+      };
+      const res = nextStarred
+        ? await fetch(`${apiBase}/stars`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ gameId: voteKey }),
+          })
+        : await fetch(`${apiBase}/stars/${encodeURIComponent(voteKey)}`, {
+            method: 'DELETE',
+            headers,
+          });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Could not update star.');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (typeof data.count === 'number') finalCount = data.count;
+      if (typeof data.starred === 'boolean') finalStarred = data.starred;
+    } else {
+      const local = getLocalStarState();
+      local.counts[voteKey] = finalCount;
+      if (finalStarred) local.mine[voteKey] = true;
+      else delete local.mine[voteKey];
+      saveLocalStarState(local);
+    }
+  } catch (err) {
+    applyStarStateToAll(voteKey, currentCount, currentlyStarred);
+    if (typeof showNotification === 'function') {
+      showNotification(err.message || 'Could not update star.', 'error');
+    }
+    return;
+  }
+
+  const local = getLocalStarState();
+  local.counts[voteKey] = finalCount;
+  if (finalStarred) local.mine[voteKey] = true;
+  else delete local.mine[voteKey];
+  saveLocalStarState(local);
+  applyStarStateToAll(voteKey, finalCount, finalStarred);
+
+  if (finalStarred) {
     element.classList.remove('star-burst');
     void element.offsetWidth;
     element.classList.add('star-burst');
     element.addEventListener('animationend', () => element.classList.remove('star-burst'), { once: true });
   }
 }
+
+window.initializeGameVotes = initializeGameVotes;
+window.incrementVote = incrementVote;
+window.fetchStarStats = fetchStarStats;
+
+function getGameVoteKey(gameCard) {
+  return getGameStarKey(gameCard);
+}
+
 
 function initCategoryAutoscroll() {
   const container = document.querySelector('.categories-container');

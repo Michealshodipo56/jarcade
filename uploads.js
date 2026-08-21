@@ -665,7 +665,7 @@
         <span class="upload-card-badge">NEW</span>
         <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
           <i class="fa-regular fa-star"></i>
-          <span class="count">New</span>
+          <span class="count">0</span>
         </div>
       </div>
       <div class="game-text">

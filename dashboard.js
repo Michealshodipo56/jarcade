@@ -24,70 +24,60 @@
     {
       title: 'God of War',
       img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
-      count: '1.2K',
       tone: 'cyan',
       playArgs: ['godofwar2.jar', 'GOWMIDlet', 'size-240x320'],
     },
     {
       title: 'Gangstar Rio',
       img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
-      count: '850',
       tone: 'sky',
       playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
     },
     {
       title: 'Batman',
       img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
-      count: '2.1K',
       tone: 'cyan',
       playArgs: ['batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320'],
     },
     {
       title: 'PES 2020',
       img: 'images/images (5).jfif',
-      count: '1.4K',
       tone: 'teal',
       playArgs: ['pes2020.jar', 'a', 'size-240x320'],
     },
     {
       title: 'Asphalt 6',
       img: 'images/images (6).jfif',
-      count: '5.5K',
       tone: 'gold',
       playArgs: ['Asphalt6.jar', 'GloftASP6', 'size-320x240'],
     },
     {
       title: 'Black Myth',
       img: 'https://upload.wikimedia.org/wikipedia/en/c/c5/Black_Myth_Wukong_cover_art.jpg',
-      count: '980',
       tone: 'teal',
       playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],
     },
     {
       title: 'Call of Duty 2',
       img: 'images/game10.jpg',
-      count: '4.1K',
       tone: 'sky',
       playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
     },
     {
       title: 'GTA Mobile',
       img: 'java/img/gta.png',
-      count: '1.6K',
       tone: 'gold',
       playArgs: ['gta.jar', 'SaintsRow2', 'size-240x320'],
     },
     {
       title: 'Gangstar Vegas',
       img: 'images/images (2).jfif',
-      count: '720',
       tone: 'sky',
       playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240'],
     },
     {
       title: 'Arcade Hit',
       img: 'images/images (7).jfif',
-      count: '640',
       tone: 'cyan',
       playArgs: ['pes2020.jar', 'a', 'size-240x320'],
     },
@@ -116,11 +106,12 @@
 
   function renderSpotlightCard(game, index) {
     const tone = game.tone || TONES[index % TONES.length];
+    const starKey = game.playArgs?.[0] ? `jar-${String(game.playArgs[0]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}` : '';
     return `
-      <article class="spot-card" data-tone="${tone}" data-spot-index="${index}">
+      <article class="spot-card" data-tone="${tone}" data-spot-index="${index}" data-star-key="${starKey}">
         <div class="spot-top">
           <h3 class="spot-title">${game.title}</h3>
-          <span class="spot-count"><i class="fa-solid fa-user"></i> ${game.count}</span>
+          <span class="spot-count" data-star-count><i class="fa-solid fa-star"></i> 0</span>
         </div>
         <div class="spot-art">
           <img loading="lazy" src="${game.img}" alt="${game.title}">
@@ -132,6 +123,38 @@
     `;
   }
 
+  async function syncSpotlightStars(container) {
+    if (!container) return;
+    const cards = [...container.querySelectorAll('.spot-card[data-star-key]')];
+    const ids = cards.map((c) => c.dataset.starKey).filter(Boolean);
+    if (!ids.length) return;
+
+    let map = {};
+    if (typeof window.fetchStarStats === 'function') {
+      const stats = await window.fetchStarStats(ids);
+      map = stats.counts || {};
+    } else {
+      const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
+      if (!apiBase) return;
+      try {
+        const headers = { Accept: 'application/json' };
+        const token = window.JarcadeAuth?.getToken?.();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`${apiBase}/stars?ids=${encodeURIComponent(ids.join(','))}`, { headers });
+        if (!res.ok) return;
+        const data = await res.json();
+        (data.games || []).forEach((g) => { map[g.id] = Number(g.count) || 0; });
+      } catch {
+        return;
+      }
+    }
+
+    cards.forEach((card) => {
+      const el = card.querySelector('[data-star-count]');
+      if (el) el.innerHTML = `<i class="fa-solid fa-star"></i> ${map[card.dataset.starKey] || 0}`;
+    });
+  }
+
   function initSpotlight() {
     const container = document.getElementById('dashSpotlight');
     if (!container) return;
@@ -139,6 +162,7 @@
     const picks = shuffle(SPOTLIGHT_POOL).slice(0, 4);
     container._spotlightPicks = picks;
     container.innerHTML = picks.map(renderSpotlightCard).join('');
+    syncSpotlightStars(container);
 
     container.addEventListener('click', (e) => {
       const card = e.target.closest('.spot-card');
@@ -273,112 +297,96 @@
       name: 'God of War: Betrayal',
       desc: 'Epic Norse adventure with Kratos in this classic J2ME action game.',
       img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
-      count: '1.2K',
       playArgs: ['godofwar2.jar', 'GOWMIDlet', 'size-240x320'],
     },
     {
       name: 'Gangstar Rio',
       desc: 'Explore the city of Rio de Janeiro in this open-world crime adventure.',
       img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
-      count: '850',
       playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
     },
     {
       name: 'Batman: The Dark Knight',
       desc: 'Become the Caped Crusader and save Gotham from the Joker.',
       img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
-      count: '2.1K',
       playArgs: ['batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320'],
     },
     {
       name: 'PES 2020',
       desc: 'Experience realistic soccer gameplay and controls in PES mobile.',
       img: 'images/images (5).jfif',
-      count: '1.4K',
       playArgs: ['pes2020.jar', 'a', 'size-240x320'],
     },
     {
       name: 'Asphalt 6: Adrenaline',
       desc: 'The ultimate racing game for mobile returns with more speed!',
       img: 'images/images (6).jfif',
-      count: '5.5K',
       playArgs: ['Asphalt6.jar', 'GloftASP6', 'size-320x240'],
     },
     {
       name: 'Black Myth: Wukong',
       desc: 'Retro 8-bit action adventure inspired by the legendary Sun Wukong.',
       img: 'images/images (8).jfif',
-      count: '980',
       playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],
     },
     {
       name: 'Call of Duty 2',
       desc: 'Intense WWII shooter adapted for classic mobile devices.',
       img: 'images/game10.jpg',
-      count: '4.1K',
       playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
     },
     {
       name: 'The Avengers Mobile',
       desc: "Play as Earth's mightiest heroes and stop Loki's invasion.",
       img: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg',
-      count: '3.2K',
       playArgs: ['the_avengers_touch_480x800_259321.jar', 'GloftAVEN', 'size-480x800'],
     },
     {
       name: 'Thor: The Dark World',
       desc: 'Wield Mjolnir as Thor and battle across the Nine Realms.',
       img: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg',
-      count: '1.8K',
       playArgs: ['thor_the_dark_world_320x240_253099.jar', 'GloftTR2M', 'size-320x240', 'thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800'],
     },
     {
       name: 'Super Bomberman',
       desc: 'Plant bombs strategically to clear blocks and blow up enemies.',
       img: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg',
-      count: '940',
       playArgs: ['super_bomberman_240x320-117069.jar', 'SB', 'size-240x320'],
     },
     {
       name: 'Mafia Driver: NY',
       desc: 'Test your precision driving and parking skills in the city.',
       img: 'https://m.media-amazon.com/images/I/81xU+cQ65QL._AC_UF1000,1000_QL80_.jpg',
-      count: '810',
       playArgs: ['xiii.jar', 'ParkingGameMidlet', 'size-240x320'],
     },
     {
       name: "Scarlotti's Mafia War",
       desc: 'Rise through the ranks of the underworld in this gritty action game.',
       img: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg',
-      count: '640',
       playArgs: ['scarlottis_mafia_war_240x320_157342.jar', 'Family', 'size-240x320'],
     },
     {
       name: 'GTA 5 Mobile (SR2)',
       desc: 'Explore massive open streets, hijack cars and complete missions.',
       img: 'java/img/gta.png',
-      count: '1.6K',
       playArgs: ['gta.jar', 'SaintsRow2', 'size-240x320'],
     },
     {
       name: 'Gangstar Vegas',
       desc: 'Build your empire in the neon-soaked streets of Vegas.',
       img: 'images/images (2).jfif',
-      count: '720',
       playArgs: ['gangstar_rio_320x240.jar', 'GloftGRIO', 'size-320x240'],
     },
     {
       name: "Assassin's Creed: Brotherhood",
       desc: 'Parkour through Renaissance Italy as Ezio in this Gameloft classic.',
       img: 'https://upload.wikimedia.org/wikipedia/en/9/93/Assassins_Creed_Brotherhood_cover.jpg',
-      count: '2.4K',
       playArgs: ['assasin_s_creed_brot_360x640_139036.jar', 'GloftASBR', 'size-360x640', 'assassins_creed_br_259290_480x800.jar', 'GloftASBR', 'size-480x800'],
     },
     {
       name: 'Arcade Classic',
       desc: 'Pure nostalgic action from the golden age of Java gaming.',
       img: 'images/images (7).jfif',
-      count: '1.1K',
       playArgs: ['pes2020.jar', 'a', 'size-240x320'],
     },
   ];
@@ -419,8 +427,7 @@
     const name = escapeAttr(game.name);
     const desc = escapeAttr(game.desc);
     const img = escapeAttr(window.JarcadeStorage?.thumbSrc?.(game) || game.img);
-    const count = escapeAttr(game.count);
-    const playable = isGamePlayable(game);
+        const playable = isGamePlayable(game);
     const playArgs = JSON.stringify(game.playArgs || []).replace(/"/g, '&quot;');
     return `
       <div class="game${playable ? '' : ' is-unavailable'}" data-user-id="jarcade">
@@ -431,7 +438,7 @@
           </div>
           <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
             <i class="fa-regular fa-star"></i>
-            <span class="count">${count}</span>
+            <span class="count">0</span>
           </div>
         </div>
         <div class="game-text">
@@ -479,6 +486,9 @@
     if (seeMore) seeMore.insertAdjacentHTML('beforebegin', html);
     else track.insertAdjacentHTML('beforeend', html);
     bindPlayOverlays(track);
+    if (typeof window.initializeGameVotes === 'function') {
+      window.initializeGameVotes(track);
+    }
   }
 
   function initGameScrolls() {
