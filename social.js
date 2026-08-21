@@ -5,7 +5,6 @@
   'use strict';
 
   const OFFICIAL_ID = 'jarcade';
-  const REPORTS_KEY = 'jarcade_admin_reports';
   const SEEN_UPLOADS_KEY = 'jarcadeFriendUploadSeen';
 
   // In-memory friends from GET /api/friends (not localStorage)
@@ -209,53 +208,23 @@
     return { name, id, userId };
   }
 
-  function saveAdminReport(report) {
-    try {
-      const list = JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]');
-      const next = Array.isArray(list) ? list : [];
-      next.unshift(report);
-      localStorage.setItem(REPORTS_KEY, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-  }
-
   async function submitReport({ gameId, gameName, uploaderId, reason, details }) {
     const reasonMeta = REPORT_REASONS.find((r) => r.id === reason) || REPORT_REASONS[4];
-    const user = currentUser();
-    const payload = {
-      id: `rep-${Date.now()}`,
-      gameId: gameId || gameName,
-      gameName,
-      uploaderId: uploaderId || '',
-      reportedBy: user?.display || user?.email || 'Guest',
-      category: reasonMeta.category,
-      reason: reasonMeta.id,
-      complaint: details,
-      details,
-      dateReported: new Date().toISOString().slice(0, 10),
-      status: 'Open',
-      notes: '',
-    };
-
-    saveAdminReport(payload);
-
-    if (isLoggedIn()) {
-      try {
-        await api('/reports', {
-          method: 'POST',
-          body: JSON.stringify({
-            gameId: payload.gameId,
-            gameName,
-            uploaderId,
-            reason: reasonMeta.id,
-            details,
-          }),
-        });
-      } catch {
-        /* local copy is enough until the API is deployed */
-      }
+    if (!isLoggedIn()) {
+      notify('Sign in to report a game', 'info');
+      window.location.href = 'login.html';
+      return;
     }
+    await api('/reports', {
+      method: 'POST',
+      body: JSON.stringify({
+        gameId: gameId || gameName,
+        gameName,
+        uploaderId,
+        reason: reasonMeta.id,
+        details,
+      }),
+    });
   }
 
   function ensureReportModal() {

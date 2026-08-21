@@ -47,8 +47,7 @@
           : 'guest';
         return all.filter((g) => !g.owner || g.owner === owner).length;
       }
-      const local = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-      return Array.isArray(local) ? local.length : 0;
+      return 0;
     } catch {
       return 0;
     }

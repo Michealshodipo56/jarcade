@@ -508,19 +508,6 @@
     const user = getUser();
     const userId = user?.id || '';
     const email = String(user?.email || '').trim().toLowerCase();
-    const owner = userId ? `user-${userId}` : 'guest';
-
-    try {
-      const uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-      if (Array.isArray(uploads)) {
-        localStorage.setItem(
-          'jarcadeUploadedGames',
-          JSON.stringify(uploads.filter((g) => g?.owner && g.owner !== owner))
-        );
-      }
-    } catch {
-      /* ignore */
-    }
 
     if (email) {
       localStorage.removeItem(oauthPasswordStorageKey(email));
@@ -537,6 +524,11 @@
     localStorage.removeItem('jarcade_all_users');
     localStorage.removeItem('jarcade_admin_users');
     localStorage.removeItem('jarcadeFriends');
+    localStorage.removeItem('jarcadeUploadedGames');
+    localStorage.removeItem('jarcade_admin_uploads');
+    localStorage.removeItem('jarcade_admin_reports');
+    localStorage.removeItem('jarcade_admin_activity');
+    localStorage.removeItem('jarcade_admin_settings');
     window.JarcadeUI?.clearRememberedLoginEmail?.();
   }
 

@@ -250,9 +250,8 @@
           title: 'Clear Activity Audit Log',
           message: 'Are you sure you want to clear the entire activity log history?',
           confirmText: 'CONFIRM',
-          onConfirm: () => {
-            JarcadeAdmin.setStore(JarcadeAdmin.KEYS.ACTIVITY, []);
-            JarcadeAdmin.showToast('Activity log cleared', 'danger');
+          onConfirm: async () => {
+            await JarcadeAdmin.clearActivity();
             window.renderActivityTable();
           }
         });

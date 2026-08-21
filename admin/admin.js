@@ -38,7 +38,7 @@
     REPORTS: 'jarcade_admin_reports',
     TEST_QUEUE: 'jarcade_admin_test_queue',
     ACTIVITY: 'jarcade_admin_activity',
-    SETTINGS: 'jarcade_admin_settings'
+    SETTINGS: 'jarcade_admin_settings',
   };
 
   /* ── Initial Seed Data ── */
@@ -47,8 +47,29 @@
   const SEED_REPORTS = [];
   const SEED_ACTIVITY = [];
 
-  // In-memory users from GET /api/admin/users (not localStorage)
+  // In-memory caches from admin APIs (not localStorage)
   let usersCache = [];
+  let uploadsCache = [];
+  let reportsCache = [];
+  let activityCache = [];
+  let platformSettingsCache = {};
+
+  const DEFAULT_PLATFORM_SETTINGS = {
+    siteName: 'JARCADE',
+    defaultLang: 'en',
+    siteDesc: 'Play classic J2ME Java mobile games online directly in your browser. Relive retro mobile gaming memories with full emulator support.',
+    maintenanceMode: false,
+    maxUploadSizeMB: 25,
+    allowedExts: '.jar, .zip',
+    autoApprove: false,
+    requireThumb: true,
+    defaultResolution: '240x320',
+    virtualKeyStyle: 'numpad',
+    audioEnabled: true,
+    fpsLimiter: true,
+    adminEmail: 'admin@jarcade.com',
+    twoFactorEnabled: true,
+  };
 
   const SEED_SETTINGS = {
     general: { siteName: 'JARCADE', tagline: 'The Ultimate Retro J2ME Mobile Arcade', contactEmail: 'admin@jarcade.com', maintenanceMode: false },
@@ -73,7 +94,41 @@
   ];
 
   /* ── Store Management Helpers ── */
+  function setStore(key, data) {
+    if (key === 'jarcade_admin_uploads' || key === KEYS.UPLOADS) {
+      uploadsCache = Array.isArray(data) ? data.slice() : [];
+      return;
+    }
+    if (key === 'jarcade_admin_reports' || key === KEYS.REPORTS) {
+      reportsCache = Array.isArray(data) ? data.slice() : [];
+      return;
+    }
+    if (key === 'jarcade_admin_activity' || key === KEYS.ACTIVITY) {
+      activityCache = Array.isArray(data) ? data.slice() : [];
+      return;
+    }
+    if (key === 'jarcade_admin_settings' || key === KEYS.SETTINGS) {
+      platformSettingsCache = data && typeof data === 'object' ? data : {};
+      return;
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {}
+  }
+
   function getStore(key, defaultData) {
+    if (key === 'jarcade_admin_uploads' || key === KEYS.UPLOADS) {
+      return Array.isArray(uploadsCache) ? uploadsCache.slice() : (defaultData || []);
+    }
+    if (key === 'jarcade_admin_reports' || key === KEYS.REPORTS) {
+      return Array.isArray(reportsCache) ? reportsCache.slice() : (defaultData || []);
+    }
+    if (key === 'jarcade_admin_activity' || key === KEYS.ACTIVITY) {
+      return Array.isArray(activityCache) ? activityCache.slice() : (defaultData || []);
+    }
+    if (key === 'jarcade_admin_settings' || key === KEYS.SETTINGS) {
+      return { ...DEFAULT_PLATFORM_SETTINGS, ...platformSettingsCache };
+    }
     try {
       const data = localStorage.getItem(key);
       return data ? JSON.parse(data) : defaultData;
@@ -82,18 +137,21 @@
     }
   }
 
-  function setStore(key, data) {
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch (e) {}
+  function adminApiBase() {
+    return (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api').replace(/\/$/, '');
+  }
+
+  function adminAuthHeaders(extra) {
+    return {
+      Authorization: `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`,
+      Accept: 'application/json',
+      ...(extra || {}),
+    };
   }
 
   function initStore() {
-    // Only initialize settings and test queue with defaults.
-    // Users, reports, and uploads are loaded from the backend API on demand.
-    if (!localStorage.getItem(KEYS.SETTINGS)) setStore(KEYS.SETTINGS, SEED_SETTINGS);
+    // Only initialize local test queue defaults. Uploads/reports/users/activity/settings come from the API.
     if (!localStorage.getItem(KEYS.TEST_QUEUE)) setStore(KEYS.TEST_QUEUE, []);
-    if (!localStorage.getItem(KEYS.ACTIVITY)) setStore(KEYS.ACTIVITY, SEED_ACTIVITY);
   }
 
   /* ── Global API Methods ── */
@@ -134,7 +192,7 @@
     },
 
     getUploads() {
-      return getStore(KEYS.UPLOADS, SEED_UPLOADS);
+      return Array.isArray(uploadsCache) ? uploadsCache.slice() : [];
     },
 
     async loadServerUploads() {
@@ -160,7 +218,7 @@
           platform: g.platform || '',
           rejectionReason: g.rejectionReason || g.rejection_reason || '',
         }));
-        setStore(KEYS.UPLOADS, mapped);
+        uploadsCache = mapped;
         this.refreshUploadViews();
       } catch (e) {
         console.error('loadServerUploads error:', e);
@@ -213,20 +271,18 @@
     },
 
     getReports() {
-      return getStore(KEYS.REPORTS, SEED_REPORTS);
+      return Array.isArray(reportsCache) ? reportsCache.slice() : [];
     },
 
     async loadServerReports() {
       try {
-        const res = await fetch(`${window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api'}/admin/reports`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('jarcadeAuthToken') || ''}`
-          }
+        const res = await fetch(`${adminApiBase()}/admin/reports`, {
+          headers: adminAuthHeaders()
         });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.reports)) {
-            const mapped = data.reports.map(r => ({
+            reportsCache = data.reports.map(r => ({
               id: r.id,
               gameId: r.gameId,
               gameName: r.gameName || 'Unknown Game',
@@ -236,7 +292,6 @@
               dateReported: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Recently',
               status: r.status === 'under review' ? 'Under Review' : (String(r.status || 'open')[0].toUpperCase() + String(r.status || 'open').slice(1))
             }));
-            setStore(KEYS.REPORTS, mapped);
             this.updateBadges();
             if (typeof window.renderReportsTable === 'function') window.renderReportsTable();
           }
@@ -333,8 +388,58 @@
       }
     },
 
-    getActivity() { return getStore(KEYS.ACTIVITY, SEED_ACTIVITY); },
-    getSettings() { return getStore(KEYS.SETTINGS, SEED_SETTINGS); },
+    getActivity() {
+      return Array.isArray(activityCache) ? activityCache.slice() : [];
+    },
+
+    getSettings() {
+      return { ...SEED_SETTINGS, platform: { ...DEFAULT_PLATFORM_SETTINGS, ...platformSettingsCache } };
+    },
+
+    getPlatformSettings() {
+      return { ...DEFAULT_PLATFORM_SETTINGS, ...platformSettingsCache };
+    },
+
+    async loadServerActivity() {
+      try {
+        const res = await fetch(`${adminApiBase()}/admin/activity`, { headers: adminAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        activityCache = Array.isArray(data.activity) ? data.activity : [];
+        if (typeof window.renderActivityTable === 'function') window.renderActivityTable();
+        if (typeof window.renderAdminDashboardActivity === 'function') window.renderAdminDashboardActivity();
+      } catch (e) {
+        console.error('loadServerActivity error:', e);
+      }
+    },
+
+    async loadServerSettings() {
+      try {
+        const res = await fetch(`${adminApiBase()}/admin/settings`, { headers: adminAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        platformSettingsCache = data.settings && typeof data.settings === 'object' ? data.settings : {};
+        if (typeof window.applyAdminSettingsForm === 'function') window.applyAdminSettingsForm();
+      } catch (e) {
+        console.error('loadServerSettings error:', e);
+      }
+    },
+
+    async savePlatformSettings(prefs) {
+      const next = { ...DEFAULT_PLATFORM_SETTINGS, ...platformSettingsCache, ...(prefs || {}) };
+      const res = await fetch(`${adminApiBase()}/admin/settings`, {
+        method: 'PUT',
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(next),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Could not save settings');
+      }
+      platformSettingsCache = next;
+      return next;
+    },
+
     getTestQueue() {
       if (window.JarcadeTestLab?.getAll) return JarcadeTestLab.getAll();
       return getStore(KEYS.TEST_QUEUE, []);
@@ -350,15 +455,28 @@
       }
     },
 
-    clearActivity() {
-      this.setStore(KEYS.ACTIVITY, []);
-      this.showToast('Activity log cleared', 'success');
-      this.updateBadges();
+    async clearActivity() {
+      try {
+        const res = await fetch(`${adminApiBase()}/admin/activity`, {
+          method: 'DELETE',
+          headers: adminAuthHeaders(),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          this.showToast(err.error || 'Could not clear activity', 'danger');
+          return;
+        }
+        activityCache = [];
+        this.showToast('Activity log cleared', 'success');
+        this.updateBadges();
+        if (typeof window.renderActivityTable === 'function') window.renderActivityTable();
+      } catch (e) {
+        this.showToast('Network error clearing activity', 'danger');
+      }
     },
 
     removeUploadEntry(id) {
-      const uploads = this.getUploads().filter((u) => u.id !== id);
-      this.setStore(KEYS.UPLOADS, uploads);
+      uploadsCache = this.getUploads().filter((u) => u.id !== id);
       const testQueue = this.getTestQueue().filter((u) => u.id !== id);
       this.setStore(KEYS.TEST_QUEUE, testQueue);
       this.updateBadges();
@@ -404,7 +522,6 @@
 
     // Activity Logger
     logActivity(icon, desc, user = 'Admin', category = 'Admin') {
-      const logs = this.getActivity();
       const newLog = {
         id: 'act_' + Date.now(),
         icon,
@@ -415,9 +532,25 @@
         time: 'Just now',
         category
       };
-      logs.unshift(newLog);
-      setStore(KEYS.ACTIVITY, logs);
+      activityCache = [newLog, ...activityCache];
       this.updateBadges();
+      fetch(`${adminApiBase()}/admin/activity`, {
+        method: 'POST',
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          icon: newLog.icon,
+          iconBg: newLog.iconBg,
+          iconColor: newLog.iconColor,
+          desc: newLog.desc,
+          user: newLog.user,
+          category: newLog.category,
+        }),
+      }).then((res) => res.ok ? res.json() : null).then((data) => {
+        if (data?.activity?.id) {
+          activityCache = activityCache.map((l) => (l.id === newLog.id ? { ...l, id: data.activity.id, time: data.activity.time || l.time } : l));
+        }
+      }).catch(() => {});
+      if (typeof window.renderActivityTable === 'function') window.renderActivityTable();
     },
 
     // Dynamic Sidebar Badges Update
@@ -512,86 +645,45 @@
       };
     },
 
-    publishGameToPlatform(gameId, customMeta = {}) {
-      let uploads = [];
-      try {
-        uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-      } catch(e){}
-
-      let foundIdx = uploads.findIndex(u => u.id === gameId);
-      let gameEntry;
-
-      if (foundIdx >= 0) {
-        uploads[foundIdx].status = 'Approved';
-        if (customMeta.name) uploads[foundIdx].name = customMeta.name;
-        if (customMeta.category) uploads[foundIdx].category = customMeta.category;
-        if (customMeta.publisher) uploads[foundIdx].publisher = customMeta.publisher;
-        gameEntry = uploads[foundIdx];
-      } else {
-        const testQueue = this.getTestQueue();
-        const testItem = testQueue.find(t => t.id === gameId);
-        const adminUploads = this.getUploads();
-        const uploadItem = adminUploads.find(u => u.id === gameId);
-        const item = testItem || uploadItem || {};
-
-        gameEntry = {
-          id: gameId || 'pub-' + Date.now(),
-          name: customMeta.name || item.name || 'Published Game',
-          category: customMeta.category || item.category || 'arcade',
-          description: customMeta.description || item.description || 'Verified working J2ME game published by Admin.',
-          publisher: customMeta.publisher || item.publisher || 'Community',
-          status: 'Approved',
-          uploader: 'Admin',
-          uploadedAt: 'Just now',
-          size: item.size || '3.0 MB',
-          fileSize: item.fileSize || 3000000,
-          thumbnail: customMeta.thumb || item.thumb || item.thumbnail || '../images/icon.webp',
-          canvasSize: customMeta.canvasSize || item.canvasSize || '',
-          platform: customMeta.platform || item.platform || 'Both',
-          createdAt: new Date().toISOString()
-        };
-        uploads.unshift(gameEntry);
-      }
-
-      localStorage.setItem('jarcadeUploadedGames', JSON.stringify(uploads));
-
+    async publishGameToPlatform(gameId, customMeta = {}) {
       const adminUploads = this.getUploads();
-      const auIdx = adminUploads.findIndex(u => u.id === gameId);
-      if (auIdx >= 0) {
-        adminUploads[auIdx].status = 'Approved';
-        this.setStore(KEYS.UPLOADS, adminUploads);
-      }
+      const uploadItem = adminUploads.find(u => u.id === gameId);
+      const testQueue = this.getTestQueue();
+      const testItem = testQueue.find(t => t.id === gameId);
+      const item = testItem || uploadItem || {};
+      const name = customMeta.name || item.name || 'Published Game';
 
-      this.logActivity('fa-solid fa-rocket', `Game published to main platform: <strong>${gameEntry.name}</strong>`, 'Admin', 'Game');
-      this.showToast(`"${gameEntry.name}" is live on main platform!`, 'success');
-      window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
-      this.refreshUploadViews();
-      return gameEntry;
+      try {
+        if (window.JarcadeStorage?.approveUpload) {
+          await window.JarcadeStorage.approveUpload(gameId, customMeta.platform || item.platform || '');
+        } else {
+          const res = await fetch(`${adminApiBase()}/uploads/${encodeURIComponent(gameId)}/approve`, {
+            method: 'POST',
+            headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ platform: customMeta.platform || item.platform || '' }),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Could not approve upload');
+          }
+        }
+        await this.loadServerUploads();
+        this.logActivity('fa-solid fa-rocket', `Game published to main platform: <strong>${name}</strong>`, 'Admin', 'Game');
+        this.showToast(`"${name}" is live on main platform!`, 'success');
+        window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
+        this.refreshUploadViews();
+        return { id: gameId, name, status: 'Approved' };
+      } catch (e) {
+        this.showToast(e.message || 'Could not publish game', 'danger');
+        return null;
+      }
     },
 
-    unpublishGameFromPlatform(gameId) {
-      let uploads = [];
-      try {
-        uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-      } catch(e){}
-
-      const found = uploads.find(u => u.id === gameId);
-      if (found) {
-        found.status = 'Pending';
-        localStorage.setItem('jarcadeUploadedGames', JSON.stringify(uploads));
-      }
-
-      const adminUploads = this.getUploads();
-      const au = adminUploads.find(u => u.id === gameId);
-      if (au) {
-        au.status = 'Pending';
-        this.setStore(KEYS.UPLOADS, adminUploads);
-      }
-
-      this.logActivity('fa-solid fa-eye-slash', `Game unpublished from main platform: <strong>${found?.name || gameId}</strong>`, 'Admin', 'Game');
-      this.showToast(`Game unpublished`, 'info');
-      window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
-      this.refreshUploadViews();
+    async unpublishGameFromPlatform(gameId) {
+      const found = this.getUploads().find(u => u.id === gameId);
+      const name = found?.name || gameId;
+      this.showToast('To remove a live upload, use Reject on the Uploads page (keeps the audit trail).', 'info');
+      this.logActivity('fa-solid fa-eye-slash', `Unpublish requested for <strong>${name}</strong>`, 'Admin', 'Game');
     },
 
     openPublishGameModal() {
@@ -706,27 +798,30 @@
         const query = (overlay.querySelector('#publishSearchInput')?.value || '').toLowerCase().trim();
         const listEl = overlay.querySelector('#publishGameList');
         
-        let allGames = [];
-        try {
-          const uploads = JSON.parse(localStorage.getItem('jarcadeUploadedGames') || '[]');
-          allGames = [...uploads];
-        } catch(e){}
+        let allGames = JarcadeAdmin.getUploads().map((au) => ({
+          id: au.id,
+          name: au.name,
+          publisher: au.publisher,
+          category: au.category,
+          size: au.size,
+          status: au.status,
+          thumbnail: au.thumb || au.thumbnail || '../images/icon.webp'
+        }));
 
-        const adminUploads = JarcadeAdmin.getUploads();
-        adminUploads.forEach(au => {
-          if (!allGames.some(g => g.id === au.id)) {
+        const testQueue = JarcadeAdmin.getTestQueue();
+        testQueue.forEach((t) => {
+          if (!allGames.some((g) => g.id === t.id)) {
             allGames.push({
-              id: au.id,
-              name: au.name,
-              publisher: au.publisher,
-              category: au.category,
-              size: au.size,
-              status: au.status,
-              thumbnail: au.thumb || au.thumbnail || '../images/icon.webp'
+              id: t.id,
+              name: t.name,
+              publisher: t.publisher || 'Community',
+              category: t.category || 'arcade',
+              size: t.size || '',
+              status: t.working ? 'Approved' : 'Pending',
+              thumbnail: t.thumb || '../images/icon.webp',
             });
           }
         });
-
         const seedGames = JarcadeAdmin.getGames();
         seedGames.forEach(sg => {
           if (!allGames.some(g => g.id === sg.id || g.name === sg.name)) {
@@ -871,18 +966,27 @@
 
   /* ── Setup Sidebar & UI Event Listeners ── */
   document.addEventListener('DOMContentLoaded', () => {
-    // Clear stale cached API data on each page visit so real data is always fetched
+    // Clear legacy localStorage caches; live data is loaded from the API
     localStorage.removeItem(KEYS.REPORTS);
     localStorage.removeItem(KEYS.UPLOADS);
+    localStorage.removeItem(KEYS.ACTIVITY);
+    localStorage.removeItem(KEYS.SETTINGS);
     localStorage.removeItem('jarcade_all_users');
     localStorage.removeItem('jarcade_admin_users');
+    localStorage.removeItem('jarcadeUploadedGames');
     usersCache = [];
+    uploadsCache = [];
+    reportsCache = [];
+    activityCache = [];
+    platformSettingsCache = {};
 
     // Update sidebar badges
     JarcadeAdmin.updateBadges();
     JarcadeAdmin.loadServerUploads();
     JarcadeAdmin.loadServerUsers();
     JarcadeAdmin.loadServerReports();
+    JarcadeAdmin.loadServerActivity();
+    JarcadeAdmin.loadServerSettings();
 
     // Sidebar Toggle — desktop collapse / mobile slide-in
     const shell = document.querySelector('.admin-shell');

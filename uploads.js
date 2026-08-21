@@ -1,15 +1,11 @@
 /**
  * JARCADE — community game uploads
  *
- * Merges server-backed uploads (when API + migration are available) with
- * localStorage for guests and offline fallback.
+ * Server-backed uploads via /api/uploads. JAR blobs stay in IndexedDB for local play.
  */
 (function () {
   'use strict';
 
-  const STORE_KEY = 'jarcadeUploadedGames';
-  const ADMIN_UPLOADS_KEY = 'jarcade_admin_uploads';
-  const ADMIN_TEST_QUEUE_KEY = 'jarcade_admin_test_queue';
   const JAR_DB_NAME = 'jarcadeUploadJars';
   const JAR_STORE = 'jars';
   const EMU_DB_NAME = 'JARStore';
@@ -341,16 +337,11 @@
   }
 
   function readLocal() {
-    try {
-      const list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
-      return Array.isArray(list) ? list : [];
-    } catch {
-      return [];
-    }
+    return [];
   }
 
-  function writeLocal(list) {
-    localStorage.setItem(STORE_KEY, JSON.stringify(list));
+  function writeLocal() {
+    /* metadata is server-backed — no localStorage */
   }
 
   function notifyChanged() {
@@ -359,26 +350,14 @@
 
   function removeFromAdminStores(id) {
     try {
-      const adminQueue = JSON.parse(localStorage.getItem(ADMIN_UPLOADS_KEY) || '[]');
-      const nextQueue = adminQueue.filter((u) => u.id !== id);
-      if (nextQueue.length !== adminQueue.length) {
-        localStorage.setItem(ADMIN_UPLOADS_KEY, JSON.stringify(nextQueue));
-      }
-
-      const testQueue = JSON.parse(localStorage.getItem(ADMIN_TEST_QUEUE_KEY) || '[]');
-      const nextTestQueue = testQueue.filter((u) => u.id !== id);
-      if (nextTestQueue.length !== testQueue.length) {
-        localStorage.setItem(ADMIN_TEST_QUEUE_KEY, JSON.stringify(nextTestQueue));
-      }
+      window.JarcadeAdmin?.removeUploadEntry?.(id);
     } catch {
       /* admin panel not initialized yet */
     }
   }
 
   function readAll() {
-    const serverIds = new Set(serverGames.map((g) => g.id));
-    const localOnly = readLocal().filter((g) => !serverIds.has(g.id));
-    return [...serverGames, ...localOnly].sort(byNewest);
+    return serverGames.slice().sort(byNewest);
   }
 
   function byNewest(a, b) {
@@ -405,7 +384,7 @@
       serverGames = [...byId.values()].sort(byNewest);
       notifyChanged();
     } catch {
-      /* API unavailable — localStorage still works */
+      /* API unavailable */
     }
   }
 
@@ -521,64 +500,23 @@
     };
 
     const token = window.JarcadeAuth?.getToken?.();
-    if (token) {
-      try {
-        const body = new FormData();
-        Object.entries(payload).forEach(([key, value]) => body.append(key, value == null ? '' : String(value)));
-        if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
-        const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
-        if (res.ok) {
-          const data = await res.json();
-          const entry = mapApiGame(data.game);
-          if (entry) {
-            if (file) await saveJarBlob(entry.id, file);
-            serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
-            notifyChanged();
-            window.JarcadeSocial?.notifyFriendsOfUpload?.(entry);
-            return entry;
-          }
-        }
-      } catch {
-        /* fall through to local storage */
-      }
+    if (!token) {
+      throw new Error('Sign in to upload games.');
     }
 
-    const list = readLocal();
-    const entry = {
-      id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ...payload,
-      publisher: game.publisher || 'Community',
-      status: 'Pending',
-      uploader: currentOwner() === 'guest' ? 'guest_user' : (window.JarcadeAuth?.getUser?.()?.username || currentOwner()),
-      uploadedAt: 'Just now',
-      size: (payload.fileSize ? (payload.fileSize / (1024 * 1024)).toFixed(1) + ' MB' : '2.5 MB'),
-      owner: currentOwner(),
-      userId: window.JarcadeAuth?.getUser?.()?.id || '',
-      createdAt: new Date().toISOString(),
-    };
+    const body = new FormData();
+    Object.entries(payload).forEach(([key, value]) => body.append(key, value == null ? '' : String(value)));
+    if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
+    const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Could not upload that game.');
+    }
+    const data = await res.json();
+    const entry = mapApiGame(data.game);
+    if (!entry) throw new Error('Could not upload that game.');
     if (file) await saveJarBlob(entry.id, file);
-    list.push(entry);
-    writeLocal(list);
-
-    // Sync to admin pending queue
-    try {
-      const adminQueue = JSON.parse(localStorage.getItem(ADMIN_UPLOADS_KEY) || '[]');
-      adminQueue.unshift({
-        id: entry.id,
-        name: entry.name,
-        publisher: entry.publisher,
-        uploader: entry.uploader,
-        category: entry.category,
-        uploadedAt: entry.uploadedAt,
-        size: entry.size,
-        status: entry.status || 'Pending',
-        storageKey: entry.storageKey || '',
-        storageUrl: entry.storageUrl || '',
-        thumb: entry.thumbnail || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co294o.jpg'
-      });
-      localStorage.setItem(ADMIN_UPLOADS_KEY, JSON.stringify(adminQueue));
-    } catch(e){}
-
+    serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
     notifyChanged();
     window.JarcadeSocial?.notifyFriendsOfUpload?.(entry);
     return entry;
@@ -604,7 +542,6 @@
       }
     }
 
-    writeLocal(readLocal().filter((g) => g.id !== id));
     serverGames = serverGames.filter((g) => g.id !== id);
     await deleteJarBlob(id);
     await uninstallFromEmulator(jarStoreName(id));

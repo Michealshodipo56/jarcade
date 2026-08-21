@@ -574,6 +574,10 @@
       function renderActivityFeed() {
         const activities = JarcadeAdmin.getActivity().slice(0, 5);
         const container = document.getElementById('dashActivityFeed');
+        if (!activities.length) {
+          container.innerHTML = `<div class="activity-item"><div class="activity-text"><div class="activity-desc">No recent activity yet.</div></div></div>`;
+          return;
+        }
         container.innerHTML = activities.map(act => `
           <div class="activity-item">
             <div class="activity-icon-wrap" style="background:${act.iconBg}; color:${act.iconColor};">
@@ -586,6 +590,7 @@
           </div>
         `).join('');
       }
+      window.renderAdminDashboardActivity = renderActivityFeed;
       renderActivityFeed();
     });
   </script>

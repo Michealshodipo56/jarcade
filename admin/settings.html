@@ -312,16 +312,55 @@
     document.addEventListener('DOMContentLoaded', () => {
       const saveBtn = document.getElementById('saveAllSettingsBtn');
 
-      saveBtn.onclick = () => {
-        const siteName = document.getElementById('cfgSiteName').value.trim();
-        const maintenance = document.getElementById('cfgMaintenanceMode').checked;
+      const fields = {
+        siteName: 'cfgSiteName',
+        defaultLang: 'cfgDefaultLang',
+        siteDesc: 'cfgSiteDesc',
+        maintenanceMode: 'cfgMaintenanceMode',
+        maxUploadSizeMB: 'cfgMaxUploadSize',
+        allowedExts: 'cfgAllowedExts',
+        autoApprove: 'cfgAutoApprove',
+        requireThumb: 'cfgRequireThumb',
+        defaultResolution: 'cfgDefaultResolution',
+        virtualKeyStyle: 'cfgVirtualKeyStyle',
+        audioEnabled: 'cfgAudioEnabled',
+        fpsLimiter: 'cfgFpsLimiter',
+        adminEmail: 'cfgAdminEmail',
+        twoFactorEnabled: 'cfg2faEnabled',
+      };
 
-        JarcadeAdmin.logActivity('fa-solid fa-gear', `Platform settings updated by <strong>Admin</strong>`, 'Admin', 'System');
-        
-        if (maintenance) {
-          JarcadeAdmin.showToast('WARNING: Maintenance mode enabled!', 'danger');
-        } else {
-          JarcadeAdmin.showToast('System settings saved successfully!', 'success');
+      window.applyAdminSettingsForm = () => {
+        const prefs = JarcadeAdmin.getPlatformSettings();
+        Object.entries(fields).forEach(([key, id]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === 'checkbox') el.checked = !!prefs[key];
+          else if (prefs[key] != null && prefs[key] !== '') el.value = prefs[key];
+        });
+      };
+
+      applyAdminSettingsForm();
+
+      saveBtn.onclick = async () => {
+        const prefs = {};
+        Object.entries(fields).forEach(([key, id]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === 'checkbox') prefs[key] = el.checked;
+          else if (el.type === 'number') prefs[key] = Number(el.value);
+          else prefs[key] = el.value.trim();
+        });
+
+        try {
+          await JarcadeAdmin.savePlatformSettings(prefs);
+          JarcadeAdmin.logActivity('fa-solid fa-gear', `Platform settings updated by <strong>Admin</strong>`, 'Admin', 'System');
+          if (prefs.maintenanceMode) {
+            JarcadeAdmin.showToast('WARNING: Maintenance mode enabled!', 'danger');
+          } else {
+            JarcadeAdmin.showToast('System settings saved successfully!', 'success');
+          }
+        } catch (e) {
+          JarcadeAdmin.showToast(e.message || 'Could not save settings', 'danger');
         }
       };
     });
