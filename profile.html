@@ -128,7 +128,7 @@
     <div class="main main-with-header">
       <section class="profile-hero" aria-label="Profile">
         <div class="profile-hero-bg" aria-hidden="true">
-          <img src="images/landing-background.webp" alt="">
+          <img id="profileHeroImg" src="images/back.webp" alt="">
           <div class="profile-hero-shade"></div>
         </div>
 
@@ -293,5 +293,79 @@
   </div>
 
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading…" aria-hidden="true" aria-live="polite"></div>
+
+  <div id="choiceModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">READY TO PLAY?</div>
+      <div class="modal-subtitle">CHOOSE YOUR PLATFORM</div>
+      <div class="platform-options">
+        <div class="platform-card" onclick="selectPlatform('mobile')">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+          <span>MOBILE</span>
+        </div>
+        <div class="platform-card" onclick="selectPlatform('desktop')">
+          <i class="fa-solid fa-laptop"></i>
+          <span>DESKTOP</span>
+        </div>
+      </div>
+      <button class="modal-close-btn" onclick="closeChoiceModal()">MAYBE LATER</button>
+    </div>
+  </div>
+
+  <div id="infoModal" class="modal">
+    <div class="modal-content info-modal-content">
+      <button class="info-close-btn" onclick="closeInfoModal()" aria-label="Close">&#x2715;</button>
+      <div class="info-body">
+        <div class="info-left-col">
+          <div class="info-game-img-wrap">
+            <img loading="lazy" id="infoThumb" src="" alt="" class="info-game-img">
+          </div>
+          <div class="info-sysreqs">
+            <div class="info-sysreqs-label">
+              <i class="fa-solid fa-microchip"></i> SYS_REQS
+            </div>
+            <div class="info-sysreqs-row">
+              <span class="info-sysreqs-key">Language</span>
+              <span class="info-sysreqs-val" id="infoLangLabel">English</span>
+            </div>
+            <div class="info-sysreqs-row">
+              <span class="info-sysreqs-key">Developer</span>
+              <span class="info-sysreqs-val" id="infoCompanyLabel">Unknown</span>
+            </div>
+            <div class="info-sysreqs-row info-sysreqs-row--compat" id="infoPlatformBadge">
+              <span class="info-sysreqs-key">Compatibility</span>
+              <span class="info-sysreqs-val" id="infoPlatformLabel">Desktop Only</span>
+            </div>
+            <div class="info-sysreqs-row" id="infoTouchBadge">
+              <span class="info-sysreqs-key">Touch Support</span>
+              <span class="info-sysreqs-val info-touch-val" id="infoTouchVal">
+                <i id="infoTouchIcon" class="fa-solid fa-keyboard"></i>
+                <span id="infoTouchLabel">No (KB/Mous.)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="info-right-col">
+          <div class="info-top-badges">
+            <span class="info-genre-badge" id="infoGenreBadge">ACTION</span>
+            <span class="info-platform-pill" id="infoVersionBadge">DESKTOP</span>
+          </div>
+          <h2 class="info-title" id="infoTitle">Game Title</h2>
+          <p class="info-desc" id="infoText">Description...</p>
+          <div class="info-controls-section">
+            <div class="info-controls-header">
+              <i class="fa-solid fa-gamepad"></i>
+              <span id="infoControlsTitle">INPUT_MATRIX</span>
+            </div>
+            <div id="infoKeyGrid" class="info-key-grid"></div>
+            <p id="infoControlsNote" class="info-controls-note"></p>
+          </div>
+          <button class="info-play-btn" onclick="startActualGame()">
+            <i class="fa-solid fa-play"></i> PLAY NOW
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
