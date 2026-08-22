@@ -442,7 +442,7 @@
           <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
             <i class="fa-solid fa-users"></i><span>Community</span>
           </a>
-          <a href="" class="sc">
+          <a href="notifications.html" class="sc active" aria-current="page">
             <i class="fa-solid fa-rss"></i><span>News</span>
           </a>
           <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
@@ -474,7 +474,7 @@
             <div class="notif-empty-icon" aria-hidden="true">
               <i class="fa-regular fa-bell-slash"></i>
             </div>
-            <p>No notifications yet — follow some players to see their uploads here</p>
+            <p id="notifEmptyText">No notifications yet — follow some players to see their uploads here</p>
           </div>
         </div>
       </div>
@@ -490,10 +490,16 @@
 
       function viewerName() {
         try {
-          var u = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
-          if (u && u.display) return u.display;
+          var u = window.JarcadeAuth && window.JarcadeAuth.getUser
+            ? window.JarcadeAuth.getUser()
+            : JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
+          if (u && (u.display || u.displayName)) return u.display || u.displayName;
         } catch (e) { /* ignore */ }
         return 'Player';
+      }
+
+      function isSignedIn() {
+        return !!(window.JarcadeAuth && window.JarcadeAuth.getToken && window.JarcadeAuth.getToken());
       }
 
       function inbox() {
@@ -630,6 +636,12 @@
         var isEmpty = filtered.length === 0;
         feedEl.setAttribute('data-empty', isEmpty ? 'true' : 'false');
         emptyEl.classList.toggle('is-visible', isEmpty);
+        var emptyText = document.getElementById('notifEmptyText');
+        if (emptyText) {
+          emptyText.textContent = isSignedIn()
+            ? 'No notifications yet — follow some players to see their uploads here'
+            : 'Sign in to see your notifications and welcome message';
+        }
 
         var visualSource = snapshot || api.getItems();
         markBtn.disabled = !visualSource.some(function (n) { return !n.read; });
