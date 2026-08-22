@@ -297,6 +297,10 @@
   min-width: 0;
 }
 
+.profile-card.is-playable {
+  cursor: pointer;
+}
+
 .profile-card-thumb {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -319,6 +323,24 @@
   transform: translateY(-4px) scale(1.01);
   border-color: rgba(56, 189, 248, 0.4);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 22px rgba(56, 189, 248, 0.15);
+}
+
+.profile-card-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 4, 10, 0.48);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  font-size: 1.4rem;
+  pointer-events: none;
+}
+
+.profile-card.is-playable:hover .profile-card-play,
+.profile-card.is-playable:focus-visible .profile-card-play {
+  opacity: 1;
 }
 
 .profile-card-title {
