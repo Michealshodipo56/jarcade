@@ -67,22 +67,95 @@
   function cardHTML(game) {
     const name = esc(game.name || game.n || 'Game');
     const img = esc(game.img || 'images/images (7).jfif');
-    let play = game.play || game.onclick || '';
-    if (!play && game.jar && game.className && game.canvasSize) {
-      play = `openChoiceModal('${game.jar}', '${game.className}', '${game.canvasSize}')`;
-    }
-    const href = play ? '#' : 'games.html';
-    const onClick = play
-      ? `onclick="event.preventDefault(); ${play}; return false;"`
+    const jar = esc(game.jar || '');
+    const className = esc(game.className || '');
+    const canvasSize = esc(game.canvasSize || 'size-240x320');
+    const uploadId = esc(extractUploadId(game) || '');
+    const playable = !!(uploadId || jar || game.play || game.onclick);
+    const href = playable ? '#' : 'games.html';
+    const onClick = playable
+      ? 'onclick="event.preventDefault(); window.playProfileGame(this); return false;"'
       : '';
+    const playBadge = playable
+      ? '<span class="profile-card-play" aria-hidden="true"><i class="fa-solid fa-play"></i></span>'
+      : '';
+
     return `
-      <a class="profile-card" href="${href}" ${onClick}>
+      <a class="profile-card${playable ? ' is-playable' : ''}" href="${href}" ${onClick}
+         data-name="${name}"
+         data-jar="${jar}"
+         data-class-name="${className}"
+         data-canvas-size="${canvasSize}"
+         data-upload-id="${uploadId}"
+         data-play="${esc(game.play || game.onclick || '')}">
         <div class="profile-card-thumb">
           <img loading="lazy" src="${img}" alt="${name}">
+          ${playBadge}
         </div>
         <h3 class="profile-card-title">${name}</h3>
       </a>`;
   }
+
+  function extractUploadId(game) {
+    if (game?.uploadId) return String(game.uploadId);
+    const play = String(game?.play || game?.onclick || '');
+    const match = play.match(/JarcadeUploads(?:\?\.)?\.play\(['"]([^'"]+)['"]\)/i);
+    return match ? match[1] : '';
+  }
+
+  window.playProfileGame = function playProfileGame(el) {
+    const card = el?.closest?.('.profile-card') || el;
+    if (!card) return;
+
+    const uploadId = card.getAttribute('data-upload-id') || '';
+    const jar = card.getAttribute('data-jar') || '';
+    const className = card.getAttribute('data-class-name') || '';
+    const canvasSize = card.getAttribute('data-canvas-size') || 'size-240x320';
+    const name = card.getAttribute('data-name') || 'Game';
+    const img = card.querySelector('img')?.src || '';
+    const play = card.getAttribute('data-play') || '';
+
+    if (uploadId && window.JarcadeUploads?.play) {
+      window.JarcadeUploads.play(uploadId);
+      return;
+    }
+
+    if (jar && typeof window.openChoiceModal === 'function') {
+      window.openChoiceModal(jar, className, canvasSize);
+      try {
+        if (currentPendingGame) {
+          currentPendingGame.title = name;
+          currentPendingGame.img = img || currentPendingGame.img;
+        }
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+
+    if (play && /openChoiceModal\s*\(/.test(play)) {
+      try {
+        // Trusted strings saved by our own recent-play recorder.
+        // eslint-disable-next-line no-new-func
+        Function(`"use strict"; ${play}`)();
+        try {
+          if (currentPendingGame) {
+            currentPendingGame.title = name;
+            currentPendingGame.img = img || currentPendingGame.img;
+          }
+        } catch {
+          /* ignore */
+        }
+        return;
+      } catch {
+        /* fall through */
+      }
+    }
+
+    if (typeof window.showNotification === 'function') {
+      window.showNotification('This game can’t be launched from here yet.', 'info');
+    }
+  };
 
   function fillGrid(id, games) {
     const grid = document.getElementById(id);
@@ -195,9 +268,18 @@
     fillGrid('profileGamesGrid', isOwn ? recent : theirUploads.map((g) => ({
       name: g.name,
       img: g.thumbnail || 'images/images (7).jfif',
-      play: g.id ? `window.JarcadeUploads?.play('${g.id}')` : '',
+      uploadId: g.id || '',
+      jar: g.fileName || g.jar || '',
+      play: g.id ? `JarcadeUploads.play('${g.id}')` : '',
     })));
-    fillGrid('profileFavGrid', favs.length ? favs : []);
+    fillGrid('profileFavGrid', (favs.length ? favs : []).map((f) => ({
+      name: f.name,
+      img: f.img,
+      play: f.onclick || f.play || '',
+      jar: Array.isArray(f.playArgs) ? f.playArgs[0] : (f.jar || ''),
+      className: Array.isArray(f.playArgs) ? f.playArgs[1] : (f.className || ''),
+      canvasSize: Array.isArray(f.playArgs) ? f.playArgs[2] : (f.canvasSize || ''),
+    })));
 
     const gamesEmpty = document.getElementById('profileGamesEmpty');
     if (gamesEmpty) {
@@ -483,7 +565,23 @@
     }
   }
 
+  function applyRandomHeroBg() {
+    const img = document.getElementById('profileHeroImg')
+      || document.querySelector('.profile-hero-bg img');
+    if (!img) return;
+    const options = [
+      'images/back.webp',
+      'images/back2.webp',
+      'images/back3.webp',
+      'images/back4.webp',
+    ];
+    const pick = options[Math.floor(Math.random() * options.length)];
+    img.src = pick;
+  }
+
   async function boot() {
+    applyRandomHeroBg();
+
     if (window.JarcadeAuth?.whenReady) {
       await window.JarcadeAuth.whenReady().catch(() => {});
     }
