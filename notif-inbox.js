@@ -27,11 +27,12 @@
   }
 
   function mapServerNotification(n) {
+    const type = n.type || 'game_upload';
     const actorName = n.actorName || n.actor_name || '';
     return {
       id: n.id,
-      type: n.type || 'game_upload',
-      pinned: false,
+      type,
+      pinned: type === 'welcome',
       read: !!n.read,
       createdAt: n.createdAt || n.created_at || new Date().toISOString(),
       actor: actorName
@@ -40,7 +41,7 @@
       game: (n.gameId || n.game_id)
         ? { id: n.gameId || n.game_id, name: n.gameName || n.game_name || 'a game', thumb: '' }
         : null,
-      href: n.href || 'games.html',
+      href: n.href || (type === 'welcome' ? 'games.html' : 'games.html'),
       textParts: null,
     };
   }
@@ -186,11 +187,11 @@
       const who = viewerName || 'Player';
       return {
         html:
-          'Welcome to jarcade, <strong>' +
+          'Welcome to <strong>JARCADE</strong>, <strong>' +
           escapeHtml(who) +
           '</strong>! Start by browsing games or uploading your first .jar file.',
         plain:
-          'Welcome to jarcade, ' +
+          'Welcome to JARCADE, ' +
           who +
           '! Start by browsing games or uploading your first .jar file.'
       };
