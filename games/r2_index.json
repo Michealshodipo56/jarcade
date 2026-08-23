@@ -1,6 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "",
-  "games": {},
-  "thumbnails": {}
+  "updatedAt": "2026-08-23T00:00:00.000Z",
+  "games": {
+    "assassins_creed_258756": {
+      "desktop": "/api/storage/file?key=games/desktop/assassins_creed_258756.jar",
+      "mobile": "/api/storage/file?key=games/mobile/assassins_creed_258756.jar"
+    }
+  },
+  "thumbnails": {
+    "assassins_creed_258756": "/api/storage/file?key=thumbnails/assassins_creed_258756.webp"
+  }
 }

@@ -90,7 +90,7 @@
     { id: 'g5', name: 'Asphalt 6: Adrenaline', publisher: 'Gameloft', category: 'Racing', size: '3.4 MB', platform: 'Both', plays: 5500, status: 'Active', thumb: '../images/images (6).jfif', jar: 'asphalt_6_adrenalin_480x800_260848.jar', canvasSize: 'size-480x800' },
     { id: 'g6', name: 'Bounce Tales', publisher: 'Nokia', category: 'Arcade', size: '0.8 MB', platform: 'Both', plays: 4300, status: 'Active', thumb: '../images/icon.webp', jar: 'BounceTales_both.jar', canvasSize: 'size-240x320' },
     { id: 'g7', name: 'Plants vs Zombies', publisher: 'PopCap Games', category: 'Puzzle', size: '2.1 MB', platform: 'Both', plays: 3200, status: 'Active', thumb: '../images/icon.webp', jar: 'pvz.jar', canvasSize: 'size-240x320' },
-    { id: 'g8', name: 'Assassin\'s Creed III', publisher: 'Gameloft', category: 'Action', size: '1.9 MB', platform: 'Both', plays: 1800, status: 'Active', thumb: '../images/icon.webp', jar: 'ckxt3.jar', canvasSize: 'size-240x320' }
+    { id: 'g8', name: "Assassin's Creed", publisher: 'Gameloft', category: 'Action', size: '2.5 MB', platform: 'Both', plays: 1800, status: 'Active', thumb: "../images/Assassin's_Creed.webp", jar: 'assassins_creed_258756.jar', canvasSize: 'size-480x800' }
   ];
 
   /* ── Store Management Helpers ── */

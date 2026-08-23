@@ -732,12 +732,13 @@
         });
         return;
       }
+      const sourceJar = game?.fileName || options.fileName || resolvedJarName;
       const fallback = window.JarcadeDisplayProfiles?.resolve({
-        jar: game?.fileName || options.fileName || resolvedJarName,
+        jar: sourceJar,
         canvasSize,
         platform,
       }) || { canvasSize: canvasSize || 'size-no', gameresize: 'resize-1', rotate: null };
-      let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(resolvedJarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}`;
+      let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(resolvedJarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}&sourceJar=${encodeURIComponent(sourceJar)}`;
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       window.location.assign(playUrl);
     } catch (err) {

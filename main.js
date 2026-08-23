@@ -29,7 +29,9 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
   };
 
   const withProfile = (url) => {
+    const sourceJar = currentPendingGame?.fileName || jar;
     let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
+    if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;
     if (profile.rotate) href += `&rotate=${encodeURIComponent(profile.rotate)}`;
     return href;
   };
@@ -961,6 +963,12 @@ const GAME_REGISTRY = {
     touch: false,
     desc: 'Enter the gritty underworld of 1930s America. Climb the ranks of the Scarlotti crime family, pull off daring bank heists, engage in intense drive-by shootouts, and defend your territory from rival mob factions.'
   },
+  'assassins-creed': {
+    company: 'Gameloft',
+    lang: 'English',
+    touch: true,
+    desc: 'Relive the Crusades as Altaïr ibn-La\'Ahad. Master parkour, stealth kills, and sword combat across Acre, Damascus, and Jerusalem in this mobile classic.'
+  },
   'assassins-creed-brotherhood': {
     company: 'Gameloft',
     lang: 'English, French, Spanish, Italian',
@@ -1047,6 +1055,21 @@ const UNIFIED_MOBILE_GAMES = {
     jar: 'BounceTales_both.jar',
     className: 'RMIDlet',
     canvasSize: 'size-240x320',
+  },
+  'assassins_creed_258756.jar': {
+    jar: 'assassins_creed_258756.jar',
+    className: 'GloftASCR',
+    canvasSize: 'size-480x800',
+  },
+  'assassins_creed_br_259290_480x800.jar': {
+    jar: 'assassins_creed_258756.jar',
+    className: 'GloftASCR',
+    canvasSize: 'size-480x800',
+  },
+  'assasin_s_creed_brot_360x640_139036.jar': {
+    jar: 'assassins_creed_258756.jar',
+    className: 'GloftASCR',
+    canvasSize: 'size-480x800',
   },
 };
 

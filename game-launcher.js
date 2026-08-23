@@ -196,9 +196,14 @@
       const params = new URLSearchParams();
       params.set('jars', blobUrl);
       if (midlet) params.set('midletClassName', midlet);
-      if (canvasSize) params.set('canvasSize', canvasSize);
       params.set('gamepad', '1');
-      params.set('gameresize', 'resize-1');
+      if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
+        JarcadeDisplayProfiles.applyLaunchParams(params, { canvasSize, jar: jarFilename, platform });
+        params.set('sourceJar', jarFilename);
+      } else {
+        if (canvasSize) params.set('canvasSize', canvasSize);
+        params.set('gameresize', 'resize-1');
+      }
       const emulatorPage = platform === 'desktop'
         ? '../java/main.html'
         : '../java/mobile.html';
@@ -226,8 +231,14 @@
           const params = new URLSearchParams();
           params.set('jars', `jar/${jarFilename}`);
           if (midlet) params.set('midletClassName', midlet);
-          if (canvasSize) params.set('canvasSize', canvasSize);
           params.set('gamepad', '1');
+          if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
+            JarcadeDisplayProfiles.applyLaunchParams(params, { canvasSize, jar: jarFilename, platform });
+            params.set('sourceJar', jarFilename);
+          } else {
+            if (canvasSize) params.set('canvasSize', canvasSize);
+            params.set('gameresize', 'resize-1');
+          }
           window.location.href = (platform === 'desktop' ? '../java/main.html' : '../java/mobile.html')
             + '?' + params.toString();
           return;

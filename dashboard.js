@@ -64,6 +64,12 @@
       playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
     },
     {
+      title: "Assassin's Creed",
+      img: "images/Assassin's_Creed.webp",
+      tone: 'gold',
+      playArgs: ['assassins_creed_258756.jar', 'GloftASCR', 'size-480x800'],
+    },
+    {
       title: 'GTA Mobile',
       img: 'java/img/gta.png',
       tone: 'gold',
@@ -378,10 +384,11 @@
       playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
     },
     {
-      name: "Assassin's Creed: Brotherhood",
-      desc: 'Parkour through Renaissance Italy as Ezio in this Gameloft classic.',
-      img: 'https://upload.wikimedia.org/wikipedia/en/9/93/Assassins_Creed_Brotherhood_cover.jpg',
-      playArgs: ['assasin_s_creed_brot_360x640_139036.jar', 'GloftASBR', 'size-360x640', 'assassins_creed_br_259290_480x800.jar', 'GloftASBR', 'size-480x800'],
+      name: "Assassin's Creed",
+      desc: 'Relive the Crusades as Altaïr in this Gameloft classic — stealth, parkour, and assassinations across the Holy Land.',
+      img: "images/Assassin's_Creed.webp",
+      jar: 'assassins_creed_258756.jar',
+      playArgs: ['assassins_creed_258756.jar', 'GloftASCR', 'size-480x800'],
     },
     {
       name: 'Arcade Classic',

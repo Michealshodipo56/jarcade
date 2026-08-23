@@ -414,6 +414,7 @@
   <script src="../display-profiles.js"></script>
   <script>
     window.addEventListener("load", () => {
+      window.JarcadeDisplayProfiles?.ensureLaunchRotate?.('desktop');
       window.JarcadeDisplayProfiles?.startViewportFitLoop('desktop');
     });
   </script>

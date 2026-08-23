@@ -91,10 +91,12 @@
     }
 
     #canvas {
-      image-rendering: pixelated; 
-      width: 100% !important;
-      height: 100% !important;
+      image-rendering: pixelated;
       display: block !important;
+      width: auto !important;
+      height: auto !important;
+      max-width: none !important;
+      max-height: none !important;
     }
 
     .text-editor {
@@ -465,6 +467,7 @@
       if (document.body.classList.contains('launcher-mode')) {
         return;
       }
+      window.JarcadeDisplayProfiles?.ensureLaunchRotate?.('mobile');
       window.JarcadeDisplayProfiles?.startViewportFitLoop('mobile');
     });
   </script>
