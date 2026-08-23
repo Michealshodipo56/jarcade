@@ -233,6 +233,49 @@
     return data;
   }
 
+  async function uploadAsset(key, file) {
+    const form = new FormData();
+    form.append('key', key);
+    form.append('file', file, file.name || key.split('/').pop() || 'asset');
+    const res = await fetch(`${apiBase()}/storage/asset`, {
+      method: 'POST',
+      headers: headers(),
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not upload to cloud storage.');
+    return data;
+  }
+
+  async function uploadCatalogGame({ jarUrl, jarName, thumbUrl, thumbName }) {
+    const id = gameIdFromJar(jarName);
+    if (!id) throw new Error('Invalid jar file name.');
+    const jarRes = await fetch(jarUrl);
+    if (!jarRes.ok) throw new Error(`Could not read ${jarName}.`);
+    const jarBlob = await jarRes.blob();
+    const jarFile = new File([jarBlob], jarName, { type: 'application/java-archive' });
+
+    const out = {
+      jar: jarName,
+      uploads: [],
+    };
+
+    out.uploads.push(await uploadAsset(`games/mobile/${id}.jar`, jarFile));
+    out.uploads.push(await uploadAsset(`games/desktop/${id}.jar`, jarFile));
+
+    if (thumbUrl) {
+      const thumbRes = await fetch(thumbUrl);
+      if (thumbRes.ok) {
+        const thumbBlob = await thumbRes.blob();
+        const ext = (thumbName || 'cover.webp').split('.').pop() || 'webp';
+        const thumbFile = new File([thumbBlob], thumbName || `cover.${ext}`, { type: thumbBlob.type || 'image/webp' });
+        out.uploads.push(await uploadAsset(`thumbnails/${id}.${ext}`, thumbFile));
+      }
+    }
+
+    return out;
+  }
+
   async function approveUpload(id, platform) {
     const res = await fetch(`${apiBase()}/uploads/${encodeURIComponent(id)}/approve`, {
       method: 'POST',
@@ -290,6 +333,8 @@
     stats,
     listFiles,
     deleteFile,
+    uploadAsset,
+    uploadCatalogGame,
     approveUpload,
     rejectUpload,
     listUploads,
