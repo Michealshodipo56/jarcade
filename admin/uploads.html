@@ -347,7 +347,7 @@
 
         if (window.JarcadeTestLab?.upsert) {
           await JarcadeTestLab.init();
-          const save = await JarcadeTestLab.upsert({
+          await JarcadeTestLab.upsert({
             id: u.id,
             name: u.name,
             uploader: u.uploader,
@@ -364,9 +364,6 @@
             hadIssues: false,
             source: 'queue',
           });
-          if (save && !save.saved) {
-            JarcadeAdmin.showToast('Downloaded test-queue.json — replace admin/test-queue.json in the project.', 'info');
-          }
         }
 
         JarcadeAdmin.logActivity('fa-solid fa-vial', `Game sent to Test Lab: <strong>${u.name}</strong>`, 'Admin', 'Game');

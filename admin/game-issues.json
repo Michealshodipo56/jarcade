@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "updatedAt": "2026-08-18T00:00:00.000Z",
+  "description": "Games with reported issues from the Admin Test Lab. Agents: read this file when fixing broken games.",
+  "games": []
+}

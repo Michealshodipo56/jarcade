@@ -1,14 +1,23 @@
 /**
- * JARCADE — Admin Test Lab (file-backed queue)
+ * JARCADE — Admin Test Lab
  *
- * Source of truth: admin/test-queue.json + admin/test-jars/*.jar in the repo.
- * When the API is running with JARCADE_DATA_DIR, saves write back to those files.
+ * Persistence: API (when JARCADE_DATA_DIR is set) + browser localStorage.
+ * Repo files for agents: admin/test-queue.json, admin/game-issues.json, admin/test-jars/*.jar
  */
 (function () {
   'use strict';
 
   const QUEUE_FILE = 'test-queue.json';
   const JARS_DIR = 'test-jars/';
+  const LS_QUEUE_KEY = 'jarcade-admin-test-queue';
+  const LS_ISSUES_KEY = 'jarcade-admin-game-issues';
+
+  const ISSUE_LABELS = {
+    blank: 'Black / white screen — nothing showing',
+    lag: 'Lag, freeze, or crashes the site',
+    orientation: 'Sideways, wrong size, or wrong orientation',
+  };
+
   let games = [];
   let ready = null;
 
@@ -31,6 +40,17 @@
       .replace(/[_-]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function hasIssues(issues) {
+    return !!(issues && (issues.blank || issues.lag || issues.orientation));
+  }
+
+  function testStatus(game) {
+    if (game.working && game.hadIssues) return 'Fixed';
+    if (game.working) return 'Working';
+    if (hasIssues(game.issues)) return 'Not working';
+    return 'Untested';
   }
 
   function normalizeGame(game) {
@@ -66,39 +86,111 @@
     };
   }
 
-  function downloadQueueFile() {
-    const blob = new Blob([JSON.stringify(payload(), null, 2) + '\n'], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'test-queue.json';
-    a.click();
-    URL.revokeObjectURL(url);
+  function buildIssuesPayload() {
+    const flagged = games
+      .map(normalizeGame)
+      .filter((g) => hasIssues(g.issues) || g.hadIssues)
+      .map((g) => {
+        const labels = Object.entries(g.issues)
+          .filter(([, on]) => on)
+          .map(([key]) => ISSUE_LABELS[key] || key);
+        return {
+          id: g.id,
+          name: g.name,
+          jarFile: g.jarFile,
+          status: testStatus(g),
+          issues: g.issues,
+          issueLabels: labels,
+          device: g.device,
+          working: g.working,
+          hadIssues: g.hadIssues,
+        };
+      });
+
+    return {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      description: 'Games with reported issues from the Admin Test Lab. Agents: read this file when fixing broken games.',
+      games: flagged,
+    };
+  }
+
+  function mergeGameLists(...lists) {
+    const byId = new Map();
+    lists.forEach((list) => {
+      (list || []).forEach((raw) => {
+        const next = normalizeGame(raw);
+        if (!next.id) return;
+        const prev = byId.get(next.id);
+        byId.set(next.id, prev ? normalizeGame({ ...prev, ...next }) : next);
+      });
+    });
+    return Array.from(byId.values());
+  }
+
+  function saveToLocalStorage() {
+    try {
+      localStorage.setItem(LS_QUEUE_KEY, JSON.stringify(payload()));
+      localStorage.setItem(LS_ISSUES_KEY, JSON.stringify(buildIssuesPayload()));
+    } catch (err) {
+      console.warn('[TestLab] Could not save to localStorage:', err);
+    }
+  }
+
+  function loadFromLocalStorage() {
+    const raw = localStorage.getItem(LS_QUEUE_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    return (data.games || []).map(normalizeGame);
   }
 
   async function loadFromStatic() {
     const res = await fetch(`${QUEUE_FILE}?t=${Date.now()}`);
     if (!res.ok) throw new Error('Could not load test-queue.json');
     const data = await res.json();
-    games = (data.games || []).map(normalizeGame);
+    return (data.games || []).map(normalizeGame);
   }
 
   async function loadFromApi() {
     const res = await fetch(`${apiBase()}/admin/test-queue`);
     if (!res.ok) throw new Error('API test queue unavailable');
     const data = await res.json();
-    games = (data.games || []).map(normalizeGame);
+    return (data.games || []).map(normalizeGame);
   }
 
   async function init() {
     if (ready) return ready;
     ready = (async () => {
+      let staticGames = [];
+      let apiGames = [];
+      let localGames = [];
+
       try {
-        if (apiBase()) await loadFromApi();
-        else throw new Error('no api');
+        staticGames = await loadFromStatic();
       } catch {
-        await loadFromStatic();
+        /* optional repo file */
       }
+
+      try {
+        localGames = loadFromLocalStorage();
+      } catch {
+        /* corrupted localStorage */
+      }
+
+      if (apiBase()) {
+        try {
+          apiGames = await loadFromApi();
+        } catch {
+          /* API unavailable — localStorage + static still work */
+        }
+      }
+
+      games = mergeGameLists(staticGames, apiGames, localGames);
+
+      if (games.length) {
+        saveToLocalStorage();
+      }
+
       window.dispatchEvent(new CustomEvent('jarcade:test-queue-changed'));
       return games;
     })();
@@ -110,29 +202,26 @@
   }
 
   async function persist() {
-    const body = JSON.stringify(payload());
+    saveToLocalStorage();
+
     if (apiBase()) {
       try {
         const res = await fetch(`${apiBase()}/admin/test-queue`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body,
+          body: JSON.stringify(payload()),
         });
         if (res.ok) {
           window.dispatchEvent(new CustomEvent('jarcade:test-queue-changed'));
           return { saved: true, mode: 'api' };
         }
       } catch {
-        /* fall through */
+        /* fall through to local-only save */
       }
     }
-    downloadQueueFile();
+
     window.dispatchEvent(new CustomEvent('jarcade:test-queue-changed'));
-    return {
-      saved: false,
-      mode: 'download',
-      message: 'Saved a copy of test-queue.json — replace admin/test-queue.json in the project and commit it.',
-    };
+    return { saved: true, mode: 'local' };
   }
 
   async function upsert(entry) {
@@ -168,14 +257,13 @@
       throw new Error('Please choose a .jar file.');
     }
 
-    // Deep validation: size, ZIP structure, threat scan, manifest
     if (window.JarcadeJarValidator?.validateJar) {
       const result = await window.JarcadeJarValidator.validateJar(file);
       if (!result.valid) {
         throw new Error(result.error);
       }
       if (result.warnings?.length) {
-        result.warnings.forEach(w => console.warn('[TestLab]', w));
+        result.warnings.forEach((w) => console.warn('[TestLab]', w));
       }
     }
 
@@ -235,15 +323,15 @@
     const jarFile = game.jarFile || game.fileName;
     if (!jarFile) throw new Error('This game has no jar file name.');
 
-    const res = await fetch(jarUrl(jarFile));
-    if (res.ok) return { buffer: await res.arrayBuffer(), jarFile };
-
     if (window.JarcadeUploads?.getJarBlob) {
       const blob = await JarcadeUploads.getJarBlob(game.id);
       if (blob) return { buffer: await blob.arrayBuffer(), jarFile };
     }
 
-    throw new Error(`Missing ${jarFile}. Put it in jarcade/admin/test-jars/ and commit it.`);
+    const res = await fetch(jarUrl(jarFile));
+    if (res.ok) return { buffer: await res.arrayBuffer(), jarFile };
+
+    throw new Error(`Missing ${jarFile}. Upload it again on this page, or put it in jarcade/admin/test-jars/.`);
   }
 
   async function play(game, platform = 'desktop') {
@@ -275,5 +363,6 @@
     prettyName,
     normalizeGame,
     persist,
+    buildIssuesPayload,
   };
 })();

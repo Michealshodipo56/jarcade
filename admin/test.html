@@ -331,7 +331,7 @@
         <div class="test-page-header">
           <div class="page-title-wrap">
             <h1>Game Test Lab</h1>
-            <p>Upload a JAR here, or review games sent from Uploads. Queue lives in <code>admin/test-queue.json</code>.</p>
+            <p>Upload a JAR here, or review games sent from Uploads. Your queue is saved in the browser and synced to <code>admin/test-queue.json</code> when the API is configured. Reported issues are written to <code>admin/game-issues.json</code> for agents.</p>
           </div>
         </div>
 
@@ -387,9 +387,8 @@
           : String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
       }
 
-      function notifySave(result) {
-        if (!result || result.saved) return;
-        JarcadeAdmin.showToast(result.message || 'Downloaded test-queue.json — replace admin/test-queue.json in the project.', 'info');
+      function notifySave(_result) {
+        /* queue saves silently to localStorage / API */
       }
 
       window.renderTestLab = () => {
@@ -475,6 +474,7 @@
                   <i class="fa-solid ${game.working ? 'fa-check-double' : 'fa-check'}"></i>
                   ${game.working ? 'Working — click to undo' : 'Mark working'}
                 </button>
+                <button type="button" class="btn-ghost" data-remove title="Remove from test lab"><i class="fa-solid fa-trash"></i> Remove</button>
                 <div class="test-status-pill ${game.working ? 'ok' : ''}">
                   ${testStatus(game) === 'Fixed'
                     ? `Fixed — working on ${game.device}`
@@ -542,6 +542,14 @@
             notifySave(result.save);
             const label = (latest.hadIssues || hasIssues(latest.issues)) ? 'fixed' : 'working';
             JarcadeAdmin.showToast(`"${latest.name}" marked as ${label} on ${latest.device}`, 'success');
+            window.renderTestLab();
+          });
+
+          row.querySelector('[data-remove]')?.addEventListener('click', async () => {
+            const latest = JarcadeTestLab.getAll().find((g) => g.id === id) || game;
+            if (!window.confirm(`Remove "${latest.name}" from the test lab?`)) return;
+            await JarcadeTestLab.remove(id);
+            JarcadeAdmin.showToast(`Removed "${latest.name}" from the test lab`, 'info');
             window.renderTestLab();
           });
         });
