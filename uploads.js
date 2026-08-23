@@ -505,7 +505,10 @@
     }
 
     const body = new FormData();
-    Object.entries(payload).forEach(([key, value]) => body.append(key, value == null ? '' : String(value)));
+    Object.entries(payload).forEach(([key, value]) => {
+      if (key === 'thumbnail' && String(value || '').startsWith('data:')) return;
+      body.append(key, value == null ? '' : String(value));
+    });
     if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
     const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
     if (!res.ok) {
