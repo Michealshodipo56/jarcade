@@ -24,3 +24,8 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 - the_avengers_touch_480x800_259321 - works perfectly for both mobile and desktop, no issue
 
 - thor_the_dark_world_480x800_touch_192928 - works perfectly for both mobile and desktop, no issue
+
+- call_of_duty_4_mode_352x416_189148 - this works for desktop only
+
+- prince_of_persia_cl_320x240_187377 - this works for desktop only
+
