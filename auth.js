@@ -12,13 +12,23 @@
   const OAUTH_INTENT_KEY = 'jarcadeOAuthIntent';
 
   const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
+  const PROD_API_FALLBACK_URL = 'https://jarcade-backend-3gzk.onrender.com/api';
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
   const PROD_SUPABASE_KEY = '';
   const MIN_PASSWORD_LENGTH = 6;
+  const ACTIVE_API_KEY = 'jarcadeActiveApiBase';
 
-  function detectApiBase() {
-    if (window.JARCADE_API_URL) {
-      return String(window.JARCADE_API_URL).replace(/\/$/, '');
+  function normalizeApiBase(url) {
+    return String(url || '').trim().replace(/\/$/, '');
+  }
+
+  /** Primary stays fixed — never overwritten when we temporarily use the fallback. */
+  function detectPrimaryApiBase() {
+    const fromConfig = normalizeApiBase(window.JARCADE_API_URL);
+    // Ignore if config was overwritten mid-session with the fallback URL
+    const fallbackCfg = normalizeApiBase(window.JARCADE_API_FALLBACK_URL) || PROD_API_FALLBACK_URL;
+    if (fromConfig && fromConfig !== fallbackCfg) {
+      return fromConfig;
     }
 
     const host = window.location.hostname;
@@ -26,11 +36,85 @@
       return 'http://localhost:8080/api';
     }
 
-    // Deployed site without config.js — use production API
     return PROD_API_URL;
   }
 
-  const API_BASE = detectApiBase();
+  function detectFallbackApiBase(primary) {
+    const configured = normalizeApiBase(window.JARCADE_API_FALLBACK_URL) || PROD_API_FALLBACK_URL;
+    if (!configured || configured === primary) return '';
+    return configured;
+  }
+
+  const API_PRIMARY = detectPrimaryApiBase();
+  const API_FALLBACK = detectFallbackApiBase(API_PRIMARY);
+  let API_BASE = API_PRIMARY;
+
+  function setActiveApi(base, { persist = true } = {}) {
+    const next = normalizeApiBase(base) || API_PRIMARY;
+    API_BASE = next;
+    // Keep config primary intact; only expose the live base via JarcadeAuth.API_BASE
+    try {
+      if (persist) localStorage.setItem(ACTIVE_API_KEY, next);
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new CustomEvent('jarcade:api-base-changed', { detail: { apiBase: next } }));
+  }
+
+  function restoreRememberedApi() {
+    try {
+      const remembered = normalizeApiBase(localStorage.getItem(ACTIVE_API_KEY));
+      // Only restore fallback from memory — primary is always preferred after health check
+      if (remembered === API_FALLBACK) {
+        API_BASE = remembered;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  restoreRememberedApi();
+
+  async function probeApi(base, timeoutMs = 8000) {
+    if (!base) return false;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => controller?.abort?.(), timeoutMs);
+    try {
+      const res = await fetch(`${base}/health`, {
+        method: 'GET',
+        signal: controller?.signal,
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Always prefer the primary backend. Use fallback only when primary is down.
+   * When primary recovers, switch back automatically.
+   */
+  async function selectHealthyApi() {
+    if (await probeApi(API_PRIMARY, 10000)) {
+      if (API_BASE !== API_PRIMARY) {
+        console.info('[JarcadeAuth] Primary API is back — switching from fallback');
+      }
+      setActiveApi(API_PRIMARY);
+      return API_BASE;
+    }
+
+    if (API_FALLBACK && await probeApi(API_FALLBACK, 12000)) {
+      setActiveApi(API_FALLBACK);
+      console.warn('[JarcadeAuth] Primary API down — using fallback:', API_FALLBACK);
+      return API_BASE;
+    }
+
+    // Neither healthy; keep whatever we have (usually primary for retries)
+    setActiveApi(API_BASE || API_PRIMARY, { persist: false });
+    return API_BASE;
+  }
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -160,6 +244,12 @@
     try {
       res = await fetch(`${API_BASE}${path}`, { ...options, headers });
     } catch (err) {
+      // Primary (or current) unreachable → try fallback once
+      if (API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
+        setActiveApi(API_FALLBACK);
+        console.warn('[JarcadeAuth] Request failed on primary — switching to fallback');
+        return apiRequest(path, options, attempt + 1);
+      }
       if (attempt < 2) {
         await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
         return apiRequest(path, options, attempt + 1);
@@ -180,9 +270,17 @@
       data = {};
     }
 
-    if (res.status >= 502 && attempt < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
-      return apiRequest(path, options, attempt + 1);
+    // Gateway / cold-start style failures → try fallback, then retry
+    if (res.status >= 502) {
+      if (API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
+        setActiveApi(API_FALLBACK);
+        console.warn('[JarcadeAuth] Primary returned', res.status, '— switching to fallback');
+        return apiRequest(path, options, attempt + 1);
+      }
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+        return apiRequest(path, options, attempt + 1);
+      }
     }
 
     return { ok: res.ok, status: res.status, data };
@@ -547,7 +645,10 @@
   }
 
   async function wakeUpApi() {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    await selectHealthyApi();
+    if (await probeApi(API_BASE, 8000)) return true;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const res = await fetch(`${API_BASE}/health`, { method: 'GET' });
         if (res.ok) return true;
@@ -938,7 +1039,16 @@
   }
 
   window.JarcadeAuth = {
-    API_BASE,
+    get API_BASE() {
+      return API_BASE;
+    },
+    get API_PRIMARY() {
+      return API_PRIMARY;
+    },
+    get API_FALLBACK() {
+      return API_FALLBACK;
+    },
+    selectHealthyApi,
     getToken,
     getUser,
     isLoggedIn,
@@ -994,6 +1104,7 @@
     if (document.readyState === 'loading') {
       await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     }
+    await selectHealthyApi().catch(() => {});
     await restoreSession();
     await syncSettingsFromServer().catch(() => {});
     redirectAfterAuth();
