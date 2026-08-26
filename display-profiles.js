@@ -26,6 +26,8 @@
  *   480x800 — Spider-Man Ultimate Power + Gangstar Rio City of Saints
  *             canvas size-480x800, rotate 270 on mobile AND laptop
  *   480x800 — Assassin's Creed (assassins_creed_*) — no rotation (renders upright)
+ *   480x800 — Lego Batman The Mobile Game (lego_batman_the_mob_*)
+ *             filename has no WxH; force size-480x800 + rotate 270 (same as Spider-Man)
  *   240x320 — centered and scaled to fill the viewport, no rotation
  */
 (function () {
@@ -46,12 +48,20 @@
     },
   };
 
-  /** Per-game rotation overrides — matched against jar filename hints (case-insensitive). */
+  /** Per-game overrides — matched against jar filename hints (case-insensitive). */
   const GAME_OVERRIDES = [
     {
       test: /assassins?_creed|assasin_s_creed|GloftAS/i,
       desktopRotate: null,
       mobileRotate: null,
+    },
+    {
+      // Filename has no 480x800 token — force the working Spider-Man landscape profile.
+      test: /lego_batman_the_mob/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
     },
   ];
 
@@ -130,10 +140,15 @@
   function applyGameOverride(base, jar, platform) {
     const override = matchGameOverride(jar);
     if (!override) return base;
+    const next = { ...base };
+    if (override.canvasSize) next.canvasSize = override.canvasSize;
+    if (override.gameresize) next.gameresize = override.gameresize;
     const isMobile = platform === 'mobile';
     const rotateKey = isMobile ? 'mobileRotate' : 'desktopRotate';
-    if (!Object.prototype.hasOwnProperty.call(override, rotateKey)) return base;
-    return { ...base, [rotateKey]: override[rotateKey] };
+    if (Object.prototype.hasOwnProperty.call(override, rotateKey)) {
+      next[rotateKey] = override[rotateKey];
+    }
+    return next;
   }
 
   function currentPlatform() {
@@ -141,14 +156,18 @@
   }
 
   function resolve({ canvasSize, jar, manifest, platform } = {}) {
-    const sizeKey = parseSize(canvasSize, jar) || parseSizeFromManifest(manifest);
+    const override = matchGameOverride(jar);
+    const sizeKey = (override && override.sizeKey)
+      || parseSize(canvasSize, jar)
+      || parseSizeFromManifest(manifest)
+      || (override && override.canvasSize ? parseSize(override.canvasSize) : '');
     const named = sizeKey ? PROFILES[sizeKey] : null;
     const base = applyGameOverride(named || DEFAULT, jar, platform);
     const isMobile = platform === 'mobile';
     const rotate = isMobile ? base.mobileRotate : base.desktopRotate;
     return {
       sizeKey: sizeKey || '',
-      canvasSize: (named && named.canvasSize) || canvasSize || 'size-no',
+      canvasSize: base.canvasSize || (named && named.canvasSize) || canvasSize || 'size-no',
       rotate: rotate == null || rotate === '' ? null : Number(rotate),
       gameresize: base.gameresize || 'resize-1',
       named: !!named,
@@ -162,6 +181,7 @@
     if (profile.canvasSize) next.set('canvasSize', profile.canvasSize);
     if (profile.gameresize) next.set('gameresize', profile.gameresize);
     if (profile.rotate != null) next.set('rotate', String(profile.rotate));
+    else next.delete('rotate');
     return next;
   }
 
@@ -182,21 +202,24 @@
     return liveSize || paramSize || '';
   }
 
-  /** Ensure rotate is present on mobile/desktop player URLs before the canvas loads. */
+  /** Ensure rotate matches the profile on mobile/desktop player URLs before the canvas loads. */
   function ensureLaunchRotate(platform) {
     if (!/mobile\.html|main\.html/i.test(window.location.pathname || '')) return;
     const url = new URL(window.location.href);
     const params = url.searchParams;
-    if (params.get('rotate')) return;
 
     const profile = resolve({
       canvasSize: params.get('canvasSize'),
       jar: params.get('sourceJar') || params.get('localjar') || params.get('jars') || '',
       platform: platform || currentPlatform(),
     });
-    if (profile.rotate == null) return;
 
-    params.set('rotate', String(profile.rotate));
+    const next = profile.rotate == null ? null : String(profile.rotate);
+    const existing = params.get('rotate');
+    if (next === existing || (!next && !existing)) return;
+
+    if (next) params.set('rotate', next);
+    else params.delete('rotate');
     history.replaceState({}, '', `${url.pathname}?${params}`);
   }
 

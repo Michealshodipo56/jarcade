@@ -21,6 +21,8 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 
 - spider-man_ultimate_480x800_193868 - works perfectly for both mobile and desktop, no issue
 
+- lego_batman_the_mob_261440 - 480x800 landscape profile (force size-480x800 + rotate 270; filename has no WxH)
+
 - the_avengers_touch_480x800_259321 - works perfectly for both mobile and desktop, no issue
 
 - thor_the_dark_world_480x800_touch_192928 - works perfectly for both mobile and desktop, no issue
@@ -28,4 +30,13 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 - call_of_duty_4_mode_352x416_189148 - this works for desktop only
 
 - prince_of_persia_cl_320x240_187377 - this works for desktop only
+
+- ultimate_street_foot_320x240_187329 - this works for desktop only
+
+- the_simpsons_arcade_258469 - works perfectly for both mobile and desktop, no issue
+
+- the_dark_knight_rise_480x800_261191 - works perfectly for both mobile and desktop, no issue
+
+- captain_america_se_261064 - works perfectly for both mobile and desktop, no issue
+
 
