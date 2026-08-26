@@ -28,7 +28,15 @@
  *   480x800 — Assassin's Creed (assassins_creed_*) — no rotation (renders upright)
  *   480x800 — Lego Batman The Mobile Game (lego_batman_the_mob_*)
  *             filename has no WxH; force size-480x800 + rotate 270 (same as Spider-Man)
+ *   240x320 — The Sims 2 for 1 Pack (the_sims_2_for_1_pac_*)
+ *             filename has no WxH; force size-240x320, no rotate; fit centers in viewport
  *   240x320 — centered and scaled to fill the viewport, no rotation
+ *
+ * Top-left / uncentered portrait games:
+ *   Usually missing canvasSize (opens as ?localjar= only). Emulator then uses a
+ *   full-window canvas and the MIDlet draws at native size in the corner.
+ *   Fix: add a GAME_OVERRIDES entry with sizeKey + canvasSize (and rotate null).
+ *   ensureLaunchProfile() rewrites the URL before config/urlparams.js reads it.
  */
 (function () {
   'use strict';
@@ -62,6 +70,14 @@
       canvasSize: 'size-480x800',
       desktopRotate: 270,
       mobileRotate: 270,
+    },
+    {
+      // Filename has no WxH — force portrait LCD so fit can center/scale (not top-left).
+      test: /the_sims_2_for_1_pac|sims2for1pack|sims_2_for_1/i,
+      sizeKey: '240x320',
+      canvasSize: 'size-240x320',
+      desktopRotate: null,
+      mobileRotate: null,
     },
   ];
 
@@ -202,25 +218,71 @@
     return liveSize || paramSize || '';
   }
 
-  /** Ensure rotate matches the profile on mobile/desktop player URLs before the canvas loads. */
-  function ensureLaunchRotate(platform) {
-    if (!/mobile\.html|main\.html/i.test(window.location.pathname || '')) return;
+  /**
+   * Rewrite launch URL (canvasSize / gameresize / rotate) from the resolved profile.
+   * Must run BEFORE config/urlparams.js so the emulator picks up the correct LCD size.
+   * Safe to call again on window.load.
+   */
+  function ensureLaunchProfile(platform) {
+    if (typeof window === 'undefined' || !window.location) return null;
+    if (!/mobile\.html|main\.html/i.test(window.location.pathname || '')) return null;
+
     const url = new URL(window.location.href);
     const params = url.searchParams;
+    if (!params.get('jars') && !params.get('localjar') && !params.get('sourceJar')) return null;
 
+    const jar = params.get('sourceJar') || params.get('localjar') || params.get('jars') || '';
     const profile = resolve({
       canvasSize: params.get('canvasSize'),
-      jar: params.get('sourceJar') || params.get('localjar') || params.get('jars') || '',
+      jar,
       platform: platform || currentPlatform(),
     });
 
-    const next = profile.rotate == null ? null : String(profile.rotate);
-    const existing = params.get('rotate');
-    if (next === existing || (!next && !existing)) return;
+    let changed = false;
 
-    if (next) params.set('rotate', next);
-    else params.delete('rotate');
-    history.replaceState({}, '', `${url.pathname}?${params}`);
+    if (profile.canvasSize && profile.canvasSize !== 'size-no') {
+      if (params.get('canvasSize') !== profile.canvasSize) {
+        params.set('canvasSize', profile.canvasSize);
+        changed = true;
+      }
+    }
+
+    if (profile.gameresize && params.get('gameresize') !== profile.gameresize) {
+      params.set('gameresize', profile.gameresize);
+      changed = true;
+    }
+
+    const nextRotate = profile.rotate == null ? null : String(profile.rotate);
+    const existingRotate = params.get('rotate');
+    if (nextRotate) {
+      if (existingRotate !== nextRotate) {
+        params.set('rotate', nextRotate);
+        changed = true;
+      }
+    } else if (existingRotate) {
+      params.delete('rotate');
+      changed = true;
+    }
+
+    if (changed) {
+      const qs = params.toString();
+      history.replaceState({}, '', qs ? `${url.pathname}?${qs}` : url.pathname);
+    }
+
+    // Keep a late-loaded config object in sync when this runs again after urlparams.js.
+    try {
+      if (typeof config !== 'undefined' && config) {
+        if (profile.canvasSize) config.canvasSize = profile.canvasSize;
+        if (profile.gameresize) config.gameresize = profile.gameresize;
+      }
+    } catch (_) { /* config may be undeclared */ }
+
+    return profile;
+  }
+
+  /** @deprecated Use ensureLaunchProfile — kept for existing mobile.html / main.html calls. */
+  function ensureLaunchRotate(platform) {
+    return ensureLaunchProfile(platform);
   }
 
   /** Apply rotate when the live canvas matches a profile; otherwise strip it. */
@@ -267,6 +329,12 @@
     const rotateLeft = rotate === '270' || rotate === '-90';
     const isRotated = rotateRight || rotateLeft;
 
+    // Emulator may set canvas top/width via inline styles — keep bitmap size, pin to container.
+    canvas.style.setProperty('position', 'relative', 'important');
+    canvas.style.setProperty('top', '0', 'important');
+    canvas.style.setProperty('left', '0', 'important');
+    canvas.style.setProperty('margin', '0', 'important');
+
     display.style.width = gameW + 'px';
     display.style.height = gameH + 'px';
 
@@ -278,18 +346,18 @@
     const top = (window.innerHeight - visualH * scale) / 2;
 
     display.style.position = 'absolute';
-    display.style.left = left + 'px';
-    display.style.top = top + 'px';
+    display.style.setProperty('left', left + 'px', 'important');
+    display.style.setProperty('top', top + 'px', 'important');
     display.style.margin = '0';
     display.style.float = 'none';
     display.style.transformOrigin = 'top left';
+    let transform = `scale(${scale})`;
     if (rotateRight) {
-      display.style.transform = `scale(${scale}) rotate(90deg) translate(0, -${gameH}px)`;
+      transform = `scale(${scale}) rotate(90deg) translate(0, -${gameH}px)`;
     } else if (rotateLeft) {
-      display.style.transform = `scale(${scale}) rotate(-90deg) translate(-${gameW}px, 0)`;
-    } else {
-      display.style.transform = `scale(${scale})`;
+      transform = `scale(${scale}) rotate(-90deg) translate(-${gameW}px, 0)`;
     }
+    display.style.setProperty('transform', transform, 'important');
   }
 
   function startViewportFitLoop(platform) {
@@ -316,6 +384,7 @@
     getProfile,
     resolve,
     applyLaunchParams,
+    ensureLaunchProfile,
     ensureLaunchRotate,
     profileKeyForCanvas,
     syncLiveCanvas,
@@ -323,4 +392,9 @@
     fitCanvasToViewport,
     startViewportFitLoop,
   };
+
+  // Run immediately so history.replaceState lands before deferred config/urlparams.js.
+  try {
+    ensureLaunchProfile(currentPlatform());
+  } catch (_) { /* ignore */ }
 })();
