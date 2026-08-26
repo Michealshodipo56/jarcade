@@ -19,8 +19,7 @@
   let manifest = null;
 
   function apiBase() {
-    const base = window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || DEFAULT_API;
-    return String(base).replace(/\/$/, '');
+    return String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || DEFAULT_API).replace(/\/$/, '');
   }
 
   function apiOrigin() {
