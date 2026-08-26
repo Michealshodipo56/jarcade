@@ -13,6 +13,8 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 
 - assassins_creed_258756 - works perfectly for both mobile and desktop, no issue
 
+- assassins_creed_br_259290_480x800 - 480x800 landscape profile (rotate 270; older AC no-rotate rule must not apply)
+
 - BounceTales - works perfectly for both mobile and desktop, no issue
 
 - gangstar_rio_city_touch_480x800 - works perfectly for both mobile and desktop, no issue

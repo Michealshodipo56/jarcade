@@ -25,7 +25,8 @@
  * Verified:
  *   480x800 — Spider-Man Ultimate Power + Gangstar Rio City of Saints
  *             canvas size-480x800, rotate 270 on mobile AND laptop
- *   480x800 — Assassin's Creed (assassins_creed_*) — no rotation (renders upright)
+ *   480x800 — Assassin's Creed (assassins_creed_258756 etc.) — no rotation (renders upright)
+ *   480x800 — Assassin's Creed Brotherhood (assassins_creed_br_*) — rotate 270 (landscape buffer)
  *   480x800 — Lego Batman The Mobile Game (lego_batman_the_mob_*)
  *             filename has no WxH; force size-480x800 + rotate 270 (same as Spider-Man)
  *   240x320 — The Sims 2 for 1 Pack (the_sims_2_for_1_pac_*)
@@ -59,6 +60,15 @@
   /** Per-game overrides — matched against jar filename hints (case-insensitive). */
   const GAME_OVERRIDES = [
     {
+      // Brotherhood uses the standard 480x800 landscape buffer (must be before the no-rotate rule).
+      test: /assassins?_creed_br/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // Older Assassin's Creed builds render upright without CSS rotate.
       test: /assassins?_creed|assasin_s_creed|GloftAS/i,
       desktopRotate: null,
       mobileRotate: null,
