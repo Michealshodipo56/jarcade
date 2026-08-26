@@ -39,4 +39,6 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 
 - captain_america_se_261064 - works perfectly for both mobile and desktop, no issue
 
+- the_sims_3_ambition_480x640_188251 - works perfectly for both mobile and desktop, no issue
+
 
