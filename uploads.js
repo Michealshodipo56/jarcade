@@ -31,7 +31,7 @@
   ];
 
   function apiBase() {
-    return window.JarcadeAuth?.API_BASE || 'https://jarcade-backend.onrender.com/api';
+    return window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || 'https://jarcade-backend.onrender.com/api';
   }
 
   function currentOwner() {
