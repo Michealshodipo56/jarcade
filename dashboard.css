@@ -1020,10 +1020,7 @@
 }
 
 .platform-card.is-unavailable {
-  opacity: 0.45;
-  cursor: not-allowed;
-  pointer-events: none;
-  filter: grayscale(0.35);
+  display: none !important;
 }
 
 /* Soften remaining rows */

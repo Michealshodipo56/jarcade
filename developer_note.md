@@ -45,4 +45,6 @@ In J2ME (Java for mobile devices), games and applications are packaged as JAR fi
 
 - the_sims_2_for_1_pac_255544 - 240x320 portrait profile (force size-240x320, no rotate; bare ?localjar= was top-left)
 
+See `games/PUBLISHED.md` for the live catalog (devices + cloud publish).
+
 

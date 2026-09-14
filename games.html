@@ -284,12 +284,15 @@
       card.dataset.name = game.n;
 
       const upload = game._upload;
+      const published = game._published;
       const descs = CAT_DESCS[meta.key] || CAT_DESCS.general;
       // pick description deterministically from game name so it stays stable
       const descIdx = game.n.charCodeAt(0) % descs.length;
       const desc = upload
         ? (upload.description || "A community-uploaded J2ME game.")
-        : descs[descIdx];
+        : published
+          ? (published.desc || descs[descIdx])
+          : descs[descIdx];
 
       const uploaderId = upload?.userId || (upload?.owner?.startsWith?.('user-') ? upload.owner.slice(5) : '') || 'jarcade';
       const metaHtml = window.JarcadeSocial?.metaActionsHTML
@@ -303,7 +306,9 @@
         ? (upload.thumbnail
             ? `<img loading="lazy" src="${escHtml(upload.thumbnail)}" alt="${escHtml(game.n)}" style="width:100%;height:100%;object-fit:cover">`
             : `<div class="upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`)
-        : `<div class="placeholder-thumb" style="--c1:${meta.color}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i></div>`;
+        : published
+          ? `<img loading="lazy" src="${escHtml(published.thumb)}" alt="${escHtml(game.n)}" style="width:100%;height:100%;object-fit:cover" onerror="window.JarcadeStorage?.onThumbError(this, '${escHtml(game.n)}')">`
+          : `<div class="placeholder-thumb" style="--c1:${meta.color}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i></div>`;
 
       card.innerHTML = `
         <div class="game-img-div">
@@ -331,6 +336,28 @@
         return card;
       }
 
+      if (published) {
+        card.addEventListener("click", () => {
+          if (typeof window.requestPlayGame === "function") {
+            const mobile = (published.devices || []).includes("mobile");
+            window.requestPlayGame(
+              published.jar,
+              published.className,
+              published.canvasSize,
+              mobile ? published.jar : null,
+              mobile ? published.className : null,
+              mobile ? published.canvasSize : null
+            );
+          }
+        });
+      } else {
+        card.addEventListener("click", () => {
+          if (typeof showNotification === "function") {
+            showNotification("This game will be available for download soon!");
+          }
+        });
+      }
+
       if (animate) {
         card.classList.add("card-entering");
         card.style.animationDelay = (animIndex * STAGGER_MS) + "ms";
@@ -339,12 +366,6 @@
           card.style.animationDelay = "";
         }, { once: true });
       }
-
-      card.addEventListener("click", () => {
-        if (typeof showNotification === "function") {
-          showNotification("This game will be available for download soon!");
-        }
-      });
 
       return card;
     }
@@ -362,7 +383,13 @@
         console.warn("Could not load category:", key, e);
         games = [];
       }
-      // Prepend community uploads for this category (newest first).
+      const published = (window.JarcadePublished?.all?.() || []).filter((g) => g.category === key);
+      const live = published.map((g) => ({
+        n: g.name,
+        u: '',
+        _published: g,
+      }));
+      games = live.concat(games);
       if (window.JarcadeUploads) {
         const uploads = window.JarcadeUploads.getByCategory(key).map(u => ({
           n: u.name, u: "", _upload: u,
@@ -742,6 +769,10 @@
       window.addEventListener("jarcade:uploads-changed", () => {
         refreshUploadsInCatalog().catch(() => {});
       });
+      window.addEventListener("jarcade:published-ready", () => {
+        refreshUploadsInCatalog().catch(() => {});
+      });
+      window.JarcadePublished?.load?.();
     });
 
   </script>

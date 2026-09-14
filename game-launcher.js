@@ -169,7 +169,13 @@
     el.querySelector('#jdl-retry-btn').onclick = onRetry;
   }
 
-  // ── Main launcher ────────────────────────────────────────────────────────────
+  function emulatorPage(platform) {
+    const page = platform === 'desktop' ? 'main.html' : 'mobile.html';
+    const path = window.location.pathname || '';
+    if (/\/java\//i.test(path)) return page;
+    if (/\/admin\//i.test(path)) return `../java/${page}`;
+    return `java/${page}`;
+  }
 
   /**
    * @param {object} opts
@@ -204,10 +210,8 @@
         if (canvasSize) params.set('canvasSize', canvasSize);
         params.set('gameresize', 'resize-1');
       }
-      const emulatorPage = platform === 'desktop'
-        ? '../java/main.html'
-        : '../java/mobile.html';
-      window.location.href = emulatorPage + '?' + params.toString();
+      const emulatorPageHref = emulatorPage(platform);
+      window.location.href = emulatorPageHref + '?' + params.toString();
     };
 
     const attemptLoad = async () => {
@@ -216,13 +220,15 @@
         const errEl = screen.querySelector('#jdl-error');
         if (errEl) errEl.style.display = 'none';
 
+        let lastPhase = 'downloading';
         const blob = await window.JarcadeGameCache.load(r2Key, (loaded, total, phase) => {
+          lastPhase = phase;
           updateDownloadScreen(screen, loaded, total, phase);
         });
 
         const blobUrl = URL.createObjectURL(blob);
-        // Slight delay so user sees "100%" before launch
-        setTimeout(() => launch(blobUrl), phase => phase === 'cached' ? 300 : 600, 600);
+        const delay = lastPhase === 'cached' ? 80 : 120;
+        setTimeout(() => launch(blobUrl), delay);
       } catch (err) {
         console.error('[JarcadeLauncher] Download failed:', err);
         if (localFallback) {
@@ -239,7 +245,7 @@
             if (canvasSize) params.set('canvasSize', canvasSize);
             params.set('gameresize', 'resize-1');
           }
-          window.location.href = (platform === 'desktop' ? '../java/main.html' : '../java/mobile.html')
+          window.location.href = emulatorPage(platform)
             + '?' + params.toString();
           return;
         }

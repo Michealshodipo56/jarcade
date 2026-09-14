@@ -51,7 +51,7 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
       midlet: className,
       canvasSize,
       platform,
-      name: currentPendingGame?.name || jar.replace(/\.jar$/i, ''),
+      name: currentPendingGame?.title || currentPendingGame?.name || jar.replace(/\.jar$/i, ''),
       localFallback: true,
     });
     return;
@@ -93,13 +93,17 @@ const JarcadeJars = {
   },
 
   has(jar) {
-    return !!jar && (
-      (this._set instanceof Set && this._set.has(String(jar).toLowerCase()))
+    if (!jar) return false;
+    const name = String(jar).toLowerCase().replace(/^.*\//, '');
+    return (
+      (this._set instanceof Set && this._set.has(name))
       || !!window.JarcadeStorage?.hasGame?.(jar)
+      || !!findPublishedGame(jar)
     );
   },
 
   canPlay(jar, _className, _canvasSize, mobileJar = null, _mobileClassName = null, _mobileCanvasSize = null) {
+    if (findPublishedGame(jar) || findPublishedGame(mobileJar)) return true;
     if (!this.isLoaded()) return true;
     const desktopOk = this.has(jar);
     const mobileOk = mobileJar ? this.has(mobileJar) : desktopOk;
@@ -108,6 +112,10 @@ const JarcadeJars = {
 
   platformAvailable(platform, game) {
     if (!game) return false;
+    const pub = findPublishedGame(game.jar) || findPublishedGame(game.mobileJar);
+    const devices = game.devices || pub?.devices;
+    if (Array.isArray(devices) && devices.length && !devices.includes(platform)) return false;
+    if (findPublishedGame(game.jar) || findPublishedGame(game.mobileJar)) return true;
     if (!this.isLoaded()) return true;
     if (platform === 'mobile' && game.mobileJar) return this.has(game.mobileJar);
     return this.has(game.jar);
@@ -115,6 +123,51 @@ const JarcadeJars = {
 };
 
 window.JarcadeJars = JarcadeJars;
+
+const publishedState = { games: [], byJar: new Map(), loading: null };
+
+function findPublishedGame(jar) {
+  if (!jar) return null;
+  const key = String(jar).toLowerCase().replace(/^.*[/\\]/, '');
+  return publishedState.byJar.get(key)
+    || publishedState.byJar.get(key.replace(/\.jar$/i, ''))
+    || null;
+}
+
+function loadPublishedGames() {
+  if (!publishedState.loading) {
+    publishedState.loading = fetch('games/published.json')
+      .then((response) => (response.ok ? response.json() : { games: [] }))
+      .then((data) => {
+        publishedState.games = data.games || [];
+        publishedState.byJar.clear();
+        publishedState.games.forEach((game) => {
+          publishedState.byJar.set(String(game.jar || '').toLowerCase(), game);
+          publishedState.byJar.set(String(game.id || '').toLowerCase(), game);
+        });
+        document.dispatchEvent(new CustomEvent('jarcade:published-ready'));
+      })
+      .catch(() => {
+        publishedState.games = [];
+        document.dispatchEvent(new CustomEvent('jarcade:published-ready'));
+      });
+  }
+  return publishedState.loading;
+}
+
+function preferredPlayPlatform(devices) {
+  const list = Array.isArray(devices) && devices.length ? devices : ['mobile', 'desktop'];
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const narrow = window.innerWidth <= 820;
+  const want = (coarse || narrow) ? 'mobile' : 'desktop';
+  return list.includes(want) ? want : list[0];
+}
+
+window.JarcadePublished = {
+  load: loadPublishedGames,
+  find: findPublishedGame,
+  all: () => publishedState.games,
+};
 
 function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
   if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
@@ -129,9 +182,13 @@ function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileCla
 window.requestPlayGame = requestPlayGame;
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => JarcadeJars.load());
+  document.addEventListener('DOMContentLoaded', () => {
+    JarcadeJars.load();
+    loadPublishedGames();
+  });
 } else {
   JarcadeJars.load();
+  loadPublishedGames();
 }
 
 const DEVICE_ID_STORAGE_KEY = 'jarcadeDeviceId';
@@ -1025,69 +1082,41 @@ function openUploadedGame(meta) {
 
 window.openUploadedGame = openUploadedGame;
 
-const UNIFIED_MOBILE_GAMES = {
-  'gangstar_rio_city_touch_480x800.jar': {
-    jar: 'gangstar_rio_city_touch_480x800.jar',
-    className: 'GloftGRIO',
-    canvasSize: 'size-480x800',
-  },
-  'gangstar_rio_320x240.jar': {
-    jar: 'gangstar_rio_city_touch_480x800.jar',
-    className: 'GloftGRIO',
-    canvasSize: 'size-480x800',
-  },
-  'asphalt6.jar': {
-    jar: 'asphalt_6_adrenalin_480x800_260848.jar',
-    className: 'GloftASP6',
-    canvasSize: 'size-480x800',
-  },
-  'asphalt_6.jar': {
-    jar: 'asphalt_6_adrenalin_480x800_260848.jar',
-    className: 'GloftASP6',
-    canvasSize: 'size-480x800',
-  },
-  'thor_the_dark_world_320x240_253099.jar': {
-    jar: 'thor_the_dark_world_480x800_touch_192928.jar',
-    className: 'GloftTR2M',
-    canvasSize: 'size-480x800',
-  },
-  'bouncetales.jar': {
-    jar: 'BounceTales_both.jar',
-    className: 'RMIDlet',
-    canvasSize: 'size-240x320',
-  },
-  'assassins_creed_258756.jar': {
-    jar: 'assassins_creed_258756.jar',
-    className: 'GloftASCR',
-    canvasSize: 'size-480x800',
-  },
-  'assassins_creed_br_259290_480x800.jar': {
-    jar: 'assassins_creed_258756.jar',
-    className: 'GloftASCR',
-    canvasSize: 'size-480x800',
-  },
-  'assasin_s_creed_brot_360x640_139036.jar': {
-    jar: 'assassins_creed_258756.jar',
-    className: 'GloftASCR',
-    canvasSize: 'size-480x800',
-  },
+const JAR_ALIASES = {
+  'gangstar_rio_320x240.jar': 'gangstar_rio_city_touch_480x800.jar',
+  'asphalt6.jar': 'asphalt_6_adrenalin_480x800_260848.jar',
+  'asphalt_6.jar': 'asphalt_6_adrenalin_480x800_260848.jar',
+  'thor_the_dark_world_320x240_253099.jar': 'thor_the_dark_world_480x800_touch_192928.jar',
+  'bouncetales.jar': 'BounceTales.jar',
+  'bouncetales_both.jar': 'BounceTales.jar',
+  'lego_batman_the_mob_261440.jar': 'lego_batman_the_mob_480x800_261440.jar',
 };
 
-function unifiedMobileProfile(jar, mobileJar) {
-  return UNIFIED_MOBILE_GAMES[String(jar || '').toLowerCase()]
-    || UNIFIED_MOBILE_GAMES[String(mobileJar || '').toLowerCase()]
+function resolveCatalogGame(jar, mobileJar) {
+  return findPublishedGame(jar)
+    || findPublishedGame(mobileJar)
+    || findPublishedGame(JAR_ALIASES[String(jar || '').toLowerCase()])
+    || findPublishedGame(JAR_ALIASES[String(mobileJar || '').toLowerCase()])
     || null;
 }
 
 function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
-  if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
-    const unified = unifiedMobileProfile(jar, mobileJar);
-    if (!unified || !window.JarcadeJars.has(unified.jar)) {
-      if (typeof showNotification === 'function') {
-        showNotification('This game is not available yet.', 'info');
-      }
-      return;
+  const catalog = resolveCatalogGame(jar, mobileJar);
+  if (catalog) {
+    jar = catalog.jar;
+    className = catalog.className || className;
+    canvasSize = catalog.canvasSize || canvasSize;
+    const both = (catalog.devices || []).includes('mobile');
+    mobileJar = both ? catalog.jar : null;
+    mobileClassName = both ? (catalog.className || className) : null;
+    mobileCanvasSize = both ? (catalog.canvasSize || canvasSize) : null;
+  }
+
+  if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize) && !catalog) {
+    if (typeof showNotification === 'function') {
+      showNotification('This game is not available yet.', 'info');
     }
+    return;
   }
 
   currentPendingGame = {
@@ -1097,10 +1126,12 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     mobileJar,
     mobileClassName,
     mobileCanvasSize,
-    title: 'Awesome Game',
-    desc: 'Get ready to play this classic game!',
-    img: 'images/logo.webp',
+    title: catalog?.name || 'Awesome Game',
+    desc: catalog?.desc || 'Get ready to play this classic game!',
+    img: catalog?.thumb || 'images/logo.webp',
     platform: 'desktop',
+    devices: catalog?.devices ? catalog.devices.slice() : null,
+    category: catalog?.category || '',
   };
 
   const e = typeof event !== 'undefined' ? event : null;
@@ -1112,17 +1143,18 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     const imgEl = gameCard.querySelector('img');
     const textEl = gameCard.querySelector('.game-text');
 
-    if (titleEl) currentPendingGame.title = titleEl.innerText.trim();
-    if (imgEl?.src) currentPendingGame.img = imgEl.src;
+    if (!catalog && titleEl) currentPendingGame.title = titleEl.innerText.trim();
+    if (imgEl?.src && (!catalog || !catalog.thumb)) currentPendingGame.img = imgEl.src;
+    if (catalog?.thumb) currentPendingGame.img = catalog.thumb;
 
-    const categoryKey = gameCard.dataset.category || '';
+    const categoryKey = gameCard.dataset.category || currentPendingGame.category || '';
     if (categoryKey) {
       currentPendingGame.category = categoryKey
         .replace(/-/g, ' ')
         .replace(/\b\w/g, (c) => c.toUpperCase());
     }
 
-    if (textEl) {
+    if (!catalog && textEl) {
       const nameEl = textEl.querySelector('.name');
       const starEl = textEl.querySelector('.star');
       let desc = textEl.textContent || '';
@@ -1132,22 +1164,26 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     }
   }
 
-  const unified = unifiedMobileProfile(jar, mobileJar);
-  if (unified) {
-    currentPendingGame.jar = unified.jar;
-    currentPendingGame.className = unified.className || className;
-    currentPendingGame.canvasSize = unified.canvasSize;
-    currentPendingGame.mobileJar = unified.jar;
-    currentPendingGame.mobileClassName = unified.className || mobileClassName || className;
-    currentPendingGame.mobileCanvasSize = unified.canvasSize;
-    selectPlatform('mobile');
+  const devices = (currentPendingGame.devices || ['mobile', 'desktop']).filter((platform) => (
+    currentPendingGame.localJar
+      ? true
+      : window.JarcadeJars.platformAvailable(platform, currentPendingGame)
+  ));
+
+  if (devices.length >= 2) {
+    selectPlatform(preferredPlayPlatform(devices));
     return;
   }
 
   const modal = document.getElementById('choiceModal');
-  if (modal) modal.classList.add('show');
-  syncPlatformCards();
-  syncModalState();
+  if (modal) {
+    modal.classList.add('show');
+    syncPlatformCards();
+    syncModalState();
+    return;
+  }
+
+  selectPlatform(devices[0] || 'desktop');
 }
 
 function syncPlatformCards() {
@@ -1157,11 +1193,15 @@ function syncPlatformCards() {
   cards.forEach((card) => {
     const label = card.querySelector('span')?.textContent?.trim().toLowerCase() || '';
     const platform = label.includes('mobile') ? 'mobile' : 'desktop';
-    const available = currentPendingGame.localJar
-      ? true
-      : window.JarcadeJars.platformAvailable(platform, currentPendingGame);
+    const allowed = !currentPendingGame.devices || currentPendingGame.devices.includes(platform);
+    const available = allowed && (
+      currentPendingGame.localJar
+        ? true
+        : window.JarcadeJars.platformAvailable(platform, currentPendingGame)
+    );
     card.classList.toggle('is-unavailable', !available);
     card.setAttribute('aria-disabled', available ? 'false' : 'true');
+    card.hidden = !available;
   });
 }
 
@@ -1223,6 +1263,12 @@ function startActualGame() {
 
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
+  if (currentPendingGame.devices && !currentPendingGame.devices.includes(platform)) {
+    if (typeof showNotification === 'function') {
+      showNotification('This version is not available yet.', 'info');
+    }
+    return;
+  }
   if (!currentPendingGame.localJar && window.JarcadeJars.isLoaded() && !window.JarcadeJars.platformAvailable(platform, currentPendingGame)) {
     if (typeof showNotification === 'function') {
       showNotification('This version is not available yet.', 'info');
@@ -1260,7 +1306,14 @@ function selectPlatform(platform) {
 
   // --- SYS_REQS rows ---
   const platLabel = document.getElementById('infoPlatformLabel');
-  if (platLabel) platLabel.innerText = isDesktop ? 'Desktop Only' : 'Mobile';
+  if (platLabel) {
+    const devices = currentPendingGame.devices || [];
+    if (devices.length === 1) {
+      platLabel.innerText = devices[0] === 'desktop' ? 'Desktop Only' : 'Mobile Only';
+    } else {
+      platLabel.innerText = isDesktop ? 'Desktop' : 'Mobile';
+    }
+  }
 
   const langLabel = document.getElementById('infoLangLabel');
   if (langLabel) langLabel.innerText = lang;

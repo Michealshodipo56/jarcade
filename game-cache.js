@@ -81,24 +81,44 @@
       .replace(/\/$/, '');
   }
 
-  /** 
-   * Download JAR from R2 via the backend proxy, streaming with progress.
-   * @param {string} r2Key  e.g. "games/mobile/gangstar_rio_city_touch_480x800.jar"
-   * @param {function(number,number)} onProgress  called with (loaded, total) bytes
-   * @returns {Promise<Blob>}
-   */
-  async function downloadFromCloud(r2Key, onProgress) {
-    const token = window.JarcadeAuth?.getToken?.() || '';
-    const url = `${apiBase()}/storage/file?key=${encodeURIComponent(r2Key)}`;
-    const headers = { Accept: 'application/octet-stream' };
-    if (token) headers.Authorization = `Bearer ${token}`;
+  /** Fastest reachable URL for a public game/thumbnail object. */
+  async function resolveDownloadUrl(r2Key) {
+    const storage = window.JarcadeStorage;
+    const publicUrl = storage?.fileUrl?.(r2Key) || '';
+    if (publicUrl && !/\/api\/storage\/file\?/i.test(publicUrl)) {
+      return publicUrl;
+    }
+    try {
+      if (storage?.signedUrl) {
+        const signed = await storage.signedUrl(r2Key, 3600);
+        if (signed && /^https?:\/\//i.test(signed) && !/\/api\/storage\/file\?/i.test(signed)) {
+          return signed;
+        }
+      }
+    } catch {
+      /* fall through to API proxy */
+    }
+    return `${apiBase()}/storage/file?key=${encodeURIComponent(r2Key)}`;
+  }
 
-    const res = await fetch(url, { headers });
+  async function fetchBlob(url, onProgress, withAuth) {
+    const headers = { Accept: 'application/octet-stream' };
+    if (withAuth) {
+      const token = window.JarcadeAuth?.getToken?.() || '';
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(url, { headers: withAuth ? headers : { Accept: 'application/octet-stream' } });
     if (!res.ok) {
       throw new Error(`Cloud download failed: ${res.status} ${res.statusText}`);
     }
 
     const total = parseInt(res.headers.get('Content-Length') || '0', 10);
+    if (!res.body || !res.body.getReader) {
+      const blob = await res.blob();
+      if (onProgress) onProgress(blob.size, blob.size || total);
+      return blob;
+    }
+
     const reader = res.body.getReader();
     const chunks = [];
     let loaded = 0;
@@ -112,6 +132,24 @@
     }
 
     return new Blob(chunks, { type: 'application/java-archive' });
+  }
+
+  /** 
+   * Download JAR from R2 (signed/public URL first, API proxy as fallback).
+   * @param {string} r2Key  e.g. "games/mobile/gangstar_rio_city_touch_480x800.jar"
+   * @param {function(number,number)} onProgress  called with (loaded, total) bytes
+   * @returns {Promise<Blob>}
+   */
+  async function downloadFromCloud(r2Key, onProgress) {
+    const url = await resolveDownloadUrl(r2Key);
+    const viaProxy = /\/api\/storage\/file\?/i.test(url);
+    try {
+      return await fetchBlob(url, onProgress, viaProxy);
+    } catch (err) {
+      if (viaProxy) throw err;
+      const fallback = `${apiBase()}/storage/file?key=${encodeURIComponent(r2Key)}`;
+      return fetchBlob(fallback, onProgress, true);
+    }
   }
 
   /**

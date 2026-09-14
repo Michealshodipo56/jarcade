@@ -165,18 +165,29 @@
     const container = document.getElementById('dashSpotlight');
     if (!container) return;
 
-    const picks = shuffle(SPOTLIGHT_POOL).slice(0, 4);
+    const published = publishedCards().map((game, i) => ({
+      title: game.name,
+      img: game.img,
+      tone: TONES[i % TONES.length],
+      playArgs: game.playArgs,
+    }));
+    const pool = published.length ? published : SPOTLIGHT_POOL;
+    const picks = shuffle(pool).slice(0, 4);
     container._spotlightPicks = picks;
     container.innerHTML = picks.map(renderSpotlightCard).join('');
+    container.dataset.playBound = 'false';
     syncSpotlightStars(container);
 
-    container.addEventListener('click', (e) => {
-      const card = e.target.closest('.spot-card');
-      if (!card || card.classList.contains('is-unavailable')) return;
-      const index = Number(card.dataset.spotIndex);
-      const game = picks[index];
-      if (game) playSpotlightGame(game);
-    });
+    if (container.dataset.spotClickBound !== 'true') {
+      container.dataset.spotClickBound = 'true';
+      container.addEventListener('click', (e) => {
+        const card = e.target.closest('.spot-card');
+        if (!card || card.classList.contains('is-unavailable')) return;
+        const index = Number(card.dataset.spotIndex);
+        const game = container._spotlightPicks?.[index];
+        if (game) playSpotlightGame(game);
+      });
+    }
 
     initSpotlightAvailability();
   }
@@ -417,8 +428,31 @@
     SCROLL_GAMES[15], // Arcade Classic
   ];
 
+  function catalogGameToCard(game) {
+    const mobile = (game.devices || []).includes('mobile');
+    const playArgs = mobile
+      ? [game.jar, game.className, game.canvasSize, game.jar, game.className, game.canvasSize]
+      : [game.jar, game.className, game.canvasSize];
+    return {
+      name: game.name,
+      desc: game.desc,
+      img: game.thumb,
+      jar: game.jar,
+      thumbnail: game.thumb,
+      playArgs,
+    };
+  }
+
+  function publishedCards() {
+    const list = window.JarcadePublished?.all?.() || [];
+    return list.map(catalogGameToCard);
+  }
+
   function isGamePlayable(game) {
     if (!game?.playArgs?.length) return false;
+    if (window.JarcadePublished?.find?.(game.playArgs[0]) || window.JarcadePublished?.find?.(game.jar)) {
+      return true;
+    }
     if (!window.JarcadeJars?.isLoaded?.()) return true;
     return window.JarcadeJars.canPlay(...game.playArgs);
   }
@@ -499,8 +533,17 @@
   }
 
   function initGameScrolls() {
-    fillGameScroll('popularScroll', SCROLL_GAMES);
-    fillGameScroll('actionScroll', ACTION_GAMES);
+    const published = publishedCards();
+    const trending = published.length ? published : SCROLL_GAMES;
+    const action = published.length
+      ? published.filter((game) => {
+          const cat = window.JarcadePublished.find(game.playArgs?.[0])?.category;
+          return cat === 'action' || cat === 'adventure' || cat === 'shooting';
+        })
+      : ACTION_GAMES;
+    fillGameScroll('popularScroll', trending);
+    fillGameScroll('actionScroll', action.length ? action : trending);
+    fillGameScroll('newScroll', trending);
   }
 
   function initSpotlightAvailability() {
@@ -560,20 +603,17 @@
     window.setTimeout(initHeroSlideshow, 80);
 
     const renderGames = () => {
+      initSpotlight();
       initGameScrolls();
       initSpotlightAvailability();
     };
 
-    if (window.JarcadeJars?.load) {
-      if (window.JarcadeJars.isLoaded()) {
-        renderGames();
-      } else {
-        document.addEventListener('jarcade:jars-ready', renderGames, { once: true });
-      }
-      window.JarcadeJars.load();
-    } else {
-      renderGames();
-    }
+    if (window.JarcadePublished?.load) window.JarcadePublished.load();
+    if (window.JarcadeJars?.load) window.JarcadeJars.load();
+
+    document.addEventListener('jarcade:jars-ready', renderGames);
+    document.addEventListener('jarcade:published-ready', renderGames);
+    renderGames();
   }
 
   if (document.readyState === 'loading') {

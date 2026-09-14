@@ -81,9 +81,17 @@
     return manifestUrl(jar, platform);
   }
 
+  function objectUrl(value) {
+    if (!value) return '';
+    if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
+    if (value.startsWith('/api/')) return resolveUrl(value);
+    if (value.startsWith('/')) return resolveUrl(value);
+    return fileUrl(value);
+  }
+
   function thumbnailUrl(jar, name) {
     const id = gameIdFromJar(jar || name);
-    if (manifest?.thumbnails?.[id]) return resolveUrl(manifest.thumbnails[id]);
+    if (manifest?.thumbnails?.[id]) return objectUrl(manifest.thumbnails[id]);
     return publicObjectUrl(thumbnailKey(jar || name, 'png'))
       || publicObjectUrl(thumbnailKey(jar || name, 'webp'));
   }
@@ -107,6 +115,8 @@
 
   function thumbSrc(game) {
     const jar = game?.jar || game?.fileName || (Array.isArray(game?.playArgs) ? game.playArgs[0] : '');
+    const published = window.JarcadePublished?.find?.(jar);
+    if (published?.thumb) return published.thumb;
     if (jar) {
       const fromIndex = thumbnailUrl(jar, game?.name);
       if (fromIndex && manifest?.thumbnails?.[gameIdFromJar(jar)]) return fromIndex;
@@ -151,8 +161,8 @@
     const id = gameIdFromJar(jar);
     const entry = manifest?.games?.[id] || manifest?.games?.[jar];
     if (!entry) return '';
-    if (platform === 'mobile' && entry.mobile) return resolveUrl(entry.mobile);
-    return resolveUrl(entry.desktop || entry.url || entry.mobile || '');
+    if (platform === 'mobile' && entry.mobile) return objectUrl(entry.mobile);
+    return objectUrl(entry.desktop || entry.url || entry.mobile || '');
   }
 
   function hasGame(jar, platform) {

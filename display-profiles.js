@@ -55,6 +55,24 @@
       mobileRotate: null,
       gameresize: 'resize-1',
     },
+    '320x240': {
+      canvasSize: 'size-320x240',
+      desktopRotate: null,
+      mobileRotate: null,
+      gameresize: 'resize-1',
+    },
+    '352x416': {
+      canvasSize: 'size-352x416',
+      desktopRotate: null,
+      mobileRotate: null,
+      gameresize: 'resize-1',
+    },
+    '480x640': {
+      canvasSize: 'size-480x640',
+      desktopRotate: null,
+      mobileRotate: null,
+      gameresize: 'resize-1',
+    },
   };
 
   /** Per-game overrides — matched against jar filename hints (case-insensitive). */
