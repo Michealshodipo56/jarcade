@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARCADE — Game Test Lab</title>
+  <link rel="icon" type="image/webp" href="images/icon.webp">
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="admin/admin.css">
+  <style>
+    /* Custom layout tweaks for Game Test Lab UI mockup matching screenshot */
+    .testlab-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+      .testlab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Stats Overview Header Cards */
+    .lab-stats-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lab-stat-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      min-width: 120px;
+    }
+
+    .lab-stat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .lab-stat-icon.blue { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+    .lab-stat-icon.orange { background: rgba(249, 115, 22, 0.15); color: var(--orange); }
+    .lab-stat-icon.green { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .lab-stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: var(--purple); }
+
+    .lab-stat-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lab-stat-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #fff;
+    }
+
+    .lab-stat-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    /* Left Sidebar: Game List */
+    .game-selector-panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .selector-search-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .selector-search-input {
+      flex: 1;
+      position: relative;
+    }
+
+    .selector-search-input input {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 9px 12px 9px 34px;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+
+    .selector-search-input i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      font-size: 0.85rem;
+    }
+
+    .selector-filter-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* Filter Tabs */
+    .selector-tabs-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .selector-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      border-radius: 20px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .selector-tab.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+    }
+
+    .selector-tab:hover:not(.active) {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Game List Items */
+    .testlab-game-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 640px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .testlab-game-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .testlab-game-item:hover,
+    .testlab-game-item.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .testlab-game-item.active {
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .testlab-game-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #000;
+    }
+
+    .testlab-game-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .testlab-game-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .testlab-game-vendor {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .testlab-game-tags {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .testlab-tag {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .testlab-status-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .badge-need { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+    .badge-issues { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-working { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    .testlab-test-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s;
+    }
+
+    .testlab-test-btn:hover {
+      background: #0369a1;
+    }
+
+    .bookmark-btn {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+
+    .bookmark-btn:hover { color: #fff; }
+
+    /* Right Main Column: Testing Form */
+    .testlab-form-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Selected Game Banner Card */
+    .selected-game-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .selected-game-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .selected-game-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .selected-game-info h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .selected-game-vendor {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .selected-game-badges {
+      display: flex;
+      gap: 8px;
+    }
+
+    .open-game-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+      transition: all 0.2s;
+    }
+
+    .open-game-btn:hover {
+      background: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    /* Form Section Block */
+    .test-form-section {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title span {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .required-tag {
+      font-size: 0.72rem;
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Checkbox Grid (1. Game Issues) */
+    .issues-checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .issues-checkbox-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .issues-checkbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .issue-check-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .issue-check-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .issue-check-card input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .issue-check-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .issue-check-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .issue-check-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Device Selector Cards (2. Which device) */
+    .device-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .device-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s;
+    }
+
+    .device-card:hover {
+      border-color: var(--accent);
+    }
+
+    .device-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .device-card i {
+      font-size: 1.5rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .device-card-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .device-card-status {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin: 2px 0 4px;
+    }
+
+    .device-card-sub {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+
+    .device-card-check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: transparent;
+    }
+
+    .device-card.selected .device-card-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+    }
+
+    /* Form Textarea (3. Additional details) */
+    .details-textarea {
+      width: 100%;
+      height: 90px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.82rem;
+      resize: vertical;
+      outline: none;
+    }
+
+    .details-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Bottom Actions Bar */
+    .form-footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      border: 1px solid var(--panel-border);
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-cancel:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-submit-report {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-submit-report:hover {
+      background: #0369a1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-shell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-wrap">
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        <div class="logo-text-wrap">
+          <span class="logo-title">JARCADE</span>
+          <span class="logo-badge">ADMIN PANEL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="admin/index.html" class="sidebar-link">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="admin/games.html" class="sidebar-link">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Games</span>
+        </a>
+        <a href="admin/uploads.html" class="sidebar-link">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Uploads / Pending</span>
+        </a>
+        <a href="admin/users.html" class="sidebar-link">
+          <i class="fa-solid fa-users"></i>
+          <span>Users</span>
+        </a>
+        <a href="admin/reports.html" class="sidebar-link">
+          <i class="fa-solid fa-flag"></i>
+          <span>Reports</span>
+        </a>
+        <a href="btest.html" class="sidebar-link active">
+          <i class="fa-solid fa-vial"></i>
+          <span>Test Lab</span>
+        </a>
+        <a href="admin/activity.html" class="sidebar-link">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Activity Log</span>
+        </a>
+        <a href="admin/storage.html" class="sidebar-link">
+          <i class="fa-solid fa-database"></i>
+          <span>Storage</span>
+        </a>
+        <a href="admin/settings.html" class="sidebar-link">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar-wrap">
+          <div class="user-avatar">
+            <i class="fa-solid fa-user-ninja"></i>
+          </div>
+          <span class="status-dot"></span>
+        </div>
+        <div class="sidebar-user-info">
+          <span class="user-name">Admin</span>
+          <span class="user-role">Super Administrator</span>
+        </div>
+        <i class="fa-solid fa-chevron-right sidebar-user-caret"></i>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="admin-main">
+
+      <!-- TOP HEADER -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Sidebar">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="admin-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" class="admin-search-input" placeholder="Search games, users...">
+            <span class="search-shortcut">Ctrl + K</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="header-notif-btn" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge-pill">5</span>
+          </button>
+
+          <div class="header-profile-pill">
+            <div class="header-profile-avatar">AD</div>
+            <span class="header-profile-name">Admin</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
+          </div>
+
+          <button type="button" class="btn-cta">
+            <i class="fa-solid fa-plus"></i> PUBLISH GAME
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT AREA -->
+      <div class="admin-content">
+
+        <!-- TITLE BAR WITH STATS CARDS -->
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">
+              <i class="fa-solid fa-gamepad" style="color: var(--accent); margin-right: 8px;"></i>
+              Game <span style="color: var(--accent);">Test Lab</span>
+            </h1>
+            <p class="page-subtitle">Test games on your device and help make Jarcade better.<br>Play the game and report any issues so it can be verified for other users.</p>
+          </div>
+
+          <!-- Top Stats Overview Block -->
+          <div class="lab-stats-row">
+            <div class="lab-stat-card">
+              <div class="lab-stat-icon blue">
+                <i class="fa-regular fa-hourglass-half"></i>
+              </div>
+              <div class="lab-stat-info">
+                <span class="lab-stat-value">24</span>
+                <span class="lab-stat-label">Need Testing</span>
+              </div>
+            </div>
+
+            <div class="lab-stat-card">
+              <div class="lab-stat-icon orange">
+                <i class="fa-solid fa-rotate"></i>
+              </div>
+              <div class="lab-stat-info">
+                <span class="lab-stat-value">8</span>
+                <span class="lab-stat-label">Has Issues</span>
+              </div>
+            </div>
+
+            <div class="lab-stat-card">
+              <div class="lab-stat-icon green">
+                <i class="fa-solid fa-check"></i>
+              </div>
+              <div class="lab-stat-info">
+                <span class="lab-stat-value">15</span>
+                <span class="lab-stat-label">Working</span>
+              </div>
+            </div>
+
+            <div class="lab-stat-card">
+              <div class="lab-stat-icon purple">
+                <i class="fa-solid fa-users"></i>
+              </div>
+              <div class="lab-stat-info">
+                <span class="lab-stat-value">47</span>
+                <span class="lab-stat-label">Total Tested</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN 2-COLUMN TEST LAB INTERFACE -->
+        <div class="testlab-grid">
+
+          <!-- LEFT COLUMN: GAME LIST & FILTERS -->
+          <div class="game-selector-panel">
+            <div class="selector-search-bar">
+              <div class="selector-search-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" placeholder="Search games to test...">
+              </div>
+              <button class="selector-filter-btn" type="button" title="Filter Options">
+                <i class="fa-solid fa-sliders"></i>
+              </button>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="selector-tabs-wrapper">
+              <button class="selector-tab active" type="button">All (24)</button>
+              <button class="selector-tab" type="button">Need Testing (24)</button>
+              <button class="selector-tab" type="button">Has Issues (8)</button>
+              <button class="selector-tab" type="button">Working (15)</button>
+            </div>
+
+            <!-- Game Items List -->
+            <div class="testlab-game-list">
+              
+              <!-- Item 1 (Selected/Active) -->
+              <div class="testlab-game-item active">
+                <img src="https://images.igdb.com/igdb/image/upload/t_cover_big/co22b7.jpg" alt="The Sims 3" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">The Sims 3 - Winter Edition</div>
+                  <div class="testlab-game-vendor">EA Mobile</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Simulation</span>
+                    <span class="testlab-tag">1.4 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-need">Need Testing</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 2 -->
+              <div class="testlab-game-item">
+                <img src="images/images (6).jfif" alt="Asphalt 4" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">Asphalt 4</div>
+                  <div class="testlab-game-vendor">Gameloft</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Racing</span>
+                    <span class="testlab-tag">2.8 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-issues">Has Issues</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 3 -->
+              <div class="testlab-game-item">
+                <img src="images/spider-man.webp" alt="Prince of Persia" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">Prince of Persia</div>
+                  <div class="testlab-game-vendor">Gameloft</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Action</span>
+                    <span class="testlab-tag">3.1 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-need">Need Testing</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 4 -->
+              <div class="testlab-game-item">
+                <img src="images/real football.webp" alt="Metal Slug 3" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">Metal Slug 3</div>
+                  <div class="testlab-game-vendor">SNK Playmore</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Action</span>
+                    <span class="testlab-tag">4.6 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-working">Working</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 5 -->
+              <div class="testlab-game-item">
+                <img src="images/images (5).jfif" alt="FIFA 07" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">FIFA 07</div>
+                  <div class="testlab-game-vendor">EA Mobile</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Sports</span>
+                    <span class="testlab-tag">3.4 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-need">Need Testing</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 6 -->
+              <div class="testlab-game-item">
+                <img src="java/img/gta.png" alt="GTA III" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">GTA III</div>
+                  <div class="testlab-game-vendor">Rockstar</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Action</span>
+                    <span class="testlab-tag">5.2 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-issues">Has Issues</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item 7 -->
+              <div class="testlab-game-item">
+                <img src="images/icon.webp" alt="Bounce Tales" class="testlab-game-thumb">
+                <div class="testlab-game-meta">
+                  <div class="testlab-game-title">Bounce Tales</div>
+                  <div class="testlab-game-vendor">Nokia</div>
+                  <div class="testlab-game-tags">
+                    <span class="testlab-tag">Arcade</span>
+                    <span class="testlab-tag">1.1 MB</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                  <span class="testlab-status-badge badge-need">Need Testing</span>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
+                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: TESTING FORM -->
+          <div class="testlab-form-panel">
+
+            <!-- Selected Game Banner Card -->
+            <div class="selected-game-card">
+              <div class="selected-game-left">
+                <img src="https://images.igdb.com/igdb/image/upload/t_cover_big/co22b7.jpg" alt="The Sims 3 - Winter Edition" class="selected-game-thumb" onerror="this.src='images/icon.webp'">
+                <div class="selected-game-info">
+                  <h2>The Sims 3 - Winter Edition</h2>
+                  <div class="selected-game-vendor">EA Mobile</div>
+                  <div class="selected-game-badges">
+                    <span class="testlab-tag">Simulation</span>
+                    <span class="testlab-tag">1.4 MB</span>
+                    <span class="testlab-tag">2009</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="text-align: right;">
+                <button class="open-game-btn" type="button">
+                  <i class="fa-solid fa-play"></i> Open Game <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.75rem;"></i>
+                </button>
+                <div style="font-size:0.7rem; color:var(--text-dim); margin-top:6px; max-width:240px;">
+                  The game will open in a new tab. After testing, return here to submit your report.
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Section 1: Game Issues -->
+            <div class="test-form-section">
+              <div class="section-header">
+                <div class="section-title">
+                  1. Game Issues <span>(Select all that apply)</span>
+                </div>
+                <span class="required-tag">Required</span>
+              </div>
+
+              <div class="issues-checkbox-grid">
+                
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="no_issues">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">No issues (works perfectly)</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="black_screen">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Black / white screen</span>
+                    <span class="issue-check-sub">Nothing shows or screen is blank</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="crashes">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Crashes / freezes</span>
+                    <span class="issue-check-sub">Game stops or closes</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="lag">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Lag / slow performance</span>
+                    <span class="issue-check-sub">Runs very slow or stutters</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="orientation">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Wrong orientation</span>
+                    <span class="issue-check-sub">Rotated or upside down</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="screen_size">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Wrong screen size</span>
+                    <span class="issue-check-sub">Cropped or not full screen</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="touch_not_working">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Touch controls not working</span>
+                    <span class="issue-check-sub">Touch doesn't respond</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="touch_partial">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Touch controls partially working</span>
+                    <span class="issue-check-sub">Some buttons don't work</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="audio">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Audio issues</span>
+                    <span class="issue-check-sub">No sound or distorted sound</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="graphics">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Graphics issues</span>
+                    <span class="issue-check-sub">Missing or broken graphics</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="wont_start">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Game doesn't start</span>
+                    <span class="issue-check-sub">Shows error or stays on loading</span>
+                  </div>
+                </label>
+
+                <label class="issue-check-card">
+                  <input type="checkbox" name="issue" value="other">
+                  <div class="issue-check-text">
+                    <span class="issue-check-title">Other issue</span>
+                  </div>
+                </label>
+
+              </div>
+            </div>
+
+            <!-- Form Section 2: Which Device -->
+            <div class="test-form-section">
+              <div class="section-header">
+                <div class="section-title">
+                  2. Which device(s) does this game work on?
+                </div>
+                <span class="required-tag">Required</span>
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 12px;">
+                Select the device(s) you tested and confirm where the game works properly.
+              </div>
+
+              <div class="device-cards-grid">
+                
+                <div class="device-card selected">
+                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
+                  <i class="fa-solid fa-mobile-screen-button"></i>
+                  <span class="device-card-title">Mobile</span>
+                  <span class="device-card-status">Works on mobile</span>
+                  <span class="device-card-sub">Android / iOS (Phone / Tablet)</span>
+                </div>
+
+                <div class="device-card">
+                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
+                  <i class="fa-solid fa-desktop"></i>
+                  <span class="device-card-title">Desktop</span>
+                  <span class="device-card-sub">Works on desktop<br>Windows / macOS (Laptop / PC)</span>
+                </div>
+
+                <div class="device-card">
+                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
+                  <i class="fa-solid fa-mobile-retro"></i>
+                  <span class="device-card-title">Both</span>
+                  <span class="device-card-sub">Works on both devices<br>Tested and works on mobile and desktop</span>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Form Section 3: Additional Details -->
+            <div class="test-form-section">
+              <div class="section-header">
+                <div class="section-title">
+                  3. Additional details <span>(Optional)</span>
+                </div>
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 10px;">
+                Describe any specific issues, behaviour, or notes about the game. The more details, the better.
+              </div>
+
+              <textarea class="details-textarea" placeholder="e.g. Game freezes after the EA logo, audio not working, controls are unresponsive, etc..."></textarea>
+              <div class="char-count">0/500</div>
+            </div>
+
+            <!-- Form Footer Actions -->
+            <div class="form-footer-actions">
+              <button class="btn-cancel" type="button">Cancel</button>
+              <button class="btn-submit-report" type="button">
+                <i class="fa-solid fa-paper-plane"></i> Submit Test Report
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</body>
+</html>
