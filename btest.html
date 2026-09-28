@@ -593,6 +593,118 @@
     .btn-submit-report:hover {
       background: #0369a1;
     }
+
+    /* Platform Selection Modal for Game Test Lab */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .modal.show {
+      display: flex !important;
+      opacity: 1;
+    }
+
+    .modal-content {
+      background: linear-gradient(145deg, rgba(30, 30, 40, 0.95), rgba(10, 10, 15, 0.98));
+      border: 1px solid var(--panel-border);
+      padding: 30px;
+      border-radius: 24px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      transform: translateY(20px) scale(0.95);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal.show .modal-content {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 24px;
+    }
+
+    .platform-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .platform-card {
+      aspect-ratio: 1;
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .platform-card:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(56, 189, 248, 0.2);
+    }
+
+    .platform-card i {
+      font-size: 38px;
+      color: rgba(255, 255, 255, 0.8);
+      transition: all 0.3s ease;
+    }
+
+    .platform-card:hover i {
+      color: var(--accent);
+      transform: scale(1.1);
+    }
+
+    .platform-card span {
+      font-weight: 700;
+      font-size: 14px;
+      color: white;
+      letter-spacing: 1px;
+    }
+
+    .modal-close-btn {
+      margin-top: 24px;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 6px 16px;
+      border-radius: 20px;
+      transition: all 0.2s ease;
+    }
+
+    .modal-close-btn:hover {
+      color: white;
+      background: rgba(255, 255, 255, 0.1);
+    }
   </style>
 </head>
 <body>
@@ -768,6 +880,25 @@
 
     </main>
 
+  </div>
+
+  <!-- Platform Selection Modal -->
+  <div id="btestChoiceModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">READY TO PLAY?</div>
+      <div class="modal-subtitle">CHOOSE YOUR PLATFORM</div>
+      <div class="platform-options">
+        <div class="platform-card" onclick="window.BTest && window.BTest.launchPlatform('mobile')">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+          <span>MOBILE</span>
+        </div>
+        <div class="platform-card" onclick="window.BTest && window.BTest.launchPlatform('desktop')">
+          <i class="fa-solid fa-laptop"></i>
+          <span>DESKTOP</span>
+        </div>
+      </div>
+      <button class="modal-close-btn" type="button" onclick="window.BTest && window.BTest.closeModal()">MAYBE LATER</button>
+    </div>
   </div>
 
   <script src="btest.js"></script>

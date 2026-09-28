@@ -474,24 +474,47 @@
     if (cc) cc.textContent = '0/500';
   }
 
-  /* ────────────────────────────────────────────────────────────────
-     LAUNCH GAME
-  ──────────────────────────────────────────────────────────────── */
-  function launchGame(jar) {
-    const game = allGames.find(g => g.jar === jar);
-    if (!game) return;
+  let pendingLaunchJar = null;
 
-    // Build the game URL: point to java/main.html with the correct jar
+  /* ────────────────────────────────────────────────────────────────
+     LAUNCH GAME & PLATFORM SELECTION MODAL
+  ──────────────────────────────────────────────────────────────── */
+  function openPlatformModal(jar) {
+    pendingLaunchJar = jar;
+    const modal = document.getElementById('btestChoiceModal');
+    if (modal) modal.classList.add('show');
+  }
+
+  function closePlatformModal() {
+    pendingLaunchJar = null;
+    const modal = document.getElementById('btestChoiceModal');
+    if (modal) modal.classList.remove('show');
+  }
+
+  function launchPlatformGame(platform) {
+    if (!pendingLaunchJar) return;
+    const jar = pendingLaunchJar;
+    closePlatformModal();
+
+    const baseUrl = platform === 'mobile' ? 'java/mobile.html' : 'java/main.html';
     const params = new URLSearchParams();
-    params.set('jar', JAR_BASE + jar);
-    params.set('game', game.name);
-    params.set('autoplay', '1');
-    const url = 'java/main.html?' + params.toString();
+    params.set('jars', `test_games/${jar}`);
+    params.set('gamepad', '1');
+    params.set('canvasSize', 'size-240x320');
+    params.set('gameresize', 'resize-1');
+
+    const url = baseUrl + '?' + params.toString();
     window.open(url, '_blank');
   }
 
+  function launchGame(jar) {
+    const game = allGames.find(g => g.jar === jar);
+    if (!game) return;
+    openPlatformModal(jar);
+  }
+
   /* ────────────────────────────────────────────────────────────────
-     REPORT SUBMISSION
+     REPORT SUBMISSION & FORM SECTIONS
   ──────────────────────────────────────────────────────────────── */
   function buildFormSection1() {
     const issues = [
@@ -502,9 +525,6 @@
       { value: 'orientation',     label: 'Wrong orientation',                   sub: 'Rotated or upside down' },
       { value: 'screen_size',     label: 'Wrong screen size',                   sub: 'Cropped or not full screen' },
       { value: 'touch_broken',    label: 'Touch controls not working',           sub: "Touch doesn't respond" },
-      { value: 'touch_partial',   label: 'Touch controls partially working',     sub: "Some buttons don't work" },
-      { value: 'audio',           label: 'Audio issues',                        sub: 'No sound or distorted sound' },
-      { value: 'graphics',        label: 'Graphics issues',                     sub: 'Missing or broken graphics' },
       { value: 'wont_start',      label: "Game doesn't start",                  sub: 'Shows error or stays on loading' },
       { value: 'other',           label: 'Other issue',                         sub: '' },
     ];
@@ -755,6 +775,14 @@
       });
     }
 
+    // Close modal on backdrop click
+    const btestModal = document.getElementById('btestChoiceModal');
+    if (btestModal) {
+      btestModal.addEventListener('click', (e) => {
+        if (e.target === btestModal) closePlatformModal();
+      });
+    }
+
     // Poll for new files in test_games/
     pollTimer = setInterval(async () => {
       await syncGames();
@@ -769,6 +797,12 @@
     boot();
   }
 
-  // Expose for debugging
-  window.BTest = { reload: syncGames, getGames: () => allGames, getReports: loadReports };
+  // Expose for debugging & modal handlers
+  window.BTest = {
+    reload: syncGames,
+    getGames: () => allGames,
+    getReports: loadReports,
+    launchPlatform: launchPlatformGame,
+    closeModal: closePlatformModal,
+  };
 })();
