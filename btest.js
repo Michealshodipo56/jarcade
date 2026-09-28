@@ -521,10 +521,8 @@
       { value: 'no_issues',       label: 'No issues (works perfectly)',         sub: '' },
       { value: 'black_screen',    label: 'Black / white screen',                sub: 'Nothing shows or screen is blank' },
       { value: 'crashes',         label: 'Crashes / freezes',                   sub: 'Game stops or closes' },
-      { value: 'lag',             label: 'Lag / slow performance',               sub: 'Runs very slow or stutters' },
       { value: 'orientation',     label: 'Wrong orientation',                   sub: 'Rotated or upside down' },
       { value: 'screen_size',     label: 'Wrong screen size',                   sub: 'Cropped or not full screen' },
-      { value: 'touch_broken',    label: 'Touch controls not working',           sub: "Touch doesn't respond" },
       { value: 'wont_start',      label: "Game doesn't start",                  sub: 'Shows error or stays on loading' },
       { value: 'other',           label: 'Other issue',                         sub: '' },
     ];
