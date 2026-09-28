@@ -7,6 +7,14 @@
 
   /* ── Security: Enforce Admin Access ── */
   function enforceAdminAccess() {
+    // Allow test.html to be accessible without authentication
+    const currentPage = String(window.location.pathname || '').toLowerCase();
+    const isTestPage = currentPage.includes('/admin/test.html') || currentPage.endsWith('/test.html');
+    
+    if (isTestPage) {
+      return true; // Allow test page without auth
+    }
+    
     try {
       const user = JSON.parse(localStorage.getItem('jarcadeUser') || 'null');
       const token = localStorage.getItem('jarcadeAuthToken');
