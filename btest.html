@@ -671,12 +671,12 @@
       <!-- TOP HEADER -->
       <header class="admin-header">
         <div class="header-left">
-          <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Sidebar">
+          <button type="button" class="sidebar-toggle-btn" id="btest-sidebar-toggle" aria-label="Toggle Sidebar">
             <i class="fa-solid fa-bars"></i>
           </button>
           <div class="admin-search-wrap">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" class="admin-search-input" placeholder="Search games, users...">
+            <input type="search" class="admin-search-input" id="btest-search" placeholder="Search games to test...">
             <span class="search-shortcut">Ctrl + K</span>
           </div>
         </div>
@@ -693,7 +693,7 @@
             <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-dim);"></i>
           </div>
 
-          <button type="button" class="btn-cta">
+          <button type="button" class="btn-cta" onclick="window.location.href='admin/games.html'">
             <i class="fa-solid fa-plus"></i> PUBLISH GAME
           </button>
         </div>
@@ -713,46 +713,8 @@
           </div>
 
           <!-- Top Stats Overview Block -->
-          <div class="lab-stats-row">
-            <div class="lab-stat-card">
-              <div class="lab-stat-icon blue">
-                <i class="fa-regular fa-hourglass-half"></i>
-              </div>
-              <div class="lab-stat-info">
-                <span class="lab-stat-value">24</span>
-                <span class="lab-stat-label">Need Testing</span>
-              </div>
-            </div>
-
-            <div class="lab-stat-card">
-              <div class="lab-stat-icon orange">
-                <i class="fa-solid fa-rotate"></i>
-              </div>
-              <div class="lab-stat-info">
-                <span class="lab-stat-value">8</span>
-                <span class="lab-stat-label">Has Issues</span>
-              </div>
-            </div>
-
-            <div class="lab-stat-card">
-              <div class="lab-stat-icon green">
-                <i class="fa-solid fa-check"></i>
-              </div>
-              <div class="lab-stat-info">
-                <span class="lab-stat-value">15</span>
-                <span class="lab-stat-label">Working</span>
-              </div>
-            </div>
-
-            <div class="lab-stat-card">
-              <div class="lab-stat-icon purple">
-                <i class="fa-solid fa-users"></i>
-              </div>
-              <div class="lab-stat-info">
-                <span class="lab-stat-value">47</span>
-                <span class="lab-stat-label">Total Tested</span>
-              </div>
-            </div>
+          <div class="lab-stats-row" id="btest-stats-row">
+            <!-- Stats rendered dynamically by btest.js -->
           </div>
         </div>
 
@@ -764,7 +726,7 @@
             <div class="selector-search-bar">
               <div class="selector-search-input">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" placeholder="Search games to test...">
+                <input type="text" id="btest-search-list" placeholder="Search games to test...">
               </div>
               <button class="selector-filter-btn" type="button" title="Filter Options">
                 <i class="fa-solid fa-sliders"></i>
@@ -772,356 +734,31 @@
             </div>
 
             <!-- Filter Tabs -->
-            <div class="selector-tabs-wrapper">
-              <button class="selector-tab active" type="button">All (24)</button>
-              <button class="selector-tab" type="button">Need Testing (24)</button>
-              <button class="selector-tab" type="button">Has Issues (8)</button>
-              <button class="selector-tab" type="button">Working (15)</button>
+            <div class="selector-tabs-wrapper" id="btest-tabs">
+              <!-- Tabs rendered dynamically by btest.js -->
             </div>
 
             <!-- Game Items List -->
-            <div class="testlab-game-list">
-              
-              <!-- Item 1 (Selected/Active) -->
-              <div class="testlab-game-item active">
-                <img src="https://images.igdb.com/igdb/image/upload/t_cover_big/co22b7.jpg" alt="The Sims 3" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">The Sims 3 - Winter Edition</div>
-                  <div class="testlab-game-vendor">EA Mobile</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Simulation</span>
-                    <span class="testlab-tag">1.4 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-need">Need Testing</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 2 -->
-              <div class="testlab-game-item">
-                <img src="images/images (6).jfif" alt="Asphalt 4" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">Asphalt 4</div>
-                  <div class="testlab-game-vendor">Gameloft</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Racing</span>
-                    <span class="testlab-tag">2.8 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-issues">Has Issues</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 3 -->
-              <div class="testlab-game-item">
-                <img src="images/spider-man.webp" alt="Prince of Persia" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">Prince of Persia</div>
-                  <div class="testlab-game-vendor">Gameloft</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Action</span>
-                    <span class="testlab-tag">3.1 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-need">Need Testing</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 4 -->
-              <div class="testlab-game-item">
-                <img src="images/real football.webp" alt="Metal Slug 3" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">Metal Slug 3</div>
-                  <div class="testlab-game-vendor">SNK Playmore</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Action</span>
-                    <span class="testlab-tag">4.6 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-working">Working</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 5 -->
-              <div class="testlab-game-item">
-                <img src="images/images (5).jfif" alt="FIFA 07" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">FIFA 07</div>
-                  <div class="testlab-game-vendor">EA Mobile</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Sports</span>
-                    <span class="testlab-tag">3.4 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-need">Need Testing</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 6 -->
-              <div class="testlab-game-item">
-                <img src="java/img/gta.png" alt="GTA III" class="testlab-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">GTA III</div>
-                  <div class="testlab-game-vendor">Rockstar</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Action</span>
-                    <span class="testlab-tag">5.2 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-issues">Has Issues</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Item 7 -->
-              <div class="testlab-game-item">
-                <img src="images/icon.webp" alt="Bounce Tales" class="testlab-game-thumb">
-                <div class="testlab-game-meta">
-                  <div class="testlab-game-title">Bounce Tales</div>
-                  <div class="testlab-game-vendor">Nokia</div>
-                  <div class="testlab-game-tags">
-                    <span class="testlab-tag">Arcade</span>
-                    <span class="testlab-tag">1.1 MB</span>
-                  </div>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <span class="testlab-status-badge badge-need">Need Testing</span>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <button class="testlab-test-btn" type="button"><i class="fa-solid fa-play"></i> Test Game</button>
-                    <button class="bookmark-btn" type="button"><i class="fa-regular fa-bookmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
+            <div class="testlab-game-list" id="btest-game-list">
+              <!-- Game items rendered dynamically by btest.js -->
+            </div>
+            <div id="btest-empty" style="display:none; text-align:center; padding:30px; color:var(--text-dim); font-size:0.85rem;">
+              No games found in <code>java/test_games/</code> matching your query.
             </div>
           </div>
 
           <!-- RIGHT COLUMN: TESTING FORM -->
-          <div class="testlab-form-panel">
+          <div class="testlab-form-panel-wrap" style="display:flex; flex-direction:column; gap:16px;">
 
             <!-- Selected Game Banner Card -->
-            <div class="selected-game-card">
-              <div class="selected-game-left">
-                <img src="https://images.igdb.com/igdb/image/upload/t_cover_big/co22b7.jpg" alt="The Sims 3 - Winter Edition" class="selected-game-thumb" onerror="this.src='images/icon.webp'">
-                <div class="selected-game-info">
-                  <h2>The Sims 3 - Winter Edition</h2>
-                  <div class="selected-game-vendor">EA Mobile</div>
-                  <div class="selected-game-badges">
-                    <span class="testlab-tag">Simulation</span>
-                    <span class="testlab-tag">1.4 MB</span>
-                    <span class="testlab-tag">2009</span>
-                  </div>
-                </div>
-              </div>
-
-              <div style="text-align: right;">
-                <button class="open-game-btn" type="button">
-                  <i class="fa-solid fa-play"></i> Open Game <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.75rem;"></i>
-                </button>
-                <div style="font-size:0.7rem; color:var(--text-dim); margin-top:6px; max-width:240px;">
-                  The game will open in a new tab. After testing, return here to submit your report.
-                </div>
-              </div>
+            <div class="selected-game-card" id="btest-selected-card">
+              <!-- Rendered dynamically by btest.js -->
             </div>
 
-            <!-- Form Section 1: Game Issues -->
-            <div class="test-form-section">
-              <div class="section-header">
-                <div class="section-title">
-                  1. Game Issues <span>(Select all that apply)</span>
-                </div>
-                <span class="required-tag">Required</span>
-              </div>
-
-              <div class="issues-checkbox-grid">
-                
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="no_issues">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">No issues (works perfectly)</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="black_screen">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Black / white screen</span>
-                    <span class="issue-check-sub">Nothing shows or screen is blank</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="crashes">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Crashes / freezes</span>
-                    <span class="issue-check-sub">Game stops or closes</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="lag">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Lag / slow performance</span>
-                    <span class="issue-check-sub">Runs very slow or stutters</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="orientation">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Wrong orientation</span>
-                    <span class="issue-check-sub">Rotated or upside down</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="screen_size">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Wrong screen size</span>
-                    <span class="issue-check-sub">Cropped or not full screen</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="touch_not_working">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Touch controls not working</span>
-                    <span class="issue-check-sub">Touch doesn't respond</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="touch_partial">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Touch controls partially working</span>
-                    <span class="issue-check-sub">Some buttons don't work</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="audio">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Audio issues</span>
-                    <span class="issue-check-sub">No sound or distorted sound</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="graphics">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Graphics issues</span>
-                    <span class="issue-check-sub">Missing or broken graphics</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="wont_start">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Game doesn't start</span>
-                    <span class="issue-check-sub">Shows error or stays on loading</span>
-                  </div>
-                </label>
-
-                <label class="issue-check-card">
-                  <input type="checkbox" name="issue" value="other">
-                  <div class="issue-check-text">
-                    <span class="issue-check-title">Other issue</span>
-                  </div>
-                </label>
-
-              </div>
-            </div>
-
-            <!-- Form Section 2: Which Device -->
-            <div class="test-form-section">
-              <div class="section-header">
-                <div class="section-title">
-                  2. Which device(s) does this game work on?
-                </div>
-                <span class="required-tag">Required</span>
-              </div>
-              <div style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 12px;">
-                Select the device(s) you tested and confirm where the game works properly.
-              </div>
-
-              <div class="device-cards-grid">
-                
-                <div class="device-card selected">
-                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
-                  <i class="fa-solid fa-mobile-screen-button"></i>
-                  <span class="device-card-title">Mobile</span>
-                  <span class="device-card-status">Works on mobile</span>
-                  <span class="device-card-sub">Android / iOS (Phone / Tablet)</span>
-                </div>
-
-                <div class="device-card">
-                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
-                  <i class="fa-solid fa-desktop"></i>
-                  <span class="device-card-title">Desktop</span>
-                  <span class="device-card-sub">Works on desktop<br>Windows / macOS (Laptop / PC)</span>
-                </div>
-
-                <div class="device-card">
-                  <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
-                  <i class="fa-solid fa-mobile-retro"></i>
-                  <span class="device-card-title">Both</span>
-                  <span class="device-card-sub">Works on both devices<br>Tested and works on mobile and desktop</span>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- Form Section 3: Additional Details -->
-            <div class="test-form-section">
-              <div class="section-header">
-                <div class="section-title">
-                  3. Additional details <span>(Optional)</span>
-                </div>
-              </div>
-              <div style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 10px;">
-                Describe any specific issues, behaviour, or notes about the game. The more details, the better.
-              </div>
-
-              <textarea class="details-textarea" placeholder="e.g. Game freezes after the EA logo, audio not working, controls are unresponsive, etc..."></textarea>
-              <div class="char-count">0/500</div>
-            </div>
-
-            <!-- Form Footer Actions -->
-            <div class="form-footer-actions">
-              <button class="btn-cancel" type="button">Cancel</button>
-              <button class="btn-submit-report" type="button">
-                <i class="fa-solid fa-paper-plane"></i> Submit Test Report
-              </button>
-            </div>
+            <!-- Form Section -->
+            <form class="testlab-form-panel" id="btest-report-form" onsubmit="return false;" style="display:none;">
+              <!-- Form inner fields injected dynamically by btest.js -->
+            </form>
 
           </div>
 
@@ -1133,5 +770,6 @@
 
   </div>
 
+  <script src="btest.js"></script>
 </body>
 </html>

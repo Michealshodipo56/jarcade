@@ -1,0 +1,774 @@
+/**
+ * JARCADE — btest.js
+ * Game Test Lab (public-facing) — full functionality script.
+ *
+ * Sources games from: java/test_games/manifest.json
+ * Stores reports in:  localStorage (key: btest_reports)
+ */
+(function () {
+  'use strict';
+
+  /* ── Constants ── */
+  const MANIFEST_URL = 'java/test_games/manifest.json';
+  const JAR_BASE    = 'java/test_games/';
+  const LS_REPORTS  = 'btest_reports';
+  const LS_ICONS    = 'btest_icons';          // icon data-URL cache
+  const RELOAD_MS   = 5000;                   // poll interval for new files
+
+  /* ── State ── */
+  let allGames     = [];           // { jar, name, size, thumb, status, reports[] }
+  let selectedGame = null;
+  let filterTab    = 'all';
+  let searchQuery  = '';
+  let iconCache    = {};           // jar → data-URL
+  let pollTimer    = null;
+
+  /* ── DOM refs ── */
+  const gList       = () => document.getElementById('btest-game-list');
+  const gForm       = () => document.getElementById('btest-report-form');
+  const gSelected   = () => document.getElementById('btest-selected-card');
+  const gStats      = () => document.getElementById('btest-stats-row');
+  const gSearch     = () => document.getElementById('btest-search');
+  const gTabs       = () => document.getElementById('btest-tabs');
+  const gEmptyState = () => document.getElementById('btest-empty');
+
+  /* ────────────────────────────────────────────────────────────────
+     HELPERS
+  ──────────────────────────────────────────────────────────────── */
+  function prettyName(fileName) {
+    return String(fileName || '')
+      .replace(/\.jar$/i, '')
+      .replace(/[_\-]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function prettySize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  }
+
+  function slugify(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function loadReports() {
+    try { return JSON.parse(localStorage.getItem(LS_REPORTS) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveReports(data) {
+    try { localStorage.setItem(LS_REPORTS, JSON.stringify(data)); }
+    catch { /* quota exceeded */ }
+  }
+
+  function loadIconCache() {
+    try { iconCache = JSON.parse(localStorage.getItem(LS_ICONS) || '{}'); }
+    catch { iconCache = {}; }
+  }
+
+  function saveIconCache() {
+    try { localStorage.setItem(LS_ICONS, JSON.stringify(iconCache)); }
+    catch { /* quota */ }
+  }
+
+  function gameStatus(jar) {
+    const reports = loadReports();
+    const gameReports = reports[jar] || [];
+    if (!gameReports.length) return 'untested';
+    const last = gameReports[gameReports.length - 1];
+    const issues = last.issues || [];
+    if (issues.includes('no_issues')) return 'working';
+    if (issues.length > 0) return 'issues';
+    return 'untested';
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     ICON EXTRACTION FROM JAR
+  ──────────────────────────────────────────────────────────────── */
+  async function tryExtractIcon(jar) {
+    if (iconCache[jar]) return iconCache[jar];
+
+    try {
+      const url = JAR_BASE + encodeURIComponent(jar) + '?t=' + Date.now();
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) return null;
+      const buffer = await res.arrayBuffer();
+
+      // Parse ZIP
+      const bytes   = new Uint8Array(buffer);
+      const view    = new DataView(buffer);
+      if (view.getInt32(0, true) !== 0x04034B50) return null;
+
+      // Find EOCD
+      let eocd = bytes.length - 22;
+      while (eocd >= 0) {
+        if (view.getInt32(eocd, true) === 0x06054B50) break;
+        eocd--;
+      }
+      if (eocd < 0) return null;
+
+      const cdSize   = view.getInt32(eocd + 12, true);
+      const cdOffset = view.getInt32(eocd + 16, true);
+
+      // Read central directory
+      const entries = {};
+      let pos = cdOffset;
+      while (pos < cdOffset + cdSize) {
+        if (view.getInt32(pos, true) !== 0x02014B50) break;
+        const compMethod   = view.getInt16(pos + 10, true);
+        const compLen      = view.getInt32(pos + 20, true);
+        const fnLen        = view.getInt16(pos + 28, true);
+        const extraLen     = view.getInt16(pos + 30, true);
+        const commentLen   = view.getInt16(pos + 32, true);
+        const localOffset  = view.getInt32(pos + 42, true);
+        let fname = '';
+        for (let i = 0; i < fnLen; i++) fname += String.fromCharCode(bytes[pos + 46 + i]);
+        const localFnLen    = view.getInt16(localOffset + 26, true);
+        const localExtraLen = view.getInt16(localOffset + 28, true);
+        const dataOffset    = localOffset + 30 + localFnLen + localExtraLen;
+        entries[fname] = { compMethod, compLen, dataOffset };
+        pos += 46 + fnLen + extraLen + commentLen;
+      }
+
+      // Find manifest to get icon path
+      const mfKey = Object.keys(entries).find(k => /META-INF\/MANIFEST\.MF/i.test(k));
+      let iconPath = '';
+      if (mfKey) {
+        const e   = entries[mfKey];
+        const raw = new Uint8Array(buffer, e.dataOffset, e.compLen);
+        let text  = '';
+        if (e.compMethod === 0) {
+          text = new TextDecoder().decode(raw);
+        } else if (e.compMethod === 8 && typeof DecompressionStream !== 'undefined') {
+          const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          text = new TextDecoder().decode(await new Response(stream).arrayBuffer());
+        }
+        const m = text.match(/MIDlet-(?:Icon|1)\s*:\s*([^\r\n,]+)/i);
+        if (m) {
+          let raw2 = m[1].trim();
+          if (raw2.includes(',')) raw2 = raw2.split(',').map(s => s.trim()).filter(Boolean)[1] || raw2;
+          iconPath = raw2.replace(/^\/+/, '');
+        }
+      }
+
+      // Try icon hit, then fall through to any PNG/GIF
+      const candidates = iconPath
+        ? [iconPath, ...Object.keys(entries).filter(k => /\.(png|gif|jpg|jpeg|bmp)$/i.test(k))]
+        : Object.keys(entries).filter(k => /\.(png|gif|jpg|jpeg|bmp)$/i.test(k));
+
+      for (const candidate of candidates) {
+        const entry = entries[candidate];
+        if (!entry) continue;
+        const raw   = new Uint8Array(buffer, entry.dataOffset, entry.compLen);
+        let imgBytes = raw;
+        if (entry.compMethod === 8 && typeof DecompressionStream !== 'undefined') {
+          try {
+            const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            imgBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+          } catch { continue; }
+        }
+        const ext   = (candidate.match(/\.(\w+)$/) || ['', 'png'])[1];
+        const mime  = ext.toLowerCase() === 'gif' ? 'image/gif' : ext.toLowerCase() === 'jpg' || ext.toLowerCase() === 'jpeg' ? 'image/jpeg' : 'image/png';
+        const b64   = btoa(Array.from(imgBytes).map(b => String.fromCharCode(b)).join(''));
+        const dataUrl = `data:${mime};base64,${b64}`;
+
+        iconCache[jar] = dataUrl;
+        saveIconCache();
+        return dataUrl;
+      }
+    } catch (err) {
+      console.warn('[btest] icon extract failed for', jar, err);
+    }
+    return null;
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     MANIFEST LOADING (polls for new files)
+  ──────────────────────────────────────────────────────────────── */
+  async function loadManifest() {
+    const res = await fetch(MANIFEST_URL + '?t=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('Could not load test_games/manifest.json');
+    return await res.json();
+  }
+
+  async function syncGames() {
+    let manifest;
+    try { manifest = await loadManifest(); }
+    catch { return; }
+
+    const jarList  = manifest.jars || [];
+    const reports  = loadReports();
+    const existing = new Map(allGames.map(g => [g.jar, g]));
+    const newList  = [];
+
+    for (const jar of jarList) {
+      if (existing.has(jar)) {
+        const g = existing.get(jar);
+        g.status = gameStatus(jar);
+        g.reports = reports[jar] || [];
+        newList.push(g);
+      } else {
+        const g = {
+          jar,
+          name:    prettyName(jar),
+          size:    '',
+          thumb:   null,
+          status:  gameStatus(jar),
+          reports: reports[jar] || [],
+        };
+        newList.push(g);
+        // Async icon + size fetch (non-blocking)
+        fetchGameMeta(g);
+      }
+    }
+
+    allGames = newList;
+    renderList();
+    renderStats();
+
+    // Update selected card stats if still valid
+    if (selectedGame) {
+      const still = allGames.find(g => g.jar === selectedGame.jar);
+      if (still) { selectedGame = still; updateSelectedCard(); }
+    }
+  }
+
+  async function fetchGameMeta(game) {
+    try {
+      const url = JAR_BASE + encodeURIComponent(game.jar);
+      const head = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+      if (head.ok) {
+        const cl = head.headers.get('Content-Length');
+        if (cl) game.size = prettySize(parseInt(cl, 10));
+      }
+    } catch { /* size stays empty */ }
+
+    const icon = await tryExtractIcon(game.jar);
+    if (icon) {
+      game.thumb = icon;
+      // Re-render this specific card
+      const el = document.querySelector(`[data-jar="${CSS.escape(game.jar)}"]`);
+      if (el) {
+        const img = el.querySelector('.testlab-game-thumb');
+        if (img) img.src = icon;
+      }
+      // Update selected card thumb if applicable
+      if (selectedGame?.jar === game.jar) {
+        const selImg = document.getElementById('btest-selected-thumb');
+        if (selImg) selImg.src = icon;
+      }
+    }
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     STATS BLOCK
+  ──────────────────────────────────────────────────────────────── */
+  function renderStats() {
+    const total    = allGames.length;
+    const untested = allGames.filter(g => g.status === 'untested').length;
+    const issues   = allGames.filter(g => g.status === 'issues').length;
+    const working  = allGames.filter(g => g.status === 'working').length;
+    const tested   = allGames.filter(g => g.status !== 'untested').length;
+
+    const s = gStats();
+    if (!s) return;
+    s.innerHTML = `
+      <div class="lab-stat-card">
+        <div class="lab-stat-icon blue"><i class="fa-regular fa-hourglass-half"></i></div>
+        <div class="lab-stat-info">
+          <span class="lab-stat-value">${untested}</span>
+          <span class="lab-stat-label">Need Testing</span>
+        </div>
+      </div>
+      <div class="lab-stat-card">
+        <div class="lab-stat-icon orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="lab-stat-info">
+          <span class="lab-stat-value">${issues}</span>
+          <span class="lab-stat-label">Has Issues</span>
+        </div>
+      </div>
+      <div class="lab-stat-card">
+        <div class="lab-stat-icon green"><i class="fa-solid fa-check"></i></div>
+        <div class="lab-stat-info">
+          <span class="lab-stat-value">${working}</span>
+          <span class="lab-stat-label">Working</span>
+        </div>
+      </div>
+      <div class="lab-stat-card">
+        <div class="lab-stat-icon purple"><i class="fa-solid fa-users"></i></div>
+        <div class="lab-stat-info">
+          <span class="lab-stat-value">${tested} / ${total}</span>
+          <span class="lab-stat-label">Total Tested</span>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     TABS
+  ──────────────────────────────────────────────────────────────── */
+  function renderTabs() {
+    const counts = {
+      all:      allGames.length,
+      untested: allGames.filter(g => g.status === 'untested').length,
+      issues:   allGames.filter(g => g.status === 'issues').length,
+      working:  allGames.filter(g => g.status === 'working').length,
+    };
+    const tabs = gTabs();
+    if (!tabs) return;
+    tabs.innerHTML = `
+      <button class="selector-tab ${filterTab === 'all'      ? 'active' : ''}" data-filter="all">All (${counts.all})</button>
+      <button class="selector-tab ${filterTab === 'untested' ? 'active' : ''}" data-filter="untested">Need Testing (${counts.untested})</button>
+      <button class="selector-tab ${filterTab === 'issues'   ? 'active' : ''}" data-filter="issues">Has Issues (${counts.issues})</button>
+      <button class="selector-tab ${filterTab === 'working'  ? 'active' : ''}" data-filter="working">Working (${counts.working})</button>
+    `;
+
+    tabs.querySelectorAll('.selector-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterTab = btn.dataset.filter;
+        renderTabs();
+        renderList();
+      });
+    });
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     GAME LIST
+  ──────────────────────────────────────────────────────────────── */
+  function filteredGames() {
+    return allGames.filter(g => {
+      const q = searchQuery.toLowerCase();
+      const matchSearch = !q || g.name.toLowerCase().includes(q) || g.jar.toLowerCase().includes(q);
+      const matchStatus = filterTab === 'all' || g.status === filterTab;
+      return matchSearch && matchStatus;
+    });
+  }
+
+  function statusBadgeHtml(status) {
+    if (status === 'working')  return `<span class="testlab-status-badge badge-working">Working</span>`;
+    if (status === 'issues')   return `<span class="testlab-status-badge badge-issues">Has Issues</span>`;
+    return `<span class="testlab-status-badge badge-need">Need Testing</span>`;
+  }
+
+  function renderList() {
+    const list = gList();
+    if (!list) return;
+
+    renderTabs();
+
+    const games = filteredGames();
+    const empty = gEmptyState();
+
+    if (!games.length) {
+      list.innerHTML = '';
+      if (empty) empty.style.display = 'block';
+      return;
+    }
+    if (empty) empty.style.display = 'none';
+
+    list.innerHTML = games.map(g => `
+      <div class="testlab-game-item ${selectedGame?.jar === g.jar ? 'active' : ''}"
+           data-jar="${escapeAttr(g.jar)}"
+           role="button" tabindex="0"
+           aria-label="Select ${g.name}">
+        <img src="${g.thumb || 'images/icon.webp'}" alt="${escapeAttr(g.name)}"
+             class="testlab-game-thumb"
+             onerror="this.src='images/icon.webp'">
+        <div class="testlab-game-meta">
+          <div class="testlab-game-title">${escapeHtml(g.name)}</div>
+          <div class="testlab-game-vendor">Test Lab ${g.reports?.length ? `· <em style="color:var(--text-dim);font-size:0.7rem;">${g.reports.length} report${g.reports.length > 1 ? 's' : ''}</em>` : ''}</div>
+          <div class="testlab-game-tags">
+            <span class="testlab-tag">JAR</span>
+            ${g.size ? `<span class="testlab-tag">${escapeHtml(g.size)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+          ${statusBadgeHtml(g.status)}
+          <button class="testlab-test-btn btest-play-btn" data-jar="${escapeAttr(g.jar)}" type="button">
+            <i class="fa-solid fa-play"></i> Test Game
+          </button>
+        </div>
+      </div>
+    `).join('');
+
+    // Click events
+    list.querySelectorAll('.testlab-game-item').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.closest('.btest-play-btn')) return; // handled below
+        const jar = el.dataset.jar;
+        selectGame(jar);
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { el.click(); }
+      });
+    });
+
+    list.querySelectorAll('.btest-play-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        selectGame(btn.dataset.jar);
+        launchGame(btn.dataset.jar);
+      });
+    });
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     SELECTED GAME CARD
+  ──────────────────────────────────────────────────────────────── */
+  function selectGame(jar) {
+    selectedGame = allGames.find(g => g.jar === jar) || null;
+    renderList();
+    updateSelectedCard();
+    updateFormVisibility();
+  }
+
+  function updateSelectedCard() {
+    const card = gSelected();
+    if (!card || !selectedGame) return;
+    const g = selectedGame;
+    card.innerHTML = `
+      <div class="selected-game-left">
+        <img id="btest-selected-thumb" src="${g.thumb || 'images/icon.webp'}" alt="${escapeAttr(g.name)}"
+             class="selected-game-thumb" onerror="this.src='images/icon.webp'">
+        <div class="selected-game-info">
+          <h2>${escapeHtml(g.name)}</h2>
+          <div class="selected-game-vendor">java/test_games/</div>
+          <div class="selected-game-badges">
+            <span class="testlab-tag">JAR</span>
+            ${g.size ? `<span class="testlab-tag">${escapeHtml(g.size)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <button class="open-game-btn" id="btest-open-btn" type="button" data-jar="${escapeAttr(g.jar)}">
+          <i class="fa-solid fa-play"></i> Test Game <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.75rem;"></i>
+        </button>
+        <div style="font-size:0.7rem;color:var(--text-dim);margin-top:6px;max-width:240px;">
+          The game will open in a new tab. After testing, return here to submit your report.
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btest-open-btn')?.addEventListener('click', () => {
+      launchGame(g.jar);
+    });
+  }
+
+  function updateFormVisibility() {
+    const form = gForm();
+    if (!form) return;
+    form.style.display = selectedGame ? 'flex' : 'none';
+    // Reset form
+    form.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    form.querySelectorAll('.device-card').forEach(c => c.classList.remove('selected'));
+    const ta = form.querySelector('#btest-details');
+    if (ta) ta.value = '';
+    const cc = form.querySelector('#btest-char-count');
+    if (cc) cc.textContent = '0/500';
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     LAUNCH GAME
+  ──────────────────────────────────────────────────────────────── */
+  function launchGame(jar) {
+    const game = allGames.find(g => g.jar === jar);
+    if (!game) return;
+
+    // Build the game URL: point to java/main.html with the correct jar
+    const params = new URLSearchParams();
+    params.set('jar', JAR_BASE + jar);
+    params.set('game', game.name);
+    params.set('autoplay', '1');
+    const url = 'java/main.html?' + params.toString();
+    window.open(url, '_blank');
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     REPORT SUBMISSION
+  ──────────────────────────────────────────────────────────────── */
+  function buildFormSection1() {
+    const issues = [
+      { value: 'no_issues',       label: 'No issues (works perfectly)',         sub: '' },
+      { value: 'black_screen',    label: 'Black / white screen',                sub: 'Nothing shows or screen is blank' },
+      { value: 'crashes',         label: 'Crashes / freezes',                   sub: 'Game stops or closes' },
+      { value: 'lag',             label: 'Lag / slow performance',               sub: 'Runs very slow or stutters' },
+      { value: 'orientation',     label: 'Wrong orientation',                   sub: 'Rotated or upside down' },
+      { value: 'screen_size',     label: 'Wrong screen size',                   sub: 'Cropped or not full screen' },
+      { value: 'touch_broken',    label: 'Touch controls not working',           sub: "Touch doesn't respond" },
+      { value: 'touch_partial',   label: 'Touch controls partially working',     sub: "Some buttons don't work" },
+      { value: 'audio',           label: 'Audio issues',                        sub: 'No sound or distorted sound' },
+      { value: 'graphics',        label: 'Graphics issues',                     sub: 'Missing or broken graphics' },
+      { value: 'wont_start',      label: "Game doesn't start",                  sub: 'Shows error or stays on loading' },
+      { value: 'other',           label: 'Other issue',                         sub: '' },
+    ];
+
+    return `<div class="issues-checkbox-grid">
+      ${issues.map(i => `
+        <label class="issue-check-card">
+          <input type="checkbox" name="btest-issue" value="${i.value}">
+          <div class="issue-check-text">
+            <span class="issue-check-title">${i.label}</span>
+            ${i.sub ? `<span class="issue-check-sub">${i.sub}</span>` : ''}
+          </div>
+        </label>
+      `).join('')}
+    </div>`;
+  }
+
+  function buildFormSection2() {
+    const devices = [
+      { value: 'mobile',  icon: 'fa-mobile-screen-button', label: 'Mobile',  status: 'Works on mobile',   sub: 'Android / iOS (Phone / Tablet)' },
+      { value: 'desktop', icon: 'fa-desktop',              label: 'Desktop', status: 'Works on desktop',  sub: 'Windows / macOS (Laptop / PC)' },
+      { value: 'both',    icon: 'fa-mobile-retro',         label: 'Both',    status: 'Works on both',     sub: 'Tested and works on mobile and desktop' },
+    ];
+    return `<div class="device-cards-grid">
+      ${devices.map(d => `
+        <div class="device-card" data-device="${d.value}" role="button" tabindex="0">
+          <div class="device-card-check"><i class="fa-solid fa-check"></i></div>
+          <i class="fa-solid ${d.icon}"></i>
+          <span class="device-card-title">${d.label}</span>
+          <span class="device-card-status">${d.status}</span>
+          <span class="device-card-sub">${d.sub}</span>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+
+  function injectForm() {
+    const form = gForm();
+    if (!form) return;
+
+    form.innerHTML = `
+      <!-- Section 1 -->
+      <div class="test-form-section">
+        <div class="section-header">
+          <div class="section-title">1. Game Issues <span>(Select all that apply)</span></div>
+          <span class="required-tag">Required</span>
+        </div>
+        ${buildFormSection1()}
+      </div>
+
+      <!-- Section 2 -->
+      <div class="test-form-section">
+        <div class="section-header">
+          <div class="section-title">2. Which device(s) does this game work on?</div>
+          <span class="required-tag">Required</span>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:12px;">
+          Select the device(s) you tested and confirm where the game works properly.
+        </p>
+        ${buildFormSection2()}
+      </div>
+
+      <!-- Section 3 -->
+      <div class="test-form-section">
+        <div class="section-header">
+          <div class="section-title">3. Additional details <span>(Optional)</span></div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:10px;">
+          Describe any specific issues, behaviour, or notes about the game. The more details, the better.
+        </p>
+        <textarea class="details-textarea" id="btest-details" maxlength="500"
+          placeholder="e.g. Game freezes after the EA logo, audio not working, controls are unresponsive, etc..."></textarea>
+        <div class="char-count" id="btest-char-count">0/500</div>
+      </div>
+
+      <!-- Footer -->
+      <div class="form-footer-actions">
+        <button class="btn-cancel" type="button" id="btest-cancel-btn">Cancel</button>
+        <button class="btn-submit-report" type="button" id="btest-submit-btn">
+          <i class="fa-solid fa-paper-plane"></i> Submit Test Report
+        </button>
+      </div>
+    `;
+
+    // Device card toggle
+    form.querySelectorAll('.device-card').forEach(card => {
+      card.addEventListener('click', () => {
+        form.querySelectorAll('.device-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+      });
+      card.addEventListener('keydown', e => { if (e.key === 'Enter') card.click(); });
+    });
+
+    // Char count
+    const ta = form.querySelector('#btest-details');
+    const cc = form.querySelector('#btest-char-count');
+    ta?.addEventListener('input', () => { if (cc) cc.textContent = `${ta.value.length}/500`; });
+
+    // "No issues" checkbox logic — deselects all others
+    form.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (cb.value === 'no_issues' && cb.checked) {
+          form.querySelectorAll('input[type="checkbox"]').forEach(c => {
+            if (c !== cb) c.checked = false;
+          });
+        } else if (cb.value !== 'no_issues') {
+          const noIssues = form.querySelector('input[value="no_issues"]');
+          if (noIssues) noIssues.checked = false;
+        }
+      });
+    });
+
+    // Cancel
+    form.querySelector('#btest-cancel-btn')?.addEventListener('click', () => {
+      selectedGame = null;
+      renderList();
+      const card = gSelected();
+      if (card) card.innerHTML = selectAGameHtml();
+      form.style.display = 'none';
+    });
+
+    // Submit
+    form.querySelector('#btest-submit-btn')?.addEventListener('click', () => submitReport(form));
+  }
+
+  function submitReport(form) {
+    if (!selectedGame) return;
+
+    const checked = Array.from(form.querySelectorAll('input[name="btest-issue"]:checked')).map(c => c.value);
+    if (!checked.length) {
+      showToast('Please select at least one issue option.', 'error');
+      return;
+    }
+
+    const deviceCard = form.querySelector('.device-card.selected');
+    if (!deviceCard) {
+      showToast('Please select a device.', 'error');
+      return;
+    }
+
+    const details = form.querySelector('#btest-details')?.value.trim() || '';
+    const report  = {
+      ts:      new Date().toISOString(),
+      issues:  checked,
+      device:  deviceCard.dataset.device,
+      details,
+    };
+
+    const reports = loadReports();
+    if (!reports[selectedGame.jar]) reports[selectedGame.jar] = [];
+    reports[selectedGame.jar].push(report);
+    saveReports(reports);
+
+    // Update in-memory status
+    selectedGame.status = gameStatus(selectedGame.jar);
+    selectedGame.reports = reports[selectedGame.jar];
+    const idx = allGames.findIndex(g => g.jar === selectedGame.jar);
+    if (idx >= 0) allGames[idx] = selectedGame;
+
+    showToast(`Report submitted for "${selectedGame.name}"!`, 'success');
+    renderStats();
+    renderTabs();
+    renderList();
+    updateSelectedCard();
+    form.style.display = 'none';
+    selectedGame = null;
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     UTILITIES
+  ──────────────────────────────────────────────────────────────── */
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/"/g, '&quot;');
+  }
+
+  function selectAGameHtml() {
+    return `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+                  width:100%;padding:40px;color:var(--text-dim);gap:12px;text-align:center;">
+        <i class="fa-solid fa-hand-pointer" style="font-size:2rem;color:var(--accent);opacity:0.5;"></i>
+        <p style="font-size:0.9rem;">Select a game from the list to start testing.</p>
+      </div>
+    `;
+  }
+
+  function showToast(msg, type = 'info') {
+    if (typeof window.showNotification === 'function') {
+      window.showNotification(msg, type);
+      return;
+    }
+    // Fallback inline toast
+    let toast = document.getElementById('btest-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'btest-toast';
+      toast.style.cssText = `position:fixed;top:80px;right:24px;z-index:9999;padding:12px 20px;
+        border-radius:10px;font-size:0.85rem;font-weight:600;
+        box-shadow:0 8px 24px rgba(0,0,0,0.4);transition:opacity 0.3s;`;
+      document.body.appendChild(toast);
+    }
+    const colors = { success: '#22c55e', error: '#ef4444', info: '#38bdf8' };
+    toast.style.background = colors[type] || colors.info;
+    toast.style.color = '#000';
+    toast.style.opacity = '1';
+    toast.textContent = msg;
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     BOOT
+  ──────────────────────────────────────────────────────────────── */
+  async function boot() {
+    loadIconCache();
+
+    // Initial load
+    await syncGames();
+
+    // Select first game by default
+    if (allGames.length && !selectedGame) {
+      selectGame(allGames[0].jar);
+    } else {
+      const card = gSelected();
+      if (card) card.innerHTML = selectAGameHtml();
+    }
+
+    // Inject form HTML
+    injectForm();
+    updateFormVisibility();
+
+    // Sidebar toggle
+    const sidebarToggle = document.getElementById('btest-sidebar-toggle');
+    const sidebar = document.getElementById('adminSidebar');
+    if (sidebarToggle && sidebar) {
+      sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+    }
+
+    // Search
+    const search = gSearch();
+    if (search) {
+      search.addEventListener('input', () => {
+        searchQuery = search.value;
+        renderList();
+      });
+    }
+
+    // Poll for new files in test_games/
+    pollTimer = setInterval(async () => {
+      await syncGames();
+    }, RELOAD_MS);
+
+    window.addEventListener('beforeunload', () => clearInterval(pollTimer));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  // Expose for debugging
+  window.BTest = { reload: syncGames, getGames: () => allGames, getReports: loadReports };
+})();
