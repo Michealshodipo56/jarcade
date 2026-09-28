@@ -705,6 +705,202 @@
       color: white;
       background: rgba(255, 255, 255, 0.1);
     }
+
+    /* Tested Games Section */
+    .tested-summary-badge {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .badge-working-count {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .badge-issues-count {
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.3);
+    }
+
+    .tested-columns-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .tested-columns-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tested-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tested-panel.panel-working {
+      border-top: 3px solid #22c55e;
+    }
+    .tested-panel.panel-issues {
+      border-top: 3px solid #f97316;
+    }
+
+    .tested-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .panel-header-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header-count {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+    }
+
+    .tested-games-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100px;
+    }
+
+    .tested-game-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: all 0.2s ease;
+    }
+
+    .tested-game-card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateY(-2px);
+    }
+
+    .tested-card-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #0f172a;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tested-card-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tested-card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tested-card-jar {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-family: monospace;
+      margin-bottom: 8px;
+    }
+
+    .tested-card-issues-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .issue-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.25);
+    }
+
+    .device-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .tested-card-details {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.6);
+      line-height: 1.4;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border-left: 2px solid var(--accent);
+      margin-top: 6px;
+    }
+
+    .tested-card-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-retest {
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-retest:hover {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -874,6 +1070,58 @@
 
           </div>
 
+        </div>
+
+        <!-- TESTED GAMES CATEGORIZED SUMMARY SECTION -->
+        <div class="tested-games-section" style="margin-top: 36px;">
+          <div class="section-title-bar" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-list-check" style="color: var(--accent);"></i>
+                Tested Games Results
+              </h2>
+              <p style="font-size: 0.82rem; color: var(--text-dim); margin: 4px 0 0;">
+                Games automatically move here as soon as they are tested — separated into Working vs Has Issues.
+              </p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <span class="tested-summary-badge badge-working-count" id="btest-count-working">0 Working</span>
+              <span class="tested-summary-badge badge-issues-count" id="btest-count-issues">0 Has Issues</span>
+            </div>
+          </div>
+
+          <!-- 2 Columns: Working Games & Not Working Games -->
+          <div class="tested-columns-grid">
+
+            <!-- Working Games Panel -->
+            <div class="tested-panel panel-working">
+              <div class="tested-panel-header">
+                <div class="panel-header-title">
+                  <i class="fa-solid fa-circle-check" style="color: #22c55e;"></i>
+                  <span>Working Games</span>
+                </div>
+                <span class="panel-header-count" id="btest-panel-working-count">0</span>
+              </div>
+              <div class="tested-games-cards" id="btest-working-cards">
+                <!-- Rendered dynamically by btest.js -->
+              </div>
+            </div>
+
+            <!-- Not Working / Has Issues Panel -->
+            <div class="tested-panel panel-issues">
+              <div class="tested-panel-header">
+                <div class="panel-header-title">
+                  <i class="fa-solid fa-triangle-exclamation" style="color: #f97316;"></i>
+                  <span>Not Working / Has Issues</span>
+                </div>
+                <span class="panel-header-count" id="btest-panel-issues-count">0</span>
+              </div>
+              <div class="tested-games-cards" id="btest-issues-cards">
+                <!-- Rendered dynamically by btest.js -->
+              </div>
+            </div>
+
+          </div>
         </div>
 
       </div>

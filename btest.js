@@ -232,6 +232,7 @@
     allGames = newList;
     renderList();
     renderStats();
+    renderTestedGamesSection();
 
     // Update selected card stats if still valid
     if (selectedGame) {
@@ -264,6 +265,8 @@
         const selImg = document.getElementById('btest-selected-thumb');
         if (selImg) selImg.src = icon;
       }
+      // Update tested games summary section thumbs
+      renderTestedGamesSection();
     }
   }
 
@@ -309,6 +312,122 @@
         </div>
       </div>
     `;
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     CATEGORIZED TESTED GAMES SECTION (WORKING vs HAS ISSUES)
+  ──────────────────────────────────────────────────────────────── */
+  function renderTestedGamesSection() {
+    const workingGames = allGames.filter(g => g.status === 'working');
+    const issueGames   = allGames.filter(g => g.status === 'issues');
+
+    // Counts
+    const countWorkingEl = document.getElementById('btest-count-working');
+    const countIssuesEl  = document.getElementById('btest-count-issues');
+    const pWorkingCount  = document.getElementById('btest-panel-working-count');
+    const pIssuesCount   = document.getElementById('btest-panel-issues-count');
+
+    if (countWorkingEl) countWorkingEl.textContent = `${workingGames.length} Working`;
+    if (countIssuesEl)  countIssuesEl.textContent  = `${issueGames.length} Has Issues`;
+    if (pWorkingCount)  pWorkingCount.textContent  = workingGames.length;
+    if (pIssuesCount)   pIssuesCount.textContent   = issueGames.length;
+
+    // Working games cards container
+    const workingContainer = document.getElementById('btest-working-cards');
+    if (workingContainer) {
+      if (!workingGames.length) {
+        workingContainer.innerHTML = `
+          <div style="text-align:center; padding:30px 10px; color:var(--text-dim); font-size:0.8rem;">
+            <i class="fa-regular fa-folder-open" style="font-size:1.5rem; margin-bottom:8px; display:block; opacity:0.5;"></i>
+            No working games tested yet.
+          </div>
+        `;
+      } else {
+        workingContainer.innerHTML = workingGames.map(g => {
+          const lastReport = g.reports?.[g.reports.length - 1] || {};
+          const deviceLabel = lastReport.device ? (lastReport.device === 'both' ? 'Mobile & Desktop' : lastReport.device.toUpperCase()) : 'Tested';
+          return `
+            <div class="tested-game-card">
+              <img src="${g.thumb || 'images/icon.webp'}" alt="${escapeAttr(g.name)}" class="tested-card-thumb" onerror="this.src='images/icon.webp'">
+              <div class="tested-card-main">
+                <div class="tested-card-title">${escapeHtml(g.name)}</div>
+                <div class="tested-card-jar">${escapeHtml(g.jar)}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <span class="device-pill"><i class="fa-solid fa-check"></i> ${escapeHtml(deviceLabel)}</span>
+                  <span style="font-size:0.7rem; color:var(--text-dim);">${g.reports?.length || 1} report${(g.reports?.length || 1) > 1 ? 's' : ''}</span>
+                </div>
+                ${lastReport.details ? `<div class="tested-card-details">"${escapeHtml(lastReport.details)}"</div>` : ''}
+              </div>
+              <div class="tested-card-actions">
+                <button class="btn-retest btest-retest-btn" data-jar="${escapeAttr(g.jar)}" type="button">
+                  <i class="fa-solid fa-rotate-right"></i> Re-test
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Issue games cards container
+    const issuesContainer = document.getElementById('btest-issues-cards');
+    if (issuesContainer) {
+      if (!issueGames.length) {
+        issuesContainer.innerHTML = `
+          <div style="text-align:center; padding:30px 10px; color:var(--text-dim); font-size:0.8rem;">
+            <i class="fa-regular fa-folder-open" style="font-size:1.5rem; margin-bottom:8px; display:block; opacity:0.5;"></i>
+            No games reported with issues yet.
+          </div>
+        `;
+      } else {
+        const issueLabelMap = {
+          black_screen: 'Black/White Screen',
+          crashes: 'Crashes/Freezes',
+          orientation: 'Wrong Orientation',
+          screen_size: 'Wrong Screen Size',
+          wont_start: "Doesn't Start",
+          other: 'Other Issue',
+        };
+
+        issuesContainer.innerHTML = issueGames.map(g => {
+          const lastReport = g.reports?.[g.reports.length - 1] || {};
+          const issuesList = (lastReport.issues || []).map(iss => issueLabelMap[iss] || iss);
+          const deviceLabel = lastReport.device ? lastReport.device.toUpperCase() : 'Tested';
+
+          return `
+            <div class="tested-game-card">
+              <img src="${g.thumb || 'images/icon.webp'}" alt="${escapeAttr(g.name)}" class="tested-card-thumb" onerror="this.src='images/icon.webp'">
+              <div class="tested-card-main">
+                <div class="tested-card-title">${escapeHtml(g.name)}</div>
+                <div class="tested-card-jar">${escapeHtml(g.jar)}</div>
+                <div class="tested-card-issues-list">
+                  ${issuesList.map(iss => `<span class="issue-pill">${escapeHtml(iss)}</span>`).join('')}
+                </div>
+                <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">
+                  Tested on ${escapeHtml(deviceLabel)} · ${g.reports?.length || 1} report${(g.reports?.length || 1) > 1 ? 's' : ''}
+                </div>
+                ${lastReport.details ? `<div class="tested-card-details">"${escapeHtml(lastReport.details)}"</div>` : ''}
+              </div>
+              <div class="tested-card-actions">
+                <button class="btn-retest btest-retest-btn" data-jar="${escapeAttr(g.jar)}" type="button">
+                  <i class="fa-solid fa-rotate-right"></i> Re-test
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Attach click listener for Re-test buttons in both panels
+    document.querySelectorAll('.btest-retest-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const jar = btn.dataset.jar;
+        selectGame(jar);
+        document.querySelector('.admin-content')?.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -686,6 +805,7 @@
     renderStats();
     renderTabs();
     renderList();
+    renderTestedGamesSection();
     updateSelectedCard();
     form.style.display = 'none';
     selectedGame = null;
