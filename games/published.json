@@ -18,7 +18,7 @@
       "devices": ["desktop"],
       "category": "adventure",
       "publisher": "Gameloft",
-      "thumb": "images/icon.webp",
+      "thumb": "thumbnails/Diamond_Rush.png",
       "desc": "Explore ancient temples, solve puzzles, avoid traps, and collect diamonds in Gameloft's classic adventure.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T14:40:45.272Z"
@@ -38,7 +38,7 @@
       "devices": ["mobile", "desktop"],
       "category": "action",
       "publisher": "Glu Mobile",
-      "thumb": "images/icon.webp",
+      "thumb": "thumbnails/god_of_war_betraya_360x640_139543.png",
       "desc": "Battle through mythological enemies as Kratos in the classic mobile action adventure.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T14:42:57.506Z"
@@ -58,7 +58,7 @@
       "devices": ["desktop"],
       "category": "action",
       "publisher": "Indiagames",
-      "thumb": "images/icon.webp",
+      "thumb": "thumbnails/spider-man_39c2xapj.png",
       "desc": "Swing, climb, and fight villains as Spider-Man in this classic J2ME action game.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T14:50:20.104Z"
@@ -78,7 +78,7 @@
       "devices": ["mobile", "desktop"],
       "category": "simulation",
       "publisher": "EA Mobile",
-      "thumb": "images/icon.webp",
+      "thumb": "thumbnails/the_sims_3_world_ad_360x640_187781.png",
       "desc": "Take your Sims around the world to explore destinations, discover treasures, and build new stories.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T15:09:01.669Z"
