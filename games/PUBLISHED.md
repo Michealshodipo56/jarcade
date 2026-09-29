@@ -1,6 +1,12 @@
 # Published games (tested catalog)
 
-These titles are live on the main site and in Cloudflare R2. Games that work on both devices skip the platform picker and launch on the current device. Desktop-only titles only show Desktop.
+These titles are live on the main site and in Cloudflare R2. `published.json` is the canonical machine-readable game registry.
+
+Each game record includes its name, JAR filename, MIDlet class, canvas size, native resolution, file size in bytes, touch support, controls, supported devices, category, publisher, artwork, description, status, and launch behavior.
+
+- `devices: ["mobile", "desktop"]` uses `launchBehavior: "auto-device"` and skips the device picker.
+- A single supported device uses `launchBehavior: "device-picker"`; the picker displays only that device.
+- Admin-published games are also written to `jarcade_published_catalog_records` in local storage and merged into the main catalog while the API is unavailable.
 
 | Game | JAR | Devices |
 | --- | --- | --- |
