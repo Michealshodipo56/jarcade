@@ -70,6 +70,19 @@
     catch { /* quota exceeded */ }
   }
 
+  function removeReportsOutsideTestQueue(validJars) {
+    const valid = new Set(validJars || []);
+    const reports = loadReports();
+    let removed = 0;
+    Object.keys(reports).forEach((jar) => {
+      if (valid.has(jar)) return;
+      removed += Array.isArray(reports[jar]) ? reports[jar].length : 0;
+      delete reports[jar];
+    });
+    if (removed) saveReports(reports);
+    return removed;
+  }
+
   function reporterId() {
     let id = localStorage.getItem(LS_REPORTER);
     if (!id) {
@@ -339,6 +352,7 @@
     catch { return; }
 
     const jarList  = manifest.jars || [];
+    removeReportsOutsideTestQueue(jarList);
     const reports  = loadReports();
     const existing = new Map(allGames.map(g => [g.jar, g]));
     const newList  = [];

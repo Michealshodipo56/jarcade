@@ -84,6 +84,30 @@
   /** Per-game overrides — matched against jar filename hints (case-insensitive). */
   const GAME_OVERRIDES = [
     {
+      // Asphalt Nitro uses the standard 480x800 landscape framebuffer.
+      test: /asphalt[_-]?nitro.*259440/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // NOVA 3 test build uses the standard 480x800 landscape framebuffer.
+      test: /nova[_-]?3.*261193/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // The Dark Knight Rises test build uses the standard 480x800 landscape framebuffer.
+      test: /the[_-]?dark[_-]?knight[_-]?rise.*261191/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
       // Brotherhood uses the standard 480x800 landscape buffer (must be before the no-rotate rule).
       test: /assassins?_creed_br/i,
       sizeKey: '480x800',
@@ -193,6 +217,8 @@
     const next = { ...base };
     if (override.canvasSize) next.canvasSize = override.canvasSize;
     if (override.gameresize) next.gameresize = override.gameresize;
+    if (override.maxScale) next.maxScale = override.maxScale;
+    if (override.viewportPadding) next.viewportPadding = override.viewportPadding;
     const isMobile = platform === 'mobile';
     const rotateKey = isMobile ? 'mobileRotate' : 'desktopRotate';
     if (Object.prototype.hasOwnProperty.call(override, rotateKey)) {
@@ -220,6 +246,8 @@
       canvasSize: base.canvasSize || (named && named.canvasSize) || canvasSize || 'size-no',
       rotate: rotate == null || rotate === '' ? null : Number(rotate),
       gameresize: base.gameresize || 'resize-1',
+      maxScale: Number(base.maxScale) || null,
+      viewportPadding: Number(base.viewportPadding) || 0,
       named: !!named,
     };
   }
@@ -358,7 +386,8 @@
 
     syncLiveCanvas(canvas, platform);
 
-    const rotate = new URLSearchParams(window.location.search).get('rotate');
+    const params = new URLSearchParams(window.location.search);
+    const rotate = params.get('rotate');
     const rotateRight = rotate === '90';
     const rotateLeft = rotate === '270' || rotate === '-90';
     const isRotated = rotateRight || rotateLeft;
@@ -374,7 +403,17 @@
 
     const visualW = isRotated ? gameH : gameW;
     const visualH = isRotated ? gameW : gameH;
-    const scale = Math.min(window.innerWidth / visualW, window.innerHeight / visualH);
+    const profile = resolve({
+      canvasSize: params.get('canvasSize'),
+      jar: params.get('sourceJar') || params.get('localjar') || params.get('jars') || '',
+      platform: platform || currentPlatform(),
+    });
+    const padding = profile.viewportPadding || 0;
+    let scale = Math.min(
+      Math.max(1, window.innerWidth - padding * 2) / visualW,
+      Math.max(1, window.innerHeight - padding * 2) / visualH
+    );
+    if (profile.maxScale) scale = Math.min(scale, profile.maxScale);
 
     const left = (window.innerWidth - visualW * scale) / 2;
     const top = (window.innerHeight - visualH * scale) / 2;

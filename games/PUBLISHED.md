@@ -10,6 +10,8 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 
 | Game | JAR | Devices |
 | --- | --- | --- |
+| Asphalt Nitro | `asphalt_nitro_259440.jar` | Mobile + Desktop |
+| N.O.V.A. 3 | `nova_3_261193.jar` | Mobile + Desktop |
 | Diamond Rush | `Diamond_Rush.jar` | Desktop only |
 | God of War: Betrayal | `god_of_war_betraya_360x640_139543.jar` | Mobile + Desktop |
 | Spider-Man | `spider-man_39c2xapj.jar` | Desktop only |
