@@ -194,7 +194,8 @@ window.JarcadePublished = {
   all: () => publishedState.games,
 };
 
-function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
+async function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
+  await Promise.allSettled([window.JarcadeJars.load(), loadPublishedGames()]);
   if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
     if (typeof showNotification === 'function') {
       showNotification('This game is not available yet.', 'info');
