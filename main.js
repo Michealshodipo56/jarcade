@@ -124,7 +124,17 @@ const JarcadeJars = {
 
 window.JarcadeJars = JarcadeJars;
 
+const PUBLISHED_CATALOG_STORAGE_KEY = 'jarcade_published_catalog_records';
 const publishedState = { games: [], byJar: new Map(), loading: null };
+
+function localPublishedGames() {
+  try {
+    const records = JSON.parse(localStorage.getItem(PUBLISHED_CATALOG_STORAGE_KEY) || '[]');
+    return Array.isArray(records) ? records : [];
+  } catch {
+    return [];
+  }
+}
 
 function findPublishedGame(jar) {
   if (!jar) return null;
@@ -139,7 +149,12 @@ function loadPublishedGames() {
     publishedState.loading = fetch('games/published.json')
       .then((response) => (response.ok ? response.json() : { games: [] }))
       .then((data) => {
-        publishedState.games = data.games || [];
+        const merged = new Map((data.games || []).map((game) => [String(game.jar || game.id || '').toLowerCase(), game]));
+        localPublishedGames().forEach((game) => {
+          const key = String(game.jar || game.id || '').toLowerCase();
+          if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
+        });
+        publishedState.games = Array.from(merged.values());
         publishedState.byJar.clear();
         publishedState.games.forEach((game) => {
           publishedState.byJar.set(String(game.jar || '').toLowerCase(), game);
@@ -161,6 +176,16 @@ function preferredPlayPlatform(devices) {
   const narrow = window.innerWidth <= 820;
   const want = (coarse || narrow) ? 'mobile' : 'desktop';
   return list.includes(want) ? want : list[0];
+}
+
+function normalizeSupportedDevices(value) {
+  if (Array.isArray(value)) {
+    return [...new Set(value.map((item) => String(item).toLowerCase()).filter((item) => item === 'mobile' || item === 'desktop'))];
+  }
+  const platform = String(value || '').toLowerCase();
+  if (platform === 'both' || platform === 'all') return ['mobile', 'desktop'];
+  if (platform === 'mobile' || platform === 'desktop') return [platform];
+  return [];
 }
 
 window.JarcadePublished = {
@@ -1051,23 +1076,33 @@ function openUploadedGame(meta) {
   const mobile = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'mobile' });
   const canvasSize = desktop?.canvasSize || meta.canvasSize || 'size-no';
   const mobileCanvasSize = mobile?.canvasSize || canvasSize;
+  const devices = normalizeSupportedDevices(meta.devices || meta.platform);
+  const supportedDevices = devices.length ? devices : ['mobile', 'desktop'];
 
   currentPendingGame = {
     jar: meta.jarName,
     fileName: meta.fileName || '',
     className: '',
     canvasSize,
-    mobileJar: meta.jarName,
-    mobileClassName: '',
-    mobileCanvasSize,
+    mobileJar: supportedDevices.includes('mobile') ? meta.jarName : null,
+    mobileClassName: supportedDevices.includes('mobile') ? '' : null,
+    mobileCanvasSize: supportedDevices.includes('mobile') ? mobileCanvasSize : null,
     localJar: true,
     uploadId: meta.uploadId || '',
     title: meta.name || 'Uploaded game',
     desc: meta.description || 'A community-uploaded J2ME game.',
     img: meta.thumbnail || 'images/logo.webp',
     platform: 'desktop',
+    devices: supportedDevices,
+    touch: typeof meta.touch === 'boolean' ? meta.touch : null,
+    controls: Array.isArray(meta.controls) ? meta.controls.slice() : [],
     category: meta.category || 'Arcade',
   };
+
+  if (supportedDevices.length >= 2) {
+    selectPlatform(preferredPlayPlatform(supportedDevices));
+    return;
+  }
 
   const modal = document.getElementById('choiceModal');
   if (modal) {
@@ -1131,6 +1166,10 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     img: catalog?.thumb || 'images/logo.webp',
     platform: 'desktop',
     devices: catalog?.devices ? catalog.devices.slice() : null,
+    touch: typeof catalog?.touch === 'boolean' ? catalog.touch : null,
+    controls: Array.isArray(catalog?.controls) ? catalog.controls.slice() : [],
+    publisher: catalog?.publisher || '',
+    languages: catalog?.languages || '',
     category: catalog?.category || '',
   };
 
@@ -1282,7 +1321,9 @@ function selectPlatform(platform) {
   const desc = registryEntry ? registryEntry.desc : (currentPendingGame.desc || 'Enjoy this classic retro mobile game right in your browser — no downloads, no installs required!');
   const company = registryEntry ? registryEntry.company : 'JARCADE / Emulator';
   const lang = registryEntry ? registryEntry.lang : 'English';
-  const touchSupported = registryEntry ? registryEntry.touch : true;
+  const touchSupported = typeof currentPendingGame.touch === 'boolean'
+    ? currentPendingGame.touch
+    : (registryEntry ? registryEntry.touch : true);
 
   // --- Populate hero and thumbnail ---
   const titleEl = document.getElementById('infoTitle');
