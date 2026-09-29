@@ -67,6 +67,12 @@
       mobileRotate: null,
       gameresize: 'resize-1',
     },
+    '360x640': {
+      canvasSize: 'size-360x640',
+      desktopRotate: null,
+      mobileRotate: null,
+      gameresize: 'resize-1',
+    },
     '480x640': {
       canvasSize: 'size-480x640',
       desktopRotate: null,
