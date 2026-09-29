@@ -8301,8 +8301,13 @@ var currentlyFocusedTextEditor;
     }
     var ctx = $.ctx;
     window.requestAnimationFrame(function() {
-      MIDP.deviceContext.drawImage(offscreenCanvas, x1, y1, width, height, x1, y1, width, height); 
-      J2ME.Scheduler.enqueue(ctx);
+      try {
+        MIDP.deviceContext.drawImage(offscreenCanvas, x1, y1, width, height, x1, y1, width, height);
+      } catch (error) {
+        console.warn("Canvas refresh failed; resuming the emulator scheduler.", error);
+      } finally {
+        J2ME.Scheduler.enqueue(ctx);
+      }
     });
     $.pause(refreshStr);
     $.nativeBailout(J2ME.Kind.Void);

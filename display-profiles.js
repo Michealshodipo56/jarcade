@@ -435,6 +435,7 @@
 
   function startViewportFitLoop(platform) {
     const tick = () => {
+      if (document.hidden) return;
       fitCanvasToViewport(
         document.getElementById('display-container'),
         document.getElementById('canvas'),
@@ -445,6 +446,9 @@
     setInterval(tick, 200);
     window.addEventListener('resize', tick);
     window.addEventListener('orientationchange', () => setTimeout(tick, 100));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestAnimationFrame(tick);
+    });
     document.getElementById('canvas')?.addEventListener('canvasresize', tick);
   }
 

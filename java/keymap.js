@@ -3,7 +3,26 @@
 //----------------------keymap
 var keyDownTime_Star = 0
 
+var jarcadeReleaseCodes = [-1, -2, -3, -4, -5, -6, -7, 35, 42, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57];
+var jarcadeInputIsReleased = false;
+
+function releaseJarcadeInput() {
+    if (jarcadeInputIsReleased || typeof MIDP === 'undefined' || typeof MIDP.sendKeyRelease !== 'function') {
+        return;
+    }
+    jarcadeInputIsReleased = true;
+    keyDownTime_Star = 0;
+    jarcadeReleaseCodes.forEach(function (code) {
+        MIDP.sendKeyRelease(code);
+    });
+}
+
+function activateJarcadeInput() {
+    jarcadeInputIsReleased = false;
+}
+
 function handleKeydown(e) {
+    activateJarcadeInput();
     if (e.key != "EndCall" && e.key != "Backspace") {
         //e.preventDefault();//清除默认行为（滚动屏幕等） 
     } 
@@ -139,6 +158,16 @@ function handleKeyup(e) {
 //document.οnkeyup=handleKeyup;
 window.addEventListener('keydown', handleKeydown);
 window.addEventListener('keyup', handleKeyup);
+window.addEventListener('blur', releaseJarcadeInput);
+window.addEventListener('pagehide', releaseJarcadeInput);
+document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+        releaseJarcadeInput();
+        return;
+    }
+    activateJarcadeInput();
+    window.dispatchEvent(new Event('resize'));
+});
 
 var SupportsTouches =('ontouchstart' in window) || window.DocumentTouch && document instanceof DocumentTouch;//判断是否支持触摸
 
@@ -149,6 +178,7 @@ EndEvent = SupportsTouches ? "touchend" : "mouseup";
 console.log(SupportsTouches,StartEvent,EndEvent);
 
 window.addEventListener(StartEvent, function (e) {
+    activateJarcadeInput();
     e = e || window.event; 
     var button = e.srcElement || e.target; 
     var content = button.innerText;
