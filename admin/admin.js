@@ -220,12 +220,16 @@
           size: g.fileSize || g.file_size
             ? ((g.fileSize || g.file_size) / (1024 * 1024)).toFixed(1) + ' MB'
             : '2.5 MB',
+          fileSize: g.fileSize || g.file_size || 0,
           status: g.status === 'approved' ? 'Approved' : (g.status === 'rejected' ? 'Rejected' : 'Pending'),
           thumb: g.thumbnail || '../images/icon.webp',
           fileName: g.fileName || g.file_name || '',
           storageKey: g.storageKey || g.storage_key || '',
           storageUrl: g.storageUrl || g.storage_url || '',
           platform: g.platform || '',
+          canvasSize: g.canvasSize || g.canvas_size || '',
+          touch: typeof g.touch === 'boolean' ? g.touch : null,
+          controls: Array.isArray(g.controls) ? g.controls : [],
           rejectionReason: g.rejectionReason || g.rejection_reason || '',
         }));
         uploadsCache = mapped;
@@ -858,6 +862,11 @@
           category: au.category,
           size: au.size,
           status: au.status,
+          fileName: au.fileName,
+          fileSize: au.fileSize,
+          platform: au.platform,
+          canvasSize: au.canvasSize,
+          touch: au.touch,
           thumbnail: au.thumb || au.thumbnail || '../images/icon.webp'
         }));
 
@@ -871,6 +880,11 @@
               category: t.category || 'arcade',
               size: t.size || '',
               status: t.working ? 'Approved' : 'Pending',
+              fileName: t.fileName || t.jarFile || '',
+              fileSize: t.fileSize || 0,
+              platform: t.platform || 'Both',
+              canvasSize: t.canvasSize || '',
+              touch: typeof t.touch === 'boolean' ? t.touch : null,
               thumbnail: t.thumb || '../images/icon.webp',
             });
           }
@@ -995,10 +1009,10 @@
         try {
           if (window.JarcadeUploads?.addUpload) {
             const entry = await window.JarcadeUploads.addUpload(gameData, file);
-            JarcadeAdmin.publishGameToPlatform(entry.id, gameData);
+            await JarcadeAdmin.publishGameToPlatform(entry.id, { ...gameData, ...entry });
           } else {
             const newId = 'up-' + Date.now();
-            JarcadeAdmin.publishGameToPlatform(newId, { ...gameData, id: newId });
+            await JarcadeAdmin.publishGameToPlatform(newId, { ...gameData, id: newId });
           }
           close();
         } catch(err) {
