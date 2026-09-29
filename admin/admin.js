@@ -678,6 +678,42 @@
           }
         }
         await this.loadServerUploads();
+        const platform = customMeta.platform || item.platform || 'Both';
+        const platformKey = String(platform).toLowerCase();
+        const devices = platformKey === 'both'
+          ? ['mobile', 'desktop']
+          : [platformKey === 'mobile' ? 'mobile' : 'desktop'];
+        const canvasSize = customMeta.canvasSize || item.canvasSize || 'size-no';
+        const sizeMatch = String(canvasSize).match(/(\d+)x(\d+)/);
+        const touch = typeof customMeta.touch === 'boolean'
+          ? customMeta.touch
+          : (typeof item.touch === 'boolean' ? item.touch : platformKey === 'mobile');
+        const catalogRecord = {
+          id: customMeta.id || item.id || gameId,
+          name,
+          jar: customMeta.fileName || item.fileName || '',
+          className: customMeta.className || item.className || '',
+          canvasSize,
+          resolution: sizeMatch ? { width: Number(sizeMatch[1]), height: Number(sizeMatch[2]) } : null,
+          fileSizeBytes: Number(customMeta.fileSize || item.fileSize || 0),
+          touch,
+          controls: touch ? ['touch', 'mouse'] : ['keyboard', 'gamepad', 'virtual-keypad'],
+          devices,
+          status: 'active',
+          launchBehavior: devices.length > 1 ? 'auto-device' : 'device-picker',
+          category: customMeta.category || item.category || 'general',
+          publisher: customMeta.publisher || item.publisher || 'Community',
+          thumb: customMeta.thumbnail || item.thumb || item.thumbnail || '../images/icon.webp',
+          desc: customMeta.description || item.description || 'Community-published J2ME game.',
+          publishedAt: new Date().toISOString(),
+        };
+        try {
+          const key = 'jarcade_published_catalog_records';
+          const records = JSON.parse(localStorage.getItem(key) || '[]');
+          const next = Array.isArray(records) ? records.filter((record) => record.id !== catalogRecord.id && record.jar !== catalogRecord.jar) : [];
+          next.push(catalogRecord);
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch (_) {}
         this.logActivity('fa-solid fa-rocket', `Game published to main platform: <strong>${name}</strong>`, 'Admin', 'Game');
         this.showToast(`"${name}" is live on main platform!`, 'success');
         window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
@@ -764,6 +800,13 @@
                       <option value="Desktop">Desktop Keyboard</option>
                     </select>
                   </div>
+                </div>
+                <div class="form-group">
+                  <label>Control Type</label>
+                  <select class="form-control" name="touch">
+                    <option value="true">Touch game</option>
+                    <option value="false">Non-touch / keypad game</option>
+                  </select>
                 </div>
                 <div class="form-group">
                   <label>Description</label>
@@ -938,6 +981,7 @@
           publisher: fd.get('publisher').trim() || 'Admin Published',
           category: fd.get('category'),
           platform: fd.get('platform'),
+          touch: fd.get('touch') === 'true',
           description: fd.get('description').trim() || 'Working J2ME game published by Admin.',
           fileName: file.name,
           fileSize: file.size,
