@@ -314,6 +314,9 @@
       storageUrl: g.storageUrl || g.storage_url || '',
       status: normalizeStatus(g.status || 'pending'),
       platform: g.platform || '',
+      devices: Array.isArray(g.devices) ? g.devices : [],
+      touch: typeof g.touch === 'boolean' ? g.touch : null,
+      controls: Array.isArray(g.controls) ? g.controls : [],
       rejectionReason: g.rejectionReason || g.rejection_reason || '',
       owner: userId ? `user-${userId}` : 'guest',
       userId,
@@ -497,6 +500,8 @@
       thumbnail: thumbnail || '',
       canvasSize,
       platform: game.platform || '',
+      touch: typeof game.touch === 'boolean' ? game.touch : false,
+      controls: Array.isArray(game.controls) ? game.controls.join(',') : '',
     };
 
     const token = window.JarcadeAuth?.getToken?.();
@@ -727,6 +732,10 @@
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
           canvasSize,
+          platform: game?.platform || '',
+          devices: game?.devices || null,
+          touch: typeof game?.touch === 'boolean' ? game.touch : null,
+          controls: Array.isArray(game?.controls) ? game.controls : [],
           storageUrl: game?.storageUrl || '',
           storageKey: game?.storageKey || '',
         });
