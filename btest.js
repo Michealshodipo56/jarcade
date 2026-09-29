@@ -3,7 +3,7 @@
  * Game Test Lab (public-facing) — full functionality script.
  *
  * Sources games from: java/test_games/manifest.json
- * Stores reports in:  localStorage (key: btest_reports)
+ * Stores reports in localStorage and supports portable report links/files.
  */
 (function () {
   'use strict';
@@ -13,6 +13,8 @@
   const JAR_BASE    = 'java/test_games/';
   const LS_REPORTS  = 'btest_reports';
   const LS_ICONS    = 'btest_icons';          // icon data-URL cache
+  const LS_REPORTER = 'btest_reporter_id';
+  const SHARE_HASH  = '#btest-report=';
   const RELOAD_MS   = 5000;                   // poll interval for new files
 
   /* ── State ── */
@@ -66,6 +68,139 @@
   function saveReports(data) {
     try { localStorage.setItem(LS_REPORTS, JSON.stringify(data)); }
     catch { /* quota exceeded */ }
+  }
+
+  function reporterId() {
+    let id = localStorage.getItem(LS_REPORTER);
+    if (!id) {
+      id = typeof crypto?.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(LS_REPORTER, id);
+    }
+    return id;
+  }
+
+  function reportId() {
+    return typeof crypto?.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `report-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  function reportFingerprint(jar, report) {
+    return report.id || [jar, report.ts, report.reporterId, report.device, (report.issues || []).join(','), report.details].join('|');
+  }
+
+  function mergeReports(incoming) {
+    const current = loadReports();
+    let added = 0;
+
+    Object.entries(incoming || {}).forEach(([jar, entries]) => {
+      if (!jar || !Array.isArray(entries)) return;
+      const existing = Array.isArray(current[jar]) ? current[jar] : [];
+      const known = new Set(existing.map(report => reportFingerprint(jar, report)));
+      entries.forEach(report => {
+        if (!report || typeof report !== 'object') return;
+        const fingerprint = reportFingerprint(jar, report);
+        if (known.has(fingerprint)) return;
+        existing.push(report);
+        known.add(fingerprint);
+        added += 1;
+      });
+      existing.sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));
+      current[jar] = existing;
+    });
+
+    saveReports(current);
+    return added;
+  }
+
+  function encodePortableReport(data) {
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    let binary = '';
+    bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function decodePortableReport(value) {
+    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function portablePackage(reports, source = 'Jarcade Test Lab') {
+    return {
+      type: 'jarcade-btest-reports',
+      version: 1,
+      source,
+      exportedAt: new Date().toISOString(),
+      reports,
+    };
+  }
+
+  function packageReports(data) {
+    if (data?.type === 'jarcade-btest-reports' && data.reports) return data.reports;
+    if (data?.reports && typeof data.reports === 'object') return data.reports;
+    return data && typeof data === 'object' ? data : {};
+  }
+
+  function importSharedReportFromUrl() {
+    if (!location.hash.startsWith(SHARE_HASH)) return 0;
+    try {
+      const packet = decodePortableReport(location.hash.slice(SHARE_HASH.length));
+      const added = mergeReports(packageReports(packet));
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      return added;
+    } catch (error) {
+      console.warn('[btest] Could not import shared report:', error);
+      return -1;
+    }
+  }
+
+  async function shareSingleReport(jar, gameName, report) {
+    const packet = portablePackage({ [jar]: [report] }, gameName);
+    const base = `${location.origin}${location.pathname}${location.search}`;
+    const url = `${base}${SHARE_HASH}${encodePortableReport(packet)}`;
+    const shareData = {
+      title: `Jarcade report: ${gameName}`,
+      text: `Game test report for ${gameName}. Open this link on the Jarcade Test Lab device to import it.`,
+      url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return true;
+      } catch (error) {
+        if (error?.name === 'AbortError') return false;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Report link copied. Send it to the admin to import.', 'success');
+      return true;
+    } catch {
+      window.prompt('Copy this report link and send it to the admin:', url);
+      return true;
+    }
+  }
+
+  function exportAllReports() {
+    const blob = new Blob([JSON.stringify(portablePackage(loadReports()), null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `jarcade-test-reports-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function importReportFile(file) {
+    const data = JSON.parse(await file.text());
+    return mergeReports(packageReports(data));
   }
 
   function loadIconCache() {
@@ -232,6 +367,7 @@
     allGames = newList;
     renderList();
     renderStats();
+    renderReportInbox();
     renderTestedGamesSection();
 
     // Update selected card stats if still valid
@@ -312,6 +448,40 @@
         </div>
       </div>
     `;
+  }
+
+  function renderReportInbox() {
+    const container = document.getElementById('btest-report-inbox');
+    const count = document.getElementById('btest-report-count');
+    if (!container) return;
+
+    const issueLabels = {
+      black_screen: 'Black/white screen', crashes: 'Crashes/freezes',
+      orientation: 'Wrong orientation', screen_size: 'Wrong screen size',
+      wont_start: "Doesn't start", no_issues: 'No issues', other: 'Other issue',
+    };
+    const rows = Object.entries(loadReports())
+      .flatMap(([jar, reports]) => (Array.isArray(reports) ? reports : []).map(report => ({ jar, ...report })))
+      .sort((a, b) => String(b.ts || '').localeCompare(String(a.ts || '')));
+
+    if (count) count.textContent = `${rows.length} report${rows.length === 1 ? '' : 's'}`;
+    if (!rows.length) {
+      container.innerHTML = `<div class="report-inbox-empty"><i class="fa-regular fa-inbox"></i><strong>No reports received yet</strong><span>Submitted reports and imported report links will appear here.</span></div>`;
+      return;
+    }
+
+    container.innerHTML = rows.map(report => {
+      const gameName = report.game || prettyName(report.jar);
+      const time = report.ts ? new Date(report.ts).toLocaleString() : 'Unknown time';
+      const issues = (report.issues || []).map(issue => issueLabels[issue] || issue);
+      return `<article class="report-inbox-row">
+        <div><strong>${escapeHtml(gameName)}</strong><span>${escapeHtml(report.jar)}</span></div>
+        <div><strong>${escapeHtml(report.reporter || 'Anonymous tester')}</strong><span>${escapeHtml(report.reporterId ? `Device ${String(report.reporterId).slice(0, 8)}` : 'Legacy report')}</span></div>
+        <div class="report-inbox-issues">${issues.map(issue => `<span>${escapeHtml(issue)}</span>`).join('') || '<span>Not specified</span>'}</div>
+        <div><strong>${escapeHtml(String(report.device || 'Unknown device').replace(/^./, c => c.toUpperCase()))}</strong><span title="${escapeAttr(time)}">${escapeHtml(time)}</span></div>
+        <p>${escapeHtml(report.details || 'No additional notes provided.')}</p>
+      </article>`;
+    }).join('');
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -619,8 +789,20 @@
     const params = new URLSearchParams();
     params.set('jars', `test_games/${jar}`);
     params.set('gamepad', '1');
-    params.set('canvasSize', 'size-240x320');
-    params.set('gameresize', 'resize-1');
+    params.set('sourceJar', jar);
+
+    const profile = window.JarcadeDisplayProfiles?.resolve({ jar, platform }) || {
+      sizeKey: '',
+      canvasSize: 'size-240x320',
+      gameresize: 'resize-1',
+      rotate: null,
+    };
+    const canvasSize = profile.canvasSize && profile.canvasSize !== 'size-no'
+      ? profile.canvasSize
+      : (profile.sizeKey ? `size-${profile.sizeKey}` : 'size-240x320');
+    params.set('canvasSize', canvasSize);
+    params.set('gameresize', profile.gameresize || 'resize-1');
+    if (profile.rotate != null) params.set('rotate', String(profile.rotate));
 
     const url = baseUrl + '?' + params.toString();
     window.open(url, '_blank');
@@ -767,7 +949,7 @@
     form.querySelector('#btest-submit-btn')?.addEventListener('click', () => submitReport(form));
   }
 
-  function submitReport(form) {
+  async function submitReport(form) {
     if (!selectedGame) return;
 
     const checked = Array.from(form.querySelectorAll('input[name="btest-issue"]:checked')).map(c => c.value);
@@ -784,7 +966,12 @@
 
     const details = form.querySelector('#btest-details')?.value.trim() || '';
     const report  = {
+      id:      reportId(),
       ts:      new Date().toISOString(),
+      reporterId: reporterId(),
+      reporter: JSON.parse(localStorage.getItem('jarcadeUser') || 'null')?.display || 'Anonymous tester',
+      game:    selectedGame.name,
+      jar:     selectedGame.jar,
       issues:  checked,
       device:  deviceCard.dataset.device,
       details,
@@ -801,14 +988,17 @@
     const idx = allGames.findIndex(g => g.jar === selectedGame.jar);
     if (idx >= 0) allGames[idx] = selectedGame;
 
-    showToast(`Report submitted for "${selectedGame.name}"!`, 'success');
+    const submittedGame = { jar: selectedGame.jar, name: selectedGame.name };
+    showToast(`Report saved for "${selectedGame.name}". Share it so the admin can receive it.`, 'success');
     renderStats();
     renderTabs();
     renderList();
+    renderReportInbox();
     renderTestedGamesSection();
     updateSelectedCard();
     form.style.display = 'none';
     selectedGame = null;
+    await shareSingleReport(submittedGame.jar, submittedGame.name, report);
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -861,9 +1051,13 @@
   ──────────────────────────────────────────────────────────────── */
   async function boot() {
     loadIconCache();
+    const importedFromLink = importSharedReportFromUrl();
 
     // Initial load
     await syncGames();
+
+    if (importedFromLink > 0) showToast(`${importedFromLink} shared report${importedFromLink === 1 ? '' : 's'} imported.`, 'success');
+    if (importedFromLink < 0) showToast('That report link is invalid or damaged.', 'error');
 
     // Select first game by default
     if (allGames.length && !selectedGame) {
@@ -883,6 +1077,23 @@
     if (sidebarToggle && sidebar) {
       sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
     }
+
+    document.getElementById('btest-export-reports')?.addEventListener('click', exportAllReports);
+    const importInput = document.getElementById('btest-import-file');
+    document.getElementById('btest-import-reports')?.addEventListener('click', () => importInput?.click());
+    importInput?.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      try {
+        const added = await importReportFile(file);
+        await syncGames();
+        showToast(`${added} new report${added === 1 ? '' : 's'} imported.`, 'success');
+      } catch {
+        showToast('Could not import that report file.', 'error');
+      } finally {
+        importInput.value = '';
+      }
+    });
 
     // Search
     const search = gSearch();
@@ -920,6 +1131,9 @@
     reload: syncGames,
     getGames: () => allGames,
     getReports: loadReports,
+    mergeReports,
+    exportReports: exportAllReports,
+    importReportFile,
     launchPlatform: launchPlatformGame,
     closeModal: closePlatformModal,
   };
