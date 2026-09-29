@@ -901,6 +901,52 @@
       color: #000;
       border-color: var(--accent);
     }
+
+    .report-transfer-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+      padding: 16px 18px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(7, 11, 20, 0.92));
+    }
+
+    .report-transfer-copy { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .report-transfer-icon {
+      width: 42px; height: 42px; flex: 0 0 42px; border-radius: 11px;
+      display: grid; place-items: center; color: var(--accent);
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .report-transfer-copy strong { display: block; color: #fff; font-size: 0.9rem; margin-bottom: 3px; }
+    .report-transfer-copy span { color: var(--text-dim); font-size: 0.76rem; line-height: 1.4; }
+    .report-transfer-actions { display: flex; gap: 9px; flex: 0 0 auto; }
+    .report-transfer-actions button { white-space: nowrap; }
+
+    @media (max-width: 760px) {
+      .report-transfer-card { align-items: stretch; flex-direction: column; }
+      .report-transfer-actions { width: 100%; }
+      .report-transfer-actions button { flex: 1; justify-content: center; }
+    }
+
+    .report-inbox-section { margin: 0 0 26px; padding: 18px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); }
+    .report-inbox-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .report-inbox-heading h2 { margin: 0; color: #fff; font-size: 1rem; display: flex; align-items: center; gap: 9px; }
+    .report-inbox-heading h2 i { color: var(--accent); }
+    .report-inbox-heading > span { color: var(--accent); background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.2); padding: 4px 9px; border-radius: 999px; font-size: .7rem; font-weight: 800; }
+    .report-inbox-list { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow: auto; }
+    .report-inbox-row { display: grid; grid-template-columns: minmax(170px,1.2fr) minmax(135px,.85fr) minmax(180px,1.2fr) minmax(135px,.75fr); gap: 14px; padding: 13px; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; background: rgba(255,255,255,.025); }
+    .report-inbox-row strong { display: block; color: #fff; font-size: .78rem; }
+    .report-inbox-row span { color: var(--text-dim); font-size: .68rem; }
+    .report-inbox-row p { grid-column: 1 / -1; margin: 0; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.06); color: var(--text-muted); font-size: .76rem; line-height: 1.45; }
+    .report-inbox-issues { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 5px; }
+    .report-inbox-issues span { color: #fca5a5; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.18); padding: 3px 6px; border-radius: 999px; }
+    .report-inbox-empty { display: flex; flex-direction: column; align-items: center; padding: 28px; color: var(--text-dim); text-align: center; }
+    .report-inbox-empty i { color: var(--accent); font-size: 1.5rem; margin-bottom: 8px; }
+    .report-inbox-empty strong { color: #fff; font-size: .86rem; }
+    .report-inbox-empty span { font-size: .74rem; margin-top: 3px; }
   </style>
 </head>
 <body>
@@ -1009,6 +1055,29 @@
 
       <!-- PAGE CONTENT AREA -->
       <div class="admin-content">
+
+        <div class="report-transfer-card" aria-label="Portable report inbox">
+          <div class="report-transfer-copy">
+            <div class="report-transfer-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+            <div>
+              <strong>Portable Report Inbox</strong>
+              <span>No server required. Testers share a report link after submitting; open it here on any device, or merge a downloaded report archive.</span>
+            </div>
+          </div>
+          <div class="report-transfer-actions">
+            <button type="button" class="btn-ghost" id="btest-import-reports"><i class="fa-solid fa-file-import"></i> Import</button>
+            <button type="button" class="btn-cta" id="btest-export-reports"><i class="fa-solid fa-file-export"></i> Export all</button>
+            <input type="file" id="btest-import-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+
+        <section class="report-inbox-section" aria-labelledby="reportInboxTitle">
+          <div class="report-inbox-heading">
+            <h2 id="reportInboxTitle"><i class="fa-solid fa-inbox"></i> All User Reports</h2>
+            <span id="btest-report-count">0 reports</span>
+          </div>
+          <div class="report-inbox-list" id="btest-report-inbox"></div>
+        </section>
 
         <!-- TITLE BAR WITH STATS CARDS -->
         <div class="page-header">
@@ -1149,6 +1218,7 @@
     </div>
   </div>
 
+  <script src="display-profiles.js"></script>
   <script src="btest.js"></script>
 </body>
 </html>
