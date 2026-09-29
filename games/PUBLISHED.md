@@ -10,6 +10,10 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 
 | Game | JAR | Devices |
 | --- | --- | --- |
+| Diamond Rush | `Diamond_Rush.jar` | Desktop only |
+| God of War: Betrayal | `god_of_war_betraya_360x640_139543.jar` | Mobile + Desktop |
+| Spider-Man | `spider-man_39c2xapj.jar` | Desktop only |
+| The Sims 3: World Adventures | `the_sims_3_world_ad_360x640_187781.jar` | Mobile + Desktop |
 | Asphalt 6: Adrenaline | `asphalt_6_adrenalin_480x800_260848.jar` | Mobile + Desktop |
 | Assassin's Creed | `assassins_creed_258756.jar` | Mobile + Desktop |
 | Assassin's Creed Brotherhood | `assassins_creed_br_259290_480x800.jar` | Mobile + Desktop |
