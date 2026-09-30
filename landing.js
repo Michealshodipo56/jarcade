@@ -285,7 +285,8 @@
     const pill = document.querySelector('.lang-pill');
     if (!pill) return;
     pill.addEventListener('click', () => {
-      window.location.href = 'test.html';
+      // Language switcher placeholder - not yet implemented
+      console.log('Language switcher clicked');
     });
   }
 
