@@ -2,7 +2,7 @@
  * JARCADE — btest.js
  * Game Test Lab (public-facing) — full functionality script.
  *
- * Sources games from: java/test_games/manifest.json
+ * Discovers games in java/test_games/, with manifest.json as an offline fallback.
  * Stores reports in localStorage and supports portable report links/files.
  */
 (function () {
@@ -11,6 +11,7 @@
   /* ── Constants ── */
   const MANIFEST_URL = 'java/test_games/manifest.json';
   const JAR_BASE    = 'java/test_games/';
+  const GITHUB_FOLDER_API = 'https://api.github.com/repos/michealshodipo56/jarcade/contents/java/test_games?ref=main';
   const LS_REPORTS  = 'btest_reports';
   const LS_ICONS    = 'btest_icons';          // icon data-URL cache
   const LS_REPORTER = 'btest_reporter_id';
@@ -24,6 +25,8 @@
   let searchQuery  = '';
   let iconCache    = {};           // jar → data-URL
   let pollTimer    = null;
+  let githubFolderCache = null;
+  let githubFolderCacheUntil = 0;
 
   /* ── DOM refs ── */
   const gList       = () => document.getElementById('btest-game-list');
@@ -338,12 +341,66 @@
   }
 
   /* ────────────────────────────────────────────────────────────────
-     MANIFEST LOADING (polls for new files)
+     GAME DISCOVERY
   ──────────────────────────────────────────────────────────────── */
-  async function loadManifest() {
+  async function loadDirectoryIndex() {
+    const res = await fetch(JAR_BASE + '?t=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) return null;
+
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const jars = Array.from(doc.querySelectorAll('a[href]'))
+      .map(link => {
+        try {
+          const url = new URL(link.getAttribute('href'), new URL(JAR_BASE, location.href));
+          return decodeURIComponent(url.pathname.split('/').pop() || '');
+        } catch {
+          return '';
+        }
+      })
+      .filter(name => /\.jar$/i.test(name));
+
+    return jars.length ? [...new Set(jars)].sort() : null;
+  }
+
+  async function loadGithubFolder() {
+    if (githubFolderCache && Date.now() < githubFolderCacheUntil) return githubFolderCache;
+
+    const res = await fetch(GITHUB_FOLDER_API, {
+      cache: 'no-cache',
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return null;
+
+    const files = await res.json();
+    if (!Array.isArray(files)) return null;
+    const jars = files
+      .filter(file => file?.type === 'file' && /\.jar$/i.test(file.name || ''))
+      .map(file => file.name)
+      .sort();
+
+    githubFolderCache = jars;
+    githubFolderCacheUntil = Date.now() + 60000;
+    return jars;
+  }
+
+  async function loadManifestFallback() {
     const res = await fetch(MANIFEST_URL + '?t=' + Date.now(), { cache: 'no-cache' });
-    if (!res.ok) throw new Error('Could not load test_games/manifest.json');
-    return await res.json();
+    if (!res.ok) return null;
+    const manifest = await res.json();
+    return Array.isArray(manifest.jars) ? manifest.jars : null;
+  }
+
+  async function loadManifest() {
+    for (const loader of [loadDirectoryIndex, loadGithubFolder, loadManifestFallback]) {
+      try {
+        const jars = await loader();
+        if (jars) return { jars };
+      } catch {
+        /* Try the next discovery source. */
+      }
+    }
+    throw new Error('Could not discover games in java/test_games/.');
   }
 
   async function syncGames() {
@@ -1126,7 +1183,7 @@
       });
     }
 
-    // Poll for new files in test_games/
+    // Poll for newly copied files in test_games/.
     pollTimer = setInterval(async () => {
       await syncGames();
     }, RELOAD_MS);

@@ -29,6 +29,8 @@
  *   480x800 — Assassin's Creed Brotherhood (assassins_creed_br_*) — rotate 270 (landscape buffer)
  *   480x800 — Lego Batman The Mobile Game (lego_batman_the_mob_*)
  *             filename has no WxH; force size-480x800 + rotate 270 (same as Spider-Man)
+ *   480x800 — Real Football Manager 2013 (real_football_manage_*260632)
+ *             filename has no WxH; force the standard rotated 480x800 profile
  *   240x320 — The Sims 2 for 1 Pack (the_sims_2_for_1_pac_*)
  *             filename has no WxH; force size-240x320, no rotate; fit centers in viewport
  *   240x320 — centered and scaled to fill the viewport, no rotation
@@ -102,6 +104,14 @@
     {
       // The Dark Knight Rises test build uses the standard 480x800 landscape framebuffer.
       test: /the[_-]?dark[_-]?knight[_-]?rise.*261191/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // Real Football Manager 2013 has no size token but uses a 480x800 landscape buffer.
+      test: /real[_-]?football[_-]?manage.*260632/i,
       sizeKey: '480x800',
       canvasSize: 'size-480x800',
       desktopRotate: 270,

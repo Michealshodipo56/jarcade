@@ -1056,29 +1056,6 @@
       <!-- PAGE CONTENT AREA -->
       <div class="admin-content">
 
-        <div class="report-transfer-card" aria-label="Portable report inbox">
-          <div class="report-transfer-copy">
-            <div class="report-transfer-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
-            <div>
-              <strong>Portable Report Inbox</strong>
-              <span>No server required. Testers share a report link after submitting; open it here on any device, or merge a downloaded report archive.</span>
-            </div>
-          </div>
-          <div class="report-transfer-actions">
-            <button type="button" class="btn-ghost" id="btest-import-reports"><i class="fa-solid fa-file-import"></i> Import</button>
-            <button type="button" class="btn-cta" id="btest-export-reports"><i class="fa-solid fa-file-export"></i> Export all</button>
-            <input type="file" id="btest-import-file" accept="application/json,.json" hidden>
-          </div>
-        </div>
-
-        <section class="report-inbox-section" aria-labelledby="reportInboxTitle">
-          <div class="report-inbox-heading">
-            <h2 id="reportInboxTitle"><i class="fa-solid fa-inbox"></i> All User Reports</h2>
-            <span id="btest-report-count">0 reports</span>
-          </div>
-          <div class="report-inbox-list" id="btest-report-inbox"></div>
-        </section>
-
         <!-- TITLE BAR WITH STATS CARDS -->
         <div class="page-header">
           <div>
@@ -1192,6 +1169,29 @@
 
           </div>
         </div>
+
+        <div class="report-transfer-card" aria-label="Portable report inbox">
+          <div class="report-transfer-copy">
+            <div class="report-transfer-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+            <div>
+              <strong>Portable Report Inbox</strong>
+              <span>No server required. Testers share a report link after submitting; open it here on any device, or merge a downloaded report archive.</span>
+            </div>
+          </div>
+          <div class="report-transfer-actions">
+            <button type="button" class="btn-ghost" id="btest-import-reports"><i class="fa-solid fa-file-import"></i> Import</button>
+            <button type="button" class="btn-cta" id="btest-export-reports"><i class="fa-solid fa-file-export"></i> Export all</button>
+            <input type="file" id="btest-import-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+
+        <section class="report-inbox-section" aria-labelledby="reportInboxTitle">
+          <div class="report-inbox-heading">
+            <h2 id="reportInboxTitle"><i class="fa-solid fa-inbox"></i> All User Reports</h2>
+            <span id="btest-report-count">0 reports</span>
+          </div>
+          <div class="report-inbox-list" id="btest-report-inbox"></div>
+        </section>
 
       </div>
 
