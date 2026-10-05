@@ -302,6 +302,7 @@
       maxScale: Number(base.maxScale) || null,
       viewportPadding: Number(base.viewportPadding) || 0,
       named: !!named,
+      overridden: !!override,
     };
   }
 

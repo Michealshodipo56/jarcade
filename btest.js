@@ -19,6 +19,12 @@
   const SHARE_HASH  = '#btest-report=';
   const RELOAD_MS   = 5000;                   // poll interval for new files
   const REMOTE_SYNC_MS = 30000;
+  const BTEST_DEFAULT_PROFILE = {
+    sizeKey: '480x800',
+    canvasSize: 'size-480x800',
+    gameresize: 'resize-1',
+    rotate: 270,
+  };
 
   /* ── State ── */
   let allGames     = [];           // { jar, name, size, thumb, status, reports[] }
@@ -884,15 +890,13 @@
     params.set('gamepad', '1');
     params.set('sourceJar', jar);
 
-    const profile = window.JarcadeDisplayProfiles?.resolve({ jar, platform }) || {
-      sizeKey: '',
-      canvasSize: 'size-240x320',
-      gameresize: 'resize-1',
-      rotate: null,
-    };
+    const resolvedProfile = window.JarcadeDisplayProfiles?.resolve({ jar, platform });
+    const profile = resolvedProfile?.named || resolvedProfile?.overridden
+      ? resolvedProfile
+      : BTEST_DEFAULT_PROFILE;
     const canvasSize = profile.canvasSize && profile.canvasSize !== 'size-no'
       ? profile.canvasSize
-      : (profile.sizeKey ? `size-${profile.sizeKey}` : 'size-240x320');
+      : (profile.sizeKey ? `size-${profile.sizeKey}` : BTEST_DEFAULT_PROFILE.canvasSize);
     params.set('canvasSize', canvasSize);
     params.set('gameresize', profile.gameresize || 'resize-1');
     if (profile.rotate != null) params.set('rotate', String(profile.rotate));
