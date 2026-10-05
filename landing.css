@@ -962,15 +962,22 @@ body.is-ready .more-about {
   margin: 0 auto;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
-  gap: clamp(20px, 3.5vw, 40px) clamp(28px, 4vw, 48px);
-  max-width: 960px;
+  justify-content: safe center;
+  gap: clamp(20px, 2.5vw, 36px);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.credits-logos::-webkit-scrollbar {
+  display: none;
 }
 
 .credits-logos li {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
 }
@@ -979,15 +986,15 @@ body.is-ready .more-about {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  max-width: 180px;
+  min-height: 56px;
+  max-width: 190px;
 }
 
 .studio-logo img {
   display: block;
-  height: 48px;
+  height: 56px;
   width: auto;
-  max-width: 170px;
+  max-width: 180px;
   object-fit: contain;
   opacity: 0.5;
   filter: grayscale(100%);
