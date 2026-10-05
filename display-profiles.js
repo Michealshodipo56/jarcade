@@ -31,6 +31,10 @@
  *             filename has no WxH; force size-480x800 + rotate 270 (same as Spider-Man)
  *   480x800 — Real Football Manager 2013 (real_football_manage_*260632)
  *             filename has no WxH; force the standard rotated 480x800 profile
+ *   480x800 — Real Football 2010 (real_football_2010_*260231)
+ *             manifest declares 480x800; Test Lab needs a filename override
+ *   480x800 — Gangstar 3: Miami Vindication (gangstar_3_miami_vi_*260740)
+ *             filename has no WxH; force the standard rotated 480x800 profile
  *   240x320 — The Sims 2 for 1 Pack (the_sims_2_for_1_pac_*)
  *             filename has no WxH; force size-240x320, no rotate; fit centers in viewport
  *   240x320 — centered and scaled to fill the viewport, no rotation
@@ -112,6 +116,22 @@
     {
       // Real Football Manager 2013 has no size token but uses a 480x800 landscape buffer.
       test: /real[_-]?football[_-]?manage.*260632/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // Real Football 2010 declares 480x800 inside the JAR, but btest resolves by filename.
+      test: /real[_-]?football[_-]?2010.*260231/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 90,
+      mobileRotate: 90,
+    },
+    {
+      // Gangstar 3: Miami Vindication uses the standard 480x800 landscape framebuffer.
+      test: /gangstar[_-]?3[_-]?miami[_-]?vi.*260740/i,
       sizeKey: '480x800',
       canvasSize: 'size-480x800',
       desktopRotate: 270,
