@@ -122,16 +122,39 @@
       mobileRotate: 270,
     },
     {
-      // Real Football 2010 declares 480x800 inside the JAR, but btest resolves by filename.
+      // Real Football 2010 renders its landscape frame inside the declared 480x800 LCD.
+      // Keep that LCD size but do not apply the shared CSS rotation a second time.
       test: /real[_-]?football[_-]?2010.*260231/i,
       sizeKey: '480x800',
       canvasSize: 'size-480x800',
-      desktopRotate: 90,
-      mobileRotate: 90,
+      desktopRotate: null,
+      mobileRotate: null,
     },
     {
       // Gangstar 3: Miami Vindication uses the standard 480x800 landscape framebuffer.
       test: /gangstar[_-]?3[_-]?miami[_-]?vi.*260740/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // BTest verified these builds use the same rotated 480x800 framebuffer.
+      test: /army[_-]?men[_-]?mobile[_-]?ops.*259672/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      test: /shrek[_-]?forever[_-]?after.*258802/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      test: /the[_-]?amazing[_-]?spider[_-]?m.*261162/i,
       sizeKey: '480x800',
       canvasSize: 'size-480x800',
       desktopRotate: 270,
