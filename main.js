@@ -52,6 +52,11 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
       canvasSize,
       platform,
       name: currentPendingGame?.title || currentPendingGame?.name || jar.replace(/\.jar$/i, ''),
+      thumbnail: window.JarcadeStorage?.thumbSrc?.({
+        name: currentPendingGame?.title || currentPendingGame?.name,
+        jar: currentPendingGame?.fileName || jar,
+        thumbnail: currentPendingGame?.img,
+      }) || currentPendingGame?.img || '',
       localFallback: true,
     });
     return;
