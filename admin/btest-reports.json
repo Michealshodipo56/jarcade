@@ -3,6 +3,33 @@
   "version": 1,
   "source": "Jarcade Test Lab Backend",
   "description": "Persistent public game-test reports. AI agents should read this file before diagnosing or fixing games.",
-  "exportedAt": "",
-  "reports": {}
+  "exportedAt": "2026-10-05T15:16:47.169Z",
+  "reports": {
+    "real_football_2010_260231.jar": [
+      {
+        "id": "35f198e4-3002-4d8e-9f9a-704ffeda752f",
+        "ts": "2026-10-05T14:57:08.530Z",
+        "reporterId": "975e399d-87d7-4545-998c-e45fca024f08",
+        "reporter": "Anonymous tester",
+        "game": "Real Football 2010 260231",
+        "jar": "real_football_2010_260231.jar",
+        "issues": ["orientation", "screen_size"],
+        "device": "",
+        "details": ""
+      }
+    ],
+    "gangstar_3_miami_vi_260740.jar": [
+      {
+        "id": "4935db3c-e0d6-410d-8aef-c56888df976b",
+        "ts": "2026-10-05T15:16:47.169Z",
+        "reporterId": "975e399d-87d7-4545-998c-e45fca024f08",
+        "reporter": "Anonymous tester",
+        "game": "Gangstar 3 Miami Vi 260740",
+        "jar": "gangstar_3_miami_vi_260740.jar",
+        "issues": ["orientation"],
+        "device": "",
+        "details": "apply the 480x800 format to it"
+      }
+    ]
+  }
 }
