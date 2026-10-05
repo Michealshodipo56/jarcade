@@ -34,3 +34,7 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 | Captain America | `captain_america_se_261064.jar` | Mobile + Desktop |
 | The Sims 3: Ambitions | `the_sims_3_ambition_480x640_188251.jar` | Mobile + Desktop |
 | The Sims 2 (2-for-1 Pack) | `the_sims_2_for_1_pac_255544.jar` | Mobile + Desktop |
+| New York Rollercoaster Rush | `New York Rollercoaster Rush.jar` | Mobile + Desktop |
+| Castlevania Chinese | `castlevani_HbNyuGxr.jar` | Mobile + Desktop |
+| Real Football Manager 2013 | `real_football_manage_260632.jar` | Mobile + Desktop |
+| Temple Run 2 (Chinese) | `temple_run_2_china_360x640_191989.jar` | Mobile + Desktop |
