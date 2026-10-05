@@ -5,7 +5,7 @@
  * when pulling from R2 (or instantly starts if already locally cached).
  *
  * Usage:
- *   await JarcadeLauncher.play({ jar, midlet, canvasSize, platform, name })
+ *   await JarcadeLauncher.play({ jar, midlet, canvasSize, platform, name, thumbnail })
  *
  * The launcher:
  *   1. Checks IndexedDB for a cached copy
@@ -36,7 +36,7 @@
 
   // ── Download Screen Overlay ──────────────────────────────────────────────────
 
-  function createDownloadScreen(gameName) {
+  function createDownloadScreen(gameName, thumbnail) {
     const el = document.createElement('div');
     el.id = 'jarcade-dl-screen';
     el.style.cssText = `
@@ -56,16 +56,16 @@
           JARCADE
         </div>
 
-        <!-- Game Icon Pulse -->
+        <!-- Game Cover Pulse -->
         <div id="jdl-icon" style="
           width: 88px; height: 88px; border-radius: 20px;
           background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(6,182,212,0.1));
           border: 1px solid rgba(56,189,248,0.3);
-          display: flex; align-items: center; justify-content: center;
-          margin: 0 auto 24px; font-size: 2.5rem;
+          display: flex; align-items: center; justify-content: center; overflow: hidden;
+          margin: 0 auto 24px; font-size: 1.6rem; font-weight: 900; color: #38bdf8;
           box-shadow: 0 0 40px rgba(56,189,248,0.15);
           animation: jdl-pulse 2s ease-in-out infinite;
-        ">🎮</div>
+        "></div>
 
         <!-- Game Title -->
         <h2 id="jdl-title" style="
@@ -124,6 +124,23 @@
         }
       </style>
     `;
+    const icon = el.querySelector('#jdl-icon');
+    const fallback = window.JarcadeStorage?.placeholderThumb?.(gameName) || '';
+    const src = thumbnail || fallback;
+    const image = document.createElement('img');
+    image.alt = `${gameName || 'Game'} cover`;
+    image.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    image.onerror = () => {
+      if (fallback && image.src !== fallback) {
+        image.src = fallback;
+        return;
+      }
+      image.remove();
+      icon.textContent = String(gameName || 'JA').trim().slice(0, 2).toUpperCase();
+    };
+    if (src) image.src = src;
+    if (src) icon.appendChild(image);
+    else icon.textContent = String(gameName || 'JA').trim().slice(0, 2).toUpperCase();
     document.body.appendChild(el);
     return el;
   }
@@ -185,6 +202,7 @@
    * @param {string}  [opts.canvasSize]e.g. "size-480x800"
    * @param {string}  [opts.platform]  "mobile"|"desktop"
    * @param {string}  [opts.name]      Display name for loading screen
+   * @param {string}  [opts.thumbnail] Game cover image for loading screen
    * @param {boolean} [opts.localFallback]  If true, fall back to local jar/ path on failure
    */
   async function play(opts = {}) {
@@ -195,7 +213,7 @@
     const jarFilename = (jar || '').replace(/^.*[/\\]/, '') || jar;
     const r2Key = opts.r2Key || jarFilenameToR2Key(jarFilename, platform);
 
-    const screen = createDownloadScreen(name || jarFilename);
+    const screen = createDownloadScreen(name || jarFilename, opts.thumbnail);
 
     const launch = (blobUrl) => {
       screen.remove();
