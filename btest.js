@@ -3,7 +3,8 @@
  * Game Test Lab (public-facing) — full functionality script.
  *
  * Discovers games in java/test_games/, with manifest.json as an offline fallback.
- * Stores reports in localStorage and supports portable report links/files.
+ * Syncs reports to the backend report file, with localStorage and portable
+ * report links/files retained as offline fallbacks.
  */
 (function () {
   'use strict';
@@ -17,6 +18,7 @@
   const LS_REPORTER = 'btest_reporter_id';
   const SHARE_HASH  = '#btest-report=';
   const RELOAD_MS   = 5000;                   // poll interval for new files
+  const REMOTE_SYNC_MS = 30000;
 
   /* ── State ── */
   let allGames     = [];           // { jar, name, size, thumb, status, reports[] }
@@ -27,6 +29,7 @@
   let pollTimer    = null;
   let githubFolderCache = null;
   let githubFolderCacheUntil = 0;
+  let lastRemoteSync = 0;
 
   /* ── DOM refs ── */
   const gList       = () => document.getElementById('btest-game-list');
@@ -73,17 +76,46 @@
     catch { /* quota exceeded */ }
   }
 
-  function removeReportsOutsideTestQueue(validJars) {
-    const valid = new Set(validJars || []);
-    const reports = loadReports();
-    let removed = 0;
-    Object.keys(reports).forEach((jar) => {
-      if (valid.has(jar)) return;
-      removed += Array.isArray(reports[jar]) ? reports[jar].length : 0;
-      delete reports[jar];
-    });
-    if (removed) saveReports(reports);
-    return removed;
+  function reportApiBases() {
+    return [window.JARCADE_API_URL, window.JARCADE_API_FALLBACK_URL]
+      .map(value => String(value || '').replace(/\/$/, ''))
+      .filter((value, index, values) => value && values.indexOf(value) === index);
+  }
+
+  async function syncReportsFromBackend(force = false) {
+    if (!force && Date.now() - lastRemoteSync < REMOTE_SYNC_MS) return false;
+    lastRemoteSync = Date.now();
+    for (const base of reportApiBases()) {
+      try {
+        const response = await fetch(`${base}/test-reports/`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (!response.ok) continue;
+        const packet = await response.json();
+        mergeReports(packageReports(packet));
+        return true;
+      } catch {
+        /* Try the fallback API, then continue with local reports. */
+      }
+    }
+    return false;
+  }
+
+  async function saveReportToBackend(report) {
+    for (const base of reportApiBases()) {
+      try {
+        const response = await fetch(`${base}/test-reports/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(report),
+        });
+        if (response.ok) return true;
+      } catch {
+        /* Try the fallback API, then retain the local/export copy. */
+      }
+    }
+    return false;
   }
 
   function reporterId() {
@@ -409,7 +441,6 @@
     catch { return; }
 
     const jarList  = manifest.jars || [];
-    removeReportsOutsideTestQueue(jarList);
     const reports  = loadReports();
     const existing = new Map(allGames.map(g => [g.jar, g]));
     const newList  = [];
@@ -549,7 +580,7 @@
         <div><strong>${escapeHtml(gameName)}</strong><span>${escapeHtml(report.jar)}</span></div>
         <div><strong>${escapeHtml(report.reporter || 'Anonymous tester')}</strong><span>${escapeHtml(report.reporterId ? `Device ${String(report.reporterId).slice(0, 8)}` : 'Legacy report')}</span></div>
         <div class="report-inbox-issues">${issues.map(issue => `<span>${escapeHtml(issue)}</span>`).join('') || '<span>Not specified</span>'}</div>
-        <div><strong>${escapeHtml(String(report.device || 'Unknown device').replace(/^./, c => c.toUpperCase()))}</strong><span title="${escapeAttr(time)}">${escapeHtml(time)}</span></div>
+        <div><strong>${escapeHtml(report.device ? String(report.device).replace(/^./, c => c.toUpperCase()) : 'Not specified')}</strong><span title="${escapeAttr(time)}">${escapeHtml(time)}</span></div>
         <p>${escapeHtml(report.details || 'No additional notes provided.')}</p>
       </article>`;
     }).join('');
@@ -675,19 +706,11 @@
      TABS
   ──────────────────────────────────────────────────────────────── */
   function renderTabs() {
-    const counts = {
-      all:      allGames.length,
-      untested: allGames.filter(g => g.status === 'untested').length,
-      issues:   allGames.filter(g => g.status === 'issues').length,
-      working:  allGames.filter(g => g.status === 'working').length,
-    };
+    const untested = allGames.filter(g => g.status === 'untested').length;
     const tabs = gTabs();
     if (!tabs) return;
     tabs.innerHTML = `
-      <button class="selector-tab ${filterTab === 'all'      ? 'active' : ''}" data-filter="all">All (${counts.all})</button>
-      <button class="selector-tab ${filterTab === 'untested' ? 'active' : ''}" data-filter="untested">Need Testing (${counts.untested})</button>
-      <button class="selector-tab ${filterTab === 'issues'   ? 'active' : ''}" data-filter="issues">Has Issues (${counts.issues})</button>
-      <button class="selector-tab ${filterTab === 'working'  ? 'active' : ''}" data-filter="working">Working (${counts.working})</button>
+      <button class="selector-tab active" data-filter="untested">Games to Test (${untested})</button>
     `;
 
     tabs.querySelectorAll('.selector-tab').forEach(btn => {
@@ -706,8 +729,7 @@
     return allGames.filter(g => {
       const q = searchQuery.toLowerCase();
       const matchSearch = !q || g.name.toLowerCase().includes(q) || g.jar.toLowerCase().includes(q);
-      const matchStatus = filterTab === 'all' || g.status === filterTab;
-      return matchSearch && matchStatus;
+      return matchSearch && g.status === 'untested';
     });
   }
 
@@ -948,11 +970,10 @@
       <!-- Section 2 -->
       <div class="test-form-section">
         <div class="section-header">
-          <div class="section-title">2. Which device(s) does this game work on?</div>
-          <span class="required-tag">Required</span>
+          <div class="section-title">2. Which device(s) does this game work on? <span>(Optional)</span></div>
         </div>
         <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:12px;">
-          Select the device(s) you tested and confirm where the game works properly.
+          Select a device only when you want to record where the game was tested.
         </p>
         ${buildFormSection2()}
       </div>
@@ -1030,10 +1051,6 @@
     }
 
     const deviceCard = form.querySelector('.device-card.selected');
-    if (!deviceCard) {
-      showToast('Please select a device.', 'error');
-      return;
-    }
 
     const details = form.querySelector('#btest-details')?.value.trim() || '';
     const report  = {
@@ -1044,7 +1061,7 @@
       game:    selectedGame.name,
       jar:     selectedGame.jar,
       issues:  checked,
-      device:  deviceCard.dataset.device,
+      device:  deviceCard?.dataset.device || '',
       details,
     };
 
@@ -1060,16 +1077,25 @@
     if (idx >= 0) allGames[idx] = selectedGame;
 
     const submittedGame = { jar: selectedGame.jar, name: selectedGame.name };
-    showToast(`Report saved for "${selectedGame.name}". Share it so the admin can receive it.`, 'success');
+    const savedRemotely = await saveReportToBackend(report);
+    showToast(
+      savedRemotely
+        ? `Report saved for "${selectedGame.name}" and synced for the repair team.`
+        : `Report saved locally for "${selectedGame.name}". Export it if backend sync remains unavailable.`,
+      savedRemotely ? 'success' : 'error'
+    );
     renderStats();
     renderTabs();
     renderList();
     renderReportInbox();
     renderTestedGamesSection();
-    updateSelectedCard();
+    const selectedCard = gSelected();
+    if (selectedCard) selectedCard.innerHTML = selectAGameHtml();
     form.style.display = 'none';
     selectedGame = null;
-    await shareSingleReport(submittedGame.jar, submittedGame.name, report);
+    if (!savedRemotely) {
+      await shareSingleReport(submittedGame.jar, submittedGame.name, report);
+    }
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -1123,6 +1149,7 @@
   async function boot() {
     loadIconCache();
     const importedFromLink = importSharedReportFromUrl();
+    await syncReportsFromBackend(true);
 
     // Initial load
     await syncGames();
@@ -1131,8 +1158,9 @@
     if (importedFromLink < 0) showToast('That report link is invalid or damaged.', 'error');
 
     // Select first game by default
-    if (allGames.length && !selectedGame) {
-      selectGame(allGames[0].jar);
+    const firstUntestedGame = allGames.find(game => game.status === 'untested');
+    if (firstUntestedGame && !selectedGame) {
+      selectGame(firstUntestedGame.jar);
     } else {
       const card = gSelected();
       if (card) card.innerHTML = selectAGameHtml();
@@ -1185,6 +1213,7 @@
 
     // Poll for newly copied files in test_games/.
     pollTimer = setInterval(async () => {
+      await syncReportsFromBackend();
       await syncGames();
     }, RELOAD_MS);
 

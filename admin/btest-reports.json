@@ -1,0 +1,8 @@
+{
+  "type": "jarcade-btest-reports",
+  "version": 1,
+  "source": "Jarcade Test Lab Backend",
+  "description": "Persistent public game-test reports. AI agents should read this file before diagnosing or fixing games.",
+  "exportedAt": "",
+  "reports": {}
+}
