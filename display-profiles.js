@@ -161,6 +161,34 @@
       mobileRotate: 270,
     },
     {
+      test: /ice[_-]?age[_-]?4[_-]?continent.*258320/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      test: /iron[_-]?man[_-]?3.*258791/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      test: /james[_-]?camerons[_-]?avat.*260889/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      test: /sid[_-]?meiers[_-]?civiliza.*260146/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
       // Brotherhood uses the standard 480x800 landscape buffer (must be before the no-rotate rule).
       test: /assassins?_creed_br/i,
       sizeKey: '480x800',

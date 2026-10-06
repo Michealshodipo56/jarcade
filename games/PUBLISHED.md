@@ -38,3 +38,10 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 | Castlevania Chinese | `castlevani_HbNyuGxr.jar` | Mobile + Desktop |
 | Real Football Manager 2013 | `real_football_manage_260632.jar` | Mobile + Desktop |
 | Temple Run 2 (Chinese) | `temple_run_2_china_360x640_191989.jar` | Mobile + Desktop |
+| Art of War 2: Global Confederation | `art_of_war_2_global_260793.jar` | Mobile + Desktop |
+| Gangstar 3: Miami Vindication | `gangstar_3_miami_vi_260740.jar` | Mobile + Desktop |
+| Iron Man 3 | `iron_man_3_258791.jar` | Mobile + Desktop |
+| Monsters vs. Aliens | `monsters_vs_aliens_239371.jar` | Desktop only |
+| Shrek Forever After | `shrek_forever_after_258802.jar` | Mobile + Desktop |
+| The Amazing Spider-Man 2 | `the_amazing_spider-m_261162.jar` | Mobile + Desktop |
+| World at Arms | `world_at_arms_wage_480x800_192992.jar` | Mobile + Desktop |
