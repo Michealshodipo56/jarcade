@@ -11,8 +11,8 @@
   const OAUTH_PASS_PREFIX = 'jarcadeOAuthPass:';
   const OAUTH_INTENT_KEY = 'jarcadeOAuthIntent';
 
-  const PROD_API_URL = 'https://jarcade-backend.onrender.com/api';
-  const PROD_API_FALLBACK_URL = 'https://jarcade-backend-3gzk.onrender.com/api';
+  const PROD_API_URL = 'https://jarcade-api.145-241-223-113.nip.io/api';
+  const PROD_API_FALLBACK_URL = 'https://jarcade-backend.onrender.com/api';
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
   const PROD_SUPABASE_KEY = '';
   const MIN_PASSWORD_LENGTH = 6;
