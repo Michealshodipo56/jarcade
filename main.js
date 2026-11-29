@@ -130,7 +130,11 @@ const JarcadeJars = {
 window.JarcadeJars = JarcadeJars;
 
 const PUBLISHED_CATALOG_STORAGE_KEY = 'jarcade_published_catalog_records';
-const publishedState = { games: [], byJar: new Map(), loading: null };
+const publishedState = { games: [], byJar: new Map(), policies: {}, loading: null };
+function catalogEntryId(category, name) {
+  return 'catalog-' + String(category).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    + '-' + String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
 
 function localPublishedGames() {
   try {
@@ -151,15 +155,23 @@ function findPublishedGame(jar) {
 
 function loadPublishedGames() {
   if (!publishedState.loading) {
-    publishedState.loading = fetch('games/published.json')
-      .then((response) => (response.ok ? response.json() : { games: [] }))
-      .then((data) => {
+    publishedState.loading = (async () => {
+      await window.JarcadeAuth?.selectHealthyApi?.();
+      const base = String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
+      return Promise.all([
+      fetch('games/published.json').then(response => response.ok ? response.json() : { games: [] }),
+      fetch(base + '/catalog-policy').then(response => response.ok ? response.json() : { policies: {} }).catch(() => ({ policies: {} })),
+      ]);
+    })().then(([data, policy]) => {
+        publishedState.policies = policy.policies || {};
         const merged = new Map((data.games || []).map((game) => [String(game.jar || game.id || '').toLowerCase(), game]));
         localPublishedGames().forEach((game) => {
           const key = String(game.jar || game.id || '').toLowerCase();
           if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
         });
-        publishedState.games = Array.from(merged.values());
+        publishedState.games = Array.from(merged.values()).filter(game =>
+          !['paused', 'blocked'].includes(policy.policies?.[game.id]?.status)
+        );
         publishedState.byJar.clear();
         publishedState.games.forEach((game) => {
           publishedState.byJar.set(String(game.jar || '').toLowerCase(), game);
@@ -197,6 +209,8 @@ window.JarcadePublished = {
   load: loadPublishedGames,
   find: findPublishedGame,
   all: () => publishedState.games,
+  policy: id => publishedState.policies[id] || null,
+  catalogEntryId,
 };
 
 async function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {

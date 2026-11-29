@@ -526,7 +526,6 @@
     if (file) await saveJarBlob(entry.id, file);
     serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
     notifyChanged();
-    window.JarcadeSocial?.notifyFriendsOfUpload?.(entry);
     return entry;
   }
 

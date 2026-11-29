@@ -383,13 +383,17 @@
         console.warn("Could not load category:", key, e);
         games = [];
       }
+      await window.JarcadePublished?.load?.();
       const published = (window.JarcadePublished?.all?.() || []).filter((g) => g.category === key);
       const live = published.map((g) => ({
         n: g.name,
         u: '',
         _published: g,
       }));
-      games = live.concat(games);
+      games = live.concat(games.filter(g => {
+        const id = window.JarcadePublished?.catalogEntryId?.(key, g.n);
+        return !['paused', 'blocked'].includes(window.JarcadePublished?.policy?.(id)?.status);
+      }));
       if (window.JarcadeUploads) {
         const uploads = window.JarcadeUploads.getByCategory(key).map(u => ({
           n: u.name, u: "", _upload: u,
