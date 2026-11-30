@@ -9,7 +9,11 @@ function getClient() {
 }
 
 function unwrap(result, fallback) {
-  if (result?.error) throw new Error(result.error.message || fallback);
+  if (result?.error) {
+    const error = new Error(result.error.message || fallback);
+    error.code = result.error.code;
+    throw error;
+  }
   return result?.data;
 }
 
@@ -17,8 +21,20 @@ window.JarcadeNeonAuth = {
   async signup({ email, password, name }) {
     return unwrap(await getClient().signUp.email({ email, password, name }), 'Could not create account.');
   },
+  async verifyEmail({ email, otp }) {
+    return unwrap(await getClient().emailOtp.verifyEmail({ email, otp }), 'Invalid or expired verification code.');
+  },
+  async resendVerification(email) {
+    return unwrap(await getClient().emailOtp.sendVerificationOtp({ email, type: 'email-verification' }), 'Could not resend the code.');
+  },
   async login({ email, password }) {
     return unwrap(await getClient().signIn.email({ email, password }), 'Invalid email or password.');
+  },
+  async requestPasswordReset(email) {
+    return unwrap(await getClient().forgetPassword.emailOtp({ email }), 'Could not send a reset code.');
+  },
+  async resetPasswordWithOtp({ email, otp, password }) {
+    return unwrap(await getClient().emailOtp.resetPassword({ email, otp, password }), 'Could not reset password.');
   },
   async token() {
     const data = unwrap(await getClient().token(), 'Could not verify Neon session.');
