@@ -40,3 +40,10 @@ This is the master checklist, maintained in the frontend repository.
 - On 2026-11-30 the user approved the production Neon Auth change. The production branch now requires verified emails, sends OTPs on signup and unverified sign-in, revokes sessions on password reset, and uses the application name Jarcade. The frontend draft includes verification and reset code screens. Auth emails currently use Neon's shared sender; configure dedicated SMTP before general public launch.
 - Local `npm run build` passed in both repos and `go test ./...` passed. Full live end-to-end testing remains pending: this workspace cannot reach Oracle SSH or the Neon database endpoint directly. Use the Termux/Oracle route, preserve the previous binary and environment for rollback, and verify health, existing account, favourites and admin permissions before enabling Neon on the site.
 - The project-scoped Neon API key was shared in chat. Rotate it after setup; never add it to source or logs.
+
+### Cutover progress (2026-11-30)
+
+- The Oracle ARM64 release was transferred and checksum verified. The service was restarted on Neon; local `/api/health` returned `{"ok":true,"service":"jarcade-api"`. Rollback: `/opt/jarcade-backend/backups/neon-20261130T172343Z`.
+- The final SQLite backup had 1 user and 1 favourite. The migration reported both copied; the Neon connector independently confirms 1 app user and 1 favourite. Neon Auth still has 0 identities. The frontend flag remains off.
+- Verify public API health/catalog, legacy sign-in and favourite, then create and verify the intended owner identity in Neon Auth. The migrated account currently has role `User`, and it does not match the built-in owner allowlist; do not assume admin access is ready.
+- A database credential was exposed in chat by an error message. Rotate the `neondb_owner` password and update the Oracle pooled URL once the service is otherwise verified.
