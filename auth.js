@@ -451,6 +451,10 @@
   }
 
   async function forgotPassword(email) {
+    if (neonEnabled()) {
+      await (await neonClient()).requestPasswordReset(String(email || '').trim());
+      return { neonOtp: true, message: 'Check your email for a password reset code.' };
+    }
     await wakeUpApi();
     return api('/auth/forgot-password', {
       method: 'POST',
@@ -476,7 +480,7 @@
     if (neonEnabled()) {
       if (password !== confirmPassword) throw new Error('Passwords do not match.');
       await (await neonClient()).signup({ email, password, name: name || email.split('@')[0] });
-      return exchangeNeonSession(name);
+      return { pendingVerification: true, email };
     }
     const payload = { email, password, confirmPassword };
     if (name) {
@@ -526,6 +530,23 @@
     }
     await setSession(result.data.user, result.data.token);
     return getUser();
+  }
+
+  async function verifyNeonEmail({ email, otp }) {
+    if (!neonEnabled()) throw new Error('Neon Auth is not enabled.');
+    await (await neonClient()).verifyEmail({ email, otp });
+    return exchangeNeonSession();
+  }
+
+  async function resendNeonVerification(email) {
+    if (!neonEnabled()) throw new Error('Neon Auth is not enabled.');
+    return (await neonClient()).resendVerification(email);
+  }
+
+  async function resetNeonPassword({ email, otp, password, confirmPassword }) {
+    if (!neonEnabled()) throw new Error('Neon Auth is not enabled.');
+    if (password !== confirmPassword) throw new Error('Passwords do not match.');
+    return (await neonClient()).resetPasswordWithOtp({ email, otp, password });
   }
 
   async function updateProfile({ display, bio, avatarUrl }) {
@@ -1100,6 +1121,9 @@
     isLoggedIn,
     signup,
     login,
+    verifyNeonEmail,
+    resendNeonVerification,
+    resetNeonPassword,
     updateProfile,
     saveProfile,
     compressAvatar,
