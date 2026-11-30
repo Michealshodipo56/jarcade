@@ -165,6 +165,32 @@
             </a>
           </form>
 
+          <form class="auth-form" id="neonVerifyForm" novalidate autocomplete="off" hidden>
+            <div class="field-group">
+              <label class="field-label" for="neonVerifyCode">Email verification code</label>
+              <div class="field-wrap">
+                <input id="neonVerifyCode" class="field-input" inputmode="numeric"
+                       autocomplete="one-time-code" maxlength="12" required placeholder="Code from your email">
+              </div>
+            </div>
+            <button type="submit" class="auth-cta" id="neonVerifyBtn"><span class="btn-content"><span class="btn-cta-label">Verify email</span></span></button>
+            <button type="button" class="switch-btn" id="neonResendBtn">Resend code</button>
+          </form>
+
+          <form class="auth-form" id="neonResetForm" novalidate autocomplete="off" hidden>
+            <div class="field-group">
+              <label class="field-label" for="neonResetCode">Password reset code</label>
+              <div class="field-wrap"><input id="neonResetCode" class="field-input" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required placeholder="Code from your email"></div>
+            </div>
+            <div class="field-group"><label class="field-label" for="neonResetPassword">New password</label>
+              <div class="field-wrap"><input type="password" id="neonResetPassword" class="field-input" autocomplete="new-password" required></div>
+            </div>
+            <div class="field-group"><label class="field-label" for="neonResetConfirm">Confirm password</label>
+              <div class="field-wrap"><input type="password" id="neonResetConfirm" class="field-input" autocomplete="new-password" required></div>
+            </div>
+            <button type="submit" class="auth-cta" id="neonResetBtn"><span class="btn-content"><span class="btn-cta-label">Reset password</span></span></button>
+          </form>
+
           <p class="switch-text" id="switchText">
             <span id="switchPrompt">Don't have an account?</span>
             <button type="button" class="switch-btn" id="switchBtn" onclick="switchToSignup()">Sign up</button>
