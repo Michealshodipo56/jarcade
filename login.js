@@ -13,6 +13,9 @@
   const loginForm = document.getElementById('loginForm');
   const signupForm = document.getElementById('signupForm');
   const forgotForm = document.getElementById('forgotForm');
+  const neonVerifyForm = document.getElementById('neonVerifyForm');
+  const neonResetForm = document.getElementById('neonResetForm');
+  const neonEnabled = window.JARCADE_USE_NEON_AUTH === true && !!window.JARCADE_NEON_AUTH_URL;
   const tabLogin = document.getElementById('tabLogin');
   const tabSignup = document.getElementById('tabSignup');
   const authHeading = document.getElementById('authHeading');
@@ -24,6 +27,17 @@
 
   let mode = 'login';
   let resetPoll = null;
+  let pendingNeonEmail = '';
+  const pendingEmailKey = 'jarcadeNeonPendingEmail';
+  const pendingModeKey = 'jarcadeNeonPendingMode';
+
+  if (neonEnabled) pendingNeonEmail = sessionStorage.getItem(pendingEmailKey) || '';
+
+  function setPendingNeonEmail(email, purpose = 'verify') {
+    pendingNeonEmail = email;
+    sessionStorage.setItem(pendingEmailKey, email);
+    sessionStorage.setItem(pendingModeKey, purpose);
+  }
 
   function stopResetPoll() {
     if (resetPoll) {
@@ -62,6 +76,8 @@
     mode = next;
     const isSignup = next === 'signup';
     const isForgot = next === 'forgot';
+    const isVerify = next === 'verify';
+    const isNeonReset = next === 'neon-reset';
 
     if (loginForm) {
       loginForm.classList.toggle('is-active', next === 'login');
@@ -75,18 +91,22 @@
       forgotForm.classList.toggle('is-active', isForgot);
       forgotForm.hidden = !isForgot;
     }
+    if (neonVerifyForm) { neonVerifyForm.classList.toggle('is-active', isVerify); neonVerifyForm.hidden = !isVerify; }
+    if (neonResetForm) { neonResetForm.classList.toggle('is-active', isNeonReset); neonResetForm.hidden = !isNeonReset; }
 
     tabLogin?.classList.toggle('is-active', next === 'login' || isForgot);
     tabSignup?.classList.toggle('is-active', isSignup);
     tabLogin?.setAttribute('aria-selected', String(next === 'login' || isForgot));
     tabSignup?.setAttribute('aria-selected', String(isSignup));
 
-    if (socialRow) socialRow.hidden = isForgot;
-    if (divider) divider.hidden = isForgot;
+    if (socialRow) socialRow.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
+    if (divider) divider.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
 
     if (authHeading) {
       authHeading.textContent = isSignup
         ? 'Create an account'
+        : isVerify ? 'Verify your email'
+        : isNeonReset ? 'Choose a new password'
         : isForgot
           ? 'Reset password'
           : 'Welcome back';
@@ -94,24 +114,29 @@
     if (authSub) {
       authSub.textContent = isSignup
         ? 'Enter your details to join JARCADE.'
+        : isVerify ? `Enter the code sent to ${pendingNeonEmail}.`
+        : isNeonReset ? `Enter the reset code sent to ${pendingNeonEmail}.`
         : isForgot
-          ? 'We’ll email you a link. Tap Verify email to choose a new password.'
+          ? neonEnabled ? 'We’ll email you a password reset code.' : 'We’ll email you a link. Tap Verify email to choose a new password.'
           : 'Sign in to continue playing.';
     }
 
     if (switchPrompt) {
-      switchPrompt.textContent = isSignup
+      switchPrompt.textContent = isVerify || isNeonReset ? 'Need to start over?'
+        : isSignup
         ? 'Already have an account?'
         : isForgot
           ? 'Remembered your password?'
           : "Don't have an account?";
     }
     if (switchBtn) {
-      switchBtn.textContent = isSignup || isForgot ? 'Login' : 'Sign up';
-      switchBtn.onclick = isSignup || isForgot ? window.switchToLogin : window.switchToSignup;
+      switchBtn.textContent = isSignup || isForgot || isVerify || isNeonReset ? 'Login' : 'Sign up';
+      switchBtn.onclick = isSignup || isForgot || isVerify || isNeonReset ? window.switchToLogin : window.switchToSignup;
     }
 
-    document.title = isSignup
+    document.title = isVerify ? 'JARCADE — Verify Email'
+      : isNeonReset ? 'JARCADE — Reset Password'
+      : isSignup
       ? 'JARCADE — Sign Up'
       : isForgot
         ? 'JARCADE — Reset Password'
@@ -195,7 +220,13 @@
         else window.JarcadeUI?.clearRememberedLoginEmail?.();
         goToDashboard('Welcome back!');
       } catch (err) {
+        if (neonEnabled && (err.code === 'EMAIL_NOT_VERIFIED' || /email.*verif/i.test(err.message))) {
+          setPendingNeonEmail(email);
+          setMode('verify');
+          JarcadeAuth.showAuthError('Verify your email with the code we sent. You can request a new code below.');
+        } else {
         JarcadeAuth.showAuthError(err.message || 'Could not sign in.');
+        }
         JarcadeAuth.setButtonLoading(btn, false);
       }
     });
@@ -243,20 +274,73 @@
 
       JarcadeAuth.setButtonLoading(btn, true, 'Creating account…');
       try {
-        await JarcadeAuth.signup({
+        const result = await JarcadeAuth.signup({
           email,
           password,
           confirmPassword,
           username,
           display: username,
         });
-        goToDashboard('Account created! Welcome to JARCADE.');
+        if (result?.pendingVerification) {
+          setPendingNeonEmail(result.email);
+          setMode('verify');
+          JarcadeAuth.showAuthSuccess('We sent a verification code to your email.');
+          document.getElementById('neonVerifyCode')?.focus();
+        } else {
+          goToDashboard('Account created! Welcome to JARCADE.');
+        }
       } catch (err) {
         JarcadeAuth.showAuthError(err.message || 'Could not create account.');
         JarcadeAuth.setButtonLoading(btn, false);
       }
     });
   }
+
+  neonVerifyForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('neonVerifyBtn');
+    const otp = document.getElementById('neonVerifyCode')?.value.trim() || '';
+    if (!pendingNeonEmail || !otp) return JarcadeAuth.showAuthError('Enter the verification code.');
+    JarcadeAuth.setButtonLoading(btn, true, 'Verifying…');
+    try {
+      await JarcadeAuth.verifyNeonEmail({ email: pendingNeonEmail, otp });
+      sessionStorage.removeItem(pendingEmailKey);
+      sessionStorage.removeItem(pendingModeKey);
+      goToDashboard('Email verified! Welcome to JARCADE.');
+    } catch (err) {
+      JarcadeAuth.showAuthError(err.message || 'Could not verify email.');
+      JarcadeAuth.setButtonLoading(btn, false);
+    }
+  });
+
+  document.getElementById('neonResendBtn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    JarcadeAuth.setButtonLoading(btn, true, 'Sending…');
+    try {
+      await JarcadeAuth.resendNeonVerification(pendingNeonEmail);
+      JarcadeAuth.showAuthSuccess('A new verification code is on its way.');
+    } catch (err) { JarcadeAuth.showAuthError(err.message || 'Could not resend the code.'); }
+    finally { JarcadeAuth.setButtonLoading(btn, false); }
+  });
+
+  neonResetForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('neonResetBtn');
+    const otp = document.getElementById('neonResetCode')?.value.trim() || '';
+    const password = document.getElementById('neonResetPassword')?.value || '';
+    const confirmPassword = document.getElementById('neonResetConfirm')?.value || '';
+    if (!otp || password.length < MIN_PASSWORD) return JarcadeAuth.showAuthError('Enter the code and a valid new password.');
+    JarcadeAuth.setButtonLoading(btn, true, 'Updating…');
+    try {
+      await JarcadeAuth.resetNeonPassword({ email: pendingNeonEmail, otp, password, confirmPassword });
+      sessionStorage.removeItem(pendingEmailKey);
+      sessionStorage.removeItem(pendingModeKey);
+      setMode('login');
+      JarcadeAuth.showAuthSuccess('Password updated. Sign in with your new password.');
+    } catch (err) {
+      JarcadeAuth.showAuthError(err.message || 'Could not reset password.');
+    } finally { JarcadeAuth.setButtonLoading(btn, false); }
+  });
 
   const forgotLink = document.getElementById('forgotLink');
   if (forgotLink) {
@@ -284,6 +368,13 @@
       JarcadeAuth.setButtonLoading(btn, true, 'Sending…');
       try {
         const data = await JarcadeAuth.forgotPassword(email);
+        if (data.neonOtp) {
+          setPendingNeonEmail(email, 'neon-reset');
+          setMode('neon-reset');
+          JarcadeAuth.showAuthSuccess(data.message);
+          document.getElementById('neonResetCode')?.focus();
+          return;
+        }
         JarcadeAuth.showAuthSuccess(
           data.message ||
             'Check your email and tap Verify email to choose a new password.'
@@ -318,5 +409,6 @@
   const params = new URLSearchParams(window.location.search);
   const startSignup = params.get('signup') === '1' || params.get('mode') === 'signup';
   const startForgot = params.get('forgot') === '1' || params.get('mode') === 'forgot';
-  setMode(startForgot ? 'forgot' : startSignup ? 'signup' : 'login');
+  setMode(neonEnabled && pendingNeonEmail && !startForgot && !startSignup ? sessionStorage.getItem(pendingModeKey) || 'verify'
+    : startForgot ? 'forgot' : startSignup ? 'signup' : 'login');
 }());
