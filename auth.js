@@ -17,6 +17,38 @@
   const PROD_SUPABASE_KEY = '';
   const MIN_PASSWORD_LENGTH = 6;
   const ACTIVE_API_KEY = 'jarcadeActiveApiBase';
+  const NEON_SESSION_KEY = 'jarcadeNeonSession';
+  const AUTH_SCRIPT_URL = document.currentScript?.src || new URL('auth.js', document.baseURI).href;
+  let neonClientPromise;
+
+  function neonEnabled() {
+    return window.JARCADE_USE_NEON_AUTH === true && !!window.JARCADE_NEON_AUTH_URL;
+  }
+
+  async function neonClient() {
+    if (window.JarcadeNeonAuth) return window.JarcadeNeonAuth;
+    if (!neonClientPromise) {
+      neonClientPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = new URL('neon-auth-client.js', AUTH_SCRIPT_URL).href;
+        script.onload = () => window.JarcadeNeonAuth ? resolve(window.JarcadeNeonAuth) : reject(new Error('Neon Auth did not load.'));
+        script.onerror = () => reject(new Error('Neon Auth could not load.'));
+        document.head.appendChild(script);
+      });
+    }
+    return neonClientPromise;
+  }
+
+  async function exchangeNeonSession(name) {
+    const client = await neonClient();
+    const result = await apiRequest('/auth/neon', {
+      method: 'POST', auth: false, body: JSON.stringify({ token: await client.token() }),
+    });
+    if (!result.ok || !result.data?.token) throw new Error(errorFromResult(result, 'Could not complete Neon sign-in.'));
+    await persistSession(result.data.user, result.data.token, { display: name });
+    localStorage.setItem(NEON_SESSION_KEY, '1');
+    return getUser();
+  }
 
   function normalizeApiBase(url) {
     return String(url || '').trim().replace(/\/$/, '');
@@ -238,7 +270,7 @@
   async function apiRequest(path, options = {}, attempt = 0) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     const token = getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token && options.auth !== false) headers.Authorization = `Bearer ${token}`;
 
     let res;
     try {
@@ -388,6 +420,7 @@
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(NEON_SESSION_KEY);
     applyAuthUI(null);
     if (typeof window.clearFavouritesCache === 'function') {
       window.clearFavouritesCache();
@@ -440,6 +473,11 @@
   async function signup({ email, password, confirmPassword, display, username }) {
     await wakeUpApi();
     const name = String(display || username || '').trim();
+    if (neonEnabled()) {
+      if (password !== confirmPassword) throw new Error('Passwords do not match.');
+      await (await neonClient()).signup({ email, password, name: name || email.split('@')[0] });
+      return exchangeNeonSession(name);
+    }
     const payload = { email, password, confirmPassword };
     if (name) {
       payload.display = name;
@@ -465,6 +503,11 @@
   async function login({ email, password }) {
     await wakeUpApi();
     const identifier = String(email || '').trim();
+    if (neonEnabled()) {
+      if (!identifier.includes('@')) throw new Error('Sign in with your email address.');
+      await (await neonClient()).login({ email: identifier, password });
+      return exchangeNeonSession();
+    }
     const result = await apiRequest('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: identifier, login: identifier, password }),
@@ -594,6 +637,9 @@
   }
 
   async function logout() {
+    if (localStorage.getItem(NEON_SESSION_KEY) === '1') {
+      try { await (await neonClient()).logout(); } catch (err) { console.warn('Neon sign-out failed:', err); }
+    }
     try {
       await api('/auth/logout', { method: 'POST' });
     } catch {
