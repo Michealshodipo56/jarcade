@@ -22,8 +22,7 @@
   const authSub = document.getElementById('authSub');
   const switchPrompt = document.getElementById('switchPrompt');
   const switchBtn = document.getElementById('switchBtn');
-  const socialRow = document.querySelector('.social-row');
-  const divider = document.querySelector('.auth-divider');
+  const migrationNote = document.getElementById('authMigrationNote');
 
   let mode = 'login';
   let resetPoll = null;
@@ -99,8 +98,7 @@
     tabLogin?.setAttribute('aria-selected', String(next === 'login' || isForgot));
     tabSignup?.setAttribute('aria-selected', String(isSignup));
 
-    if (socialRow) socialRow.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
-    if (divider) divider.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
+    if (migrationNote) migrationNote.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
 
     if (authHeading) {
       authHeading.textContent = isSignup
@@ -177,18 +175,6 @@
   function goToDashboard(message) {
     JarcadeAuth.redirectAfterAuth(message);
   }
-
-  window.signInWithGoogle = function () {
-    const btn = document.querySelector('.social-btn[aria-label="Continue with Google"]');
-    JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
-    window.location.href = JarcadeAuth.oauthStartUrl('google', mode === 'signup' ? 'signup' : 'login');
-  };
-
-  window.signInWithGitHub = function () {
-    const btn = document.querySelector('.social-btn[aria-label="Continue with GitHub"]');
-    JarcadeAuth.setButtonLoading(btn, true, 'Redirecting…');
-    window.location.href = JarcadeAuth.oauthStartUrl('github', mode === 'signup' ? 'signup' : 'login');
-  };
 
   if (loginForm) {
     const remembered = window.JarcadeUI?.getRememberedLoginEmail?.();
