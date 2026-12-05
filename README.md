@@ -47,28 +47,34 @@ flowchart LR
 
 Java ME applications are packaged as JAR archives containing Java bytecode and MIDlet metadata. Jarcade uses its browser runtime to execute supported applications and presents the game through a device-appropriate interface.
 
-Compatibility depends on the runtime, application requirements, input mode and display profile. See the [developer notes](developer_note.md) and [published catalog](games/PUBLISHED.md) for project-specific compatibility information.
+Compatibility depends on the runtime, application requirements, input mode and display profile. See the [developer notes](docs/developer_note.md) and [published catalog](games/PUBLISHED.md) for project-specific compatibility information.
 
 ## Repository structure
 
 ```text
-index.html             Public landing page
-dashboard.html         Arcade dashboard
-games.html             Game discovery
-game-launcher.js       Player launch logic
-jar-validator.js       JAR validation logic
-game-cache.js          Game cache helpers
-auth.js                Authentication helpers
-config.js              API configuration
-admin/                 Administration interface
-games/                 Catalog and game tooling
-java/                  Browser runtime assets
-images/                Branding and artwork
-thumbnails/            Game artwork
-build-static.mjs       Static deployment preparation
+src/
+  pages/              HTML application pages
+  styles/             Shared and page stylesheets
+  scripts/
+    pages/            Page-specific JavaScript
+    core/             Authentication, storage and uploads
+    games/            Game catalog, validation and player logic
+    ui/               UI shell, animations and notifications
+    generated/        Bundled Neon Auth client
+  config/             API configuration
+  pwa/                Manifest, service worker and registration
+admin/                Administration interface
+games/                Catalog data and game tooling
+java/                 Java ME runtime (existing relative paths preserved)
+images/               Branding and artwork
+thumbnails/           Game artwork
+scripts/              Build tooling and auth bundle entry
+tests/browser/        Browser test and diagnostic pages
+docs/                 Design system, developer notes and roadmap
+public/               Generated deployment output (gitignored)
 ```
 
-The current frontend is a multi-page HTML, CSS and JavaScript application. Shared modules and page-specific scripts live at the root; the structure above documents the existing layout rather than a planned refactor.
+The build stages the organized frontend source into its existing public URL layout, so existing navigation, stylesheet references, service worker URLs and player paths do not need to change. The browser test pages retain their existing staged URLs for compatibility; they are not production features. Run the build before serving the site; do not serve the repository root.
 
 ## Getting started
 
@@ -84,7 +90,7 @@ npx serve public
 
 Open the local address printed by the static server. The build bundles the Neon Auth client, checks selected authentication scripts and stages frontend assets in `public/`.
 
-For account, storage and administrative operations, configure a reachable backend using [config.js](config.js). The backend has its own setup requirements. The repository's [development checklist](todo.md) describes the ongoing migration and verification work; consult it before changing authentication settings.
+For account, storage and administrative operations, configure a reachable backend using [config.js](src/config/config.js). The backend has its own setup requirements. The repository's [development checklist](docs/todo.md) describes the ongoing migration and verification work; consult it before changing authentication settings.
 
 ## Deployment
 
@@ -110,10 +116,10 @@ Only upload or distribute games that you own or are authorized to redistribute. 
 
 | Document | Purpose |
 | --- | --- |
-| [Design system](design-system.md) | Visual tokens and layout conventions |
-| [Developer notes](developer_note.md) | Runtime and game compatibility notes |
+| [Design system](docs/design-system.md) | Visual tokens and layout conventions |
+| [Developer notes](docs/developer_note.md) | Runtime and game compatibility notes |
 | [Published games](games/PUBLISHED.md) | Catalog and device information |
-| [Roadmap](todo.md) | Outstanding implementation and verification tasks |
+| [Roadmap](docs/todo.md) | Outstanding implementation and verification tasks |
 | [Backend repository](https://github.com/Michealshodipo56/jarcade-backend) | Server-side API |
 
 ## Contributing

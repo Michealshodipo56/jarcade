@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild neon-auth-entry.js --bundle --minify --format=iife --target=es2020 --outfile=neon-auth-client.js && node --check auth.js && node --check login.js && node build-static.mjs"
+    "build": "esbuild scripts/auth/neon-auth-entry.js --bundle --minify --format=iife --target=es2020 --outfile=src/scripts/generated/neon-auth-client.js && node --check src/scripts/core/auth.js && node --check src/scripts/pages/login.js && node scripts/build-static.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2"

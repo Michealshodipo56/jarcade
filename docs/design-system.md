@@ -1,6 +1,6 @@
 # JARCADE Design System
 
-> **Source of truth:** Extracted from `landing.css`, `dashboard.css`, `profile.css`, `notifications.html` (inline), `ui-enhancements.css`, and `index.css` in `jarcade/`. Values below are what the codebase actually uses — do not invent new tokens when building new pages.
+> **Source of truth:** Extracted from `landing.css`, `dashboard.css`, `profile.css`, `notifications.html` (inline), `ui-enhancements.css`, and `index.css` in the Jarcade frontend (styles in `src/styles/`, pages in `src/pages/`, JavaScript in `src/scripts/`). Values below are what the codebase actually uses — do not invent new tokens when building new pages.
 
 **Visual identity (one paragraph):** Jarcade is a dark, cinematic arcade UI: near-black void backgrounds (`#02040a`), soft cyan accents (`#38bdf8` → `#0ea5e9`), and Outfit + Bebas Neue typography. Surfaces sit on deep navy panels (`#070b14` / `#0b1220`) with hairline white borders. Primary actions are bright cyan→sky gradients with near-black label text (`#041018`). Motion is smooth and springy (`cubic-bezier(0.22, 1, 0.36, 1)`), with floating dust particles, subtle glows, and restrained hover lifts — never purple themes, cream paper looks, or flat white dashboards. App shell pages (dashboard, profile, notifications) share a fixed 225px sidebar + 60px glass header; the landing page is a framed full-bleed hero without that shell.
 
