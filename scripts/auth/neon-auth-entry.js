@@ -30,6 +30,9 @@ window.JarcadeNeonAuth = {
   async login({ email, password }) {
     return unwrap(await getClient().signIn.email({ email, password }), 'Invalid email or password.');
   },
+  async signInSocial(provider, callbackURL) {
+    return unwrap(await getClient().signIn.social({ provider, callbackURL }), 'Could not start social sign-in.');
+  },
   async requestPasswordReset(email) {
     return unwrap(await getClient().forgetPassword.emailOtp({ email }), 'Could not send a reset code.');
   },

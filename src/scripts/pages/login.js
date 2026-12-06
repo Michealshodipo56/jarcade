@@ -23,6 +23,8 @@
   const switchPrompt = document.getElementById('switchPrompt');
   const switchBtn = document.getElementById('switchBtn');
   const migrationNote = document.getElementById('authMigrationNote');
+  const socialRow = document.getElementById('neonSocialRow');
+  if (socialRow) socialRow.hidden = !neonEnabled;
 
   let mode = 'login';
   let resetPoll = null;
@@ -171,6 +173,19 @@
   if (switchBtn) {
     switchBtn.onclick = window.switchToSignup;
   }
+
+  socialRow?.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-neon-provider]');
+    if (!button || button.disabled) return;
+    JarcadeAuth.clearAuthBanner?.();
+    JarcadeAuth.setButtonLoading(button, true, 'Connecting…');
+    try {
+      await JarcadeAuth.startNeonSocialSignIn(button.dataset.neonProvider);
+    } catch (error) {
+      JarcadeAuth.showAuthError(error.message || 'Could not start sign-in.');
+      JarcadeAuth.setButtonLoading(button, false);
+    }
+  });
 
   function goToDashboard(message) {
     JarcadeAuth.redirectAfterAuth(message);
@@ -393,6 +408,17 @@
   };
 
   const params = new URLSearchParams(window.location.search);
+  if (neonEnabled && params.get('oauth_return') === '1') {
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('oauth_return');
+    clean.searchParams.delete('error');
+    clean.searchParams.delete('error_description');
+    history.replaceState({}, '', clean.pathname + clean.search);
+    const error = params.get('error_description') || params.get('error');
+    if (error) JarcadeAuth.showAuthError(error.replace(/\+/g, ' '));
+    else JarcadeAuth.completeNeonSocialSignIn().then(() => goToDashboard('Welcome back!'))
+      .catch((cause) => JarcadeAuth.showAuthError(cause.message || 'Could not complete sign-in.'));
+  }
   const startSignup = params.get('signup') === '1' || params.get('mode') === 'signup';
   const startForgot = params.get('forgot') === '1' || params.get('mode') === 'forgot';
   setMode(neonEnabled && pendingNeonEmail && !startForgot && !startSignup ? sessionStorage.getItem(pendingModeKey) || 'verify'
