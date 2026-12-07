@@ -22,9 +22,8 @@
   const authSub = document.getElementById('authSub');
   const switchPrompt = document.getElementById('switchPrompt');
   const switchBtn = document.getElementById('switchBtn');
-  const migrationNote = document.getElementById('authMigrationNote');
   const socialRow = document.getElementById('neonSocialRow');
-  if (socialRow) socialRow.hidden = !neonEnabled;
+  if (socialRow) socialRow.hidden = !window.JARCADE_NEON_AUTH_URL;
 
   let mode = 'login';
   let resetPoll = null;
@@ -100,7 +99,7 @@
     tabLogin?.setAttribute('aria-selected', String(next === 'login' || isForgot));
     tabSignup?.setAttribute('aria-selected', String(isSignup));
 
-    if (migrationNote) migrationNote.hidden = neonEnabled || isForgot || isVerify || isNeonReset;
+    if (socialRow) socialRow.hidden = !window.JARCADE_NEON_AUTH_URL || isForgot || isVerify || isNeonReset;
 
     if (authHeading) {
       authHeading.textContent = isSignup
@@ -408,7 +407,7 @@
   };
 
   const params = new URLSearchParams(window.location.search);
-  if (neonEnabled && params.get('oauth_return') === '1') {
+  if (params.get('oauth_return') === '1') {
     const clean = new URL(window.location.href);
     clean.searchParams.delete('oauth_return');
     clean.searchParams.delete('error');
