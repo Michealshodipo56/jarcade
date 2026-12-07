@@ -7,7 +7,7 @@
   const size = (n) => n ? (n / 1048576).toFixed(1) + ' MB' : '—';
   const date = (s) => s ? new Date(s).toLocaleDateString() : '—';
   const base = () => String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
-  const state = { role:'', view:'overview', uploads:[], catalog:[], users:[], activity:[], policies:{}, storage:null, reports:[], settings:{}, local:null };
+  const state = { role:'', view:'overview', uploads:[], catalog:[], users:[], activity:[], policies:{}, storage:null, reports:[], settings:{}, local:null, bundledDeleteConfigured:false };
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
   const listingId=(category,name)=>'catalog-'+String(category).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const token = () => localStorage.getItem('jarcadeAuthToken') || window.JarcadeAuth?.getToken?.() || '';
@@ -27,6 +27,10 @@
     const tasks = [api('/uploads?status=all'), api('/catalog-policy'), fetch('../games/published.json').then(r=>r.ok?r.json():{games:[]})];
     if (state.role==='super_admin') tasks.push(api('/admin/users'), api('/admin/activity'), api('/storage/stats'), api('/admin/reports'), api('/admin/settings'));
     const results = await Promise.allSettled(tasks);
+    if (state.role==='super_admin') {
+      const config=await fetch('/api/admin/delete-bundled').then(r=>r.ok?r.json():{}).catch(()=>({}));
+      state.bundledDeleteConfigured=Boolean(config.configured);
+    }
     state.uploads = results[0].status==='fulfilled' ? results[0].value.games||[] : [];
     state.policies = results[1].status==='fulfilled' ? results[1].value.policies||{} : {};
     const published = results[2].status==='fulfilled' ? results[2].value.games||[] : [];
@@ -68,9 +72,9 @@
     const staticGames=state.catalog.map(g=>({...g, policy:state.policies[g.id]||{status:'active',ageRating:0}}));
     const community=state.uploads.filter(g=>g.status==='approved').map(g=>({...g, source:'Community', policy:state.policies[g.id]||{status:'active',ageRating:0}}));
     const all=[...staticGames,...community];
-    return `<div class="toolbar"><input id="search" type="search" placeholder="Search title, category or uploader" aria-label="Search games"><select id="statusFilter" aria-label="Filter status"><option value="">All visibility</option><option>active</option><option>paused</option><option>blocked</option></select><span class="muted">${fmt(all.length)} games</span></div><div id="catalogTable">${catalogTable(all)}</div>`;
+    return `<div class="toolbar"><input id="search" type="search" placeholder="Search title, category or uploader" aria-label="Search games"><select id="statusFilter" aria-label="Filter status"><option value="">All visibility</option><option>active</option><option>paused</option><option>blocked</option></select><span class="muted">${fmt(all.length)} games</span></div>${state.role==='super_admin'&&!state.bundledDeleteConfigured?'<p class="muted">Deleting bundled games requires the repository credential to be configured on Vercel. Community uploads can be deleted now.</p>':''}<div id="catalogTable">${catalogTable(all)}</div>`;
   }
-  function catalogTable(all) { const q=($('search')?.value||'').toLowerCase(), filter=$('statusFilter')?.value||''; const matches=all.filter(g=>(!filter||g.policy.status===filter)&&[g.name,g.category,g.userId].join(' ').toLowerCase().includes(q)); const rows=matches.slice(0,100).map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.source)}</td><td>${size(g.fileSizeBytes||g.fileSize)}</td><td>${pill(g.policy.status)}</td><td>${g.policy.ageRating?escape(g.policy.ageRating)+'+':'All ages'}</td><td><div class="row-actions"><button data-detail="${escape((g.source==='Community'?'upload:':'catalog:')+g.id)}">Details</button>${state.role==='super_admin'?`<button data-policy="${escape(g.id)}">Manage</button>${g.source==='Community'?`<button class="text-btn" data-delete-game="${escape(g.id)}">Delete</button>`:''}`:''}</div></td></tr>`); return `<p class="muted">Showing ${Math.min(100,matches.length)} of ${fmt(matches.length)} matches. Search by title to find more.</p>`+table(['Game','Source','Size','Visibility','Age','Actions'],rows); }
+  function catalogTable(all) { const q=($('search')?.value||'').toLowerCase(), filter=$('statusFilter')?.value||''; const matches=all.filter(g=>(!filter||g.policy.status===filter)&&[g.name,g.category,g.userId].join(' ').toLowerCase().includes(q)); const rows=matches.slice(0,100).map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.source)}</td><td>${size(g.fileSizeBytes||g.fileSize)}</td><td>${pill(g.policy.status)}</td><td>${g.policy.ageRating?escape(g.policy.ageRating)+'+':'All ages'}</td><td><div class="row-actions"><button data-detail="${escape((g.source==='Community'?'upload:':'catalog:')+g.id)}">Details</button>${state.role==='super_admin'?`<button data-policy="${escape(g.id)}">Manage</button>${g.source==='Community'?`<button class="text-btn" data-delete-game="${escape(g.id)}">Delete</button>`:`<button class="text-btn" data-delete-bundled="${escape(g.id)}" ${state.bundledDeleteConfigured?'':'disabled title="Configure repository credential on Vercel"'}>Delete</button>`}`:''}</div></td></tr>`); return `<p class="muted">Showing ${Math.min(100,matches.length)} of ${fmt(matches.length)} matches. Search by title to find more.</p>`+table(['Game','Source','Size','Visibility','Age','Actions'],rows); }
   function inbox() { return `<h2 class="section-title">Pending submissions · ${state.uploads.filter(g=>g.status==='pending').length}</h2>${gameTable(state.uploads.filter(g=>g.status==='pending'))}`; }
   function issues() { return `<h2 class="section-title">Needs attention</h2>${gameTable(state.uploads.filter(g=>g.status==='issues'))}`; }
   function ready() { const games=state.uploads.filter(g=>g.status==='ready'); $('headingAction').innerHTML=state.role==='super_admin'?'<button class="btn primary" id="publishSelected">Publish selected</button>':''; return `${state.role==='super_admin'?'<p class="muted">Select tested games to publish together. Each uploader receives an account notification and an email when mail is configured.</p>':'<p class="muted">Only the super admin can publish games.</p>'}${table(['Select','Game','Category','Size','Test notes','Actions'],games.map(g=>`<tr><td>${state.role==='super_admin'?`<input class="publish-check" type="checkbox" value="${escape(g.id)}" aria-label="Select ${escape(g.name)}">`:''}</td><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${escape(g.rejectionReason||'Passed')}</td><td><button class="text-btn" data-test="${escape(g.id)}">Retest</button></td></tr>`))}`; }
@@ -98,6 +102,24 @@
       });
     });
   }
+  function bindBundledDelete() {
+    document.querySelectorAll('[data-delete-bundled]').forEach(b=>b.onclick=()=>{
+      const game=state.catalog.find(g=>g.id===b.dataset.deleteBundled);
+      if (!game || state.role!=='super_admin') return;
+      if (!confirm(`Permanently remove ${game.name} from Jarcade? The website will update after the new deployment finishes.`)) return;
+      run(async()=>{
+        const response=await fetch('/api/admin/delete-bundled',{
+          method:'POST',
+          headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json',Accept:'application/json'},
+          body:JSON.stringify({id:game.id,kind:game.source==='Registry'?'registry':'listing'}),
+        });
+        const result=await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(result.error||'Could not remove game.');
+        $('detail').close?.();
+        message('Removal committed. The public site will update when deployment finishes.');
+      });
+    });
+  }
   function bind() {
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
     document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));
@@ -105,8 +127,9 @@
     document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user));
     document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{const reason=prompt('Tell the uploader why this game was rejected:');if(reason===null)return;run(async()=>{if(!reason.trim())throw new Error('A rejection reason is required.');await api('/uploads/'+encodeURIComponent(b.dataset.reject)+'/reject',{method:'POST',body:JSON.stringify({reason:reason.trim()})});$('detail').close();await refresh();message('Game rejected and uploader notified.');});});
     bindDeleteGame();
+    bindBundledDelete();
     document.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const params=new URLSearchParams(location.search);params.set('test',b.dataset.test);history.replaceState({},'',location.pathname+'?'+params);$('detail').close?.();navigate('test');});
-    if($('search')) $('search').oninput=()=>{$('catalogTable').innerHTML=catalogTable([...state.catalog.map(g=>({...g,policy:state.policies[g.id]||{status:'active'}})),...state.uploads.filter(g=>g.status==='approved').map(g=>({...g,source:'Community',policy:state.policies[g.id]||{status:'active'}}))]);document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>policy(b.dataset.policy));bindDeleteGame();};
+    if($('search')) $('search').oninput=()=>{$('catalogTable').innerHTML=catalogTable([...state.catalog.map(g=>({...g,policy:state.policies[g.id]||{status:'active'}})),...state.uploads.filter(g=>g.status==='approved').map(g=>({...g,source:'Community',policy:state.policies[g.id]||{status:'active'}}))]);document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>policy(b.dataset.policy));bindDeleteGame();bindBundledDelete();};
     if($('statusFilter')) $('statusFilter').onchange=()=>$('search').dispatchEvent(new Event('input'));
     if($('peopleSearch')) $('peopleSearch').oninput=e=>{ $('peopleTable').innerHTML=userTable(state.users.filter(u=>[u.email,u.display].join(' ').toLowerCase().includes(e.target.value.toLowerCase()))); document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user)); };
     document.querySelectorAll('.report-status').forEach(el=>el.onchange=()=>run(async()=>{await api('/admin/reports/'+encodeURIComponent(el.dataset.id),{method:'PATCH',body:JSON.stringify({status:el.value})});await refresh();message('Report updated.');}));
