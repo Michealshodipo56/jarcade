@@ -40,6 +40,12 @@ window.JarcadeNeonAuth = {
     return unwrap(await getClient().emailOtp.resetPassword({ email, otp, password }), 'Could not reset password.');
   },
   async token() {
+    // Social OAuth returns a one-time verifier. Redeem it through getSession
+    // before requesting the JWT used by Jarcade's Go API.
+    if (new URLSearchParams(window.location.search).has('neon_auth_session_verifier')) {
+      const session = unwrap(await getClient().getSession(), 'Could not complete Neon sign-in.');
+      if (!session?.session) throw new Error('Neon sign-in did not create a session.');
+    }
     const data = unwrap(await getClient().token(), 'Could not verify Neon session.');
     if (!data?.token) throw new Error('Neon session token was not returned.');
     return data.token;
