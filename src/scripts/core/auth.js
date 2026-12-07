@@ -51,14 +51,14 @@
   }
 
   async function startNeonSocialSignIn(provider) {
-    if (!neonEnabled()) throw new Error('Neon Auth preview is not enabled.');
+    if (!window.JARCADE_NEON_AUTH_URL) throw new Error('Neon Auth is not configured.');
     if (provider !== 'google' && provider !== 'github') throw new Error('Unsupported sign-in provider.');
-    const callbackURL = `${window.location.origin}${window.location.pathname}?neon=1&oauth_return=1`;
+    const callbackURL = `${window.location.origin}${window.location.pathname}?oauth_return=1`;
     return (await neonClient()).signInSocial(provider, callbackURL);
   }
 
   async function completeNeonSocialSignIn() {
-    if (!neonEnabled()) throw new Error('Neon Auth preview is not enabled.');
+    if (!window.JARCADE_NEON_AUTH_URL) throw new Error('Neon Auth is not configured.');
     return exchangeNeonSession();
   }
 
@@ -782,7 +782,7 @@
   async function consumeOAuthRedirect() {
     const params = new URLSearchParams(window.location.search);
     // Neon Auth uses its own callback and session cookie, not Supabase tokens.
-    if (neonEnabled() && params.get('oauth_return') === '1') return;
+    if (params.get('oauth_return') === '1') return;
     const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
     const error = params.get('oauth_error')
       || params.get('error_description')
