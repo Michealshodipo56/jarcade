@@ -47,7 +47,23 @@
     if (!result.ok || !result.data?.token) throw new Error(errorFromResult(result, 'Could not complete Neon sign-in.'));
     await persistSession(result.data.user, result.data.token, { display: name });
     localStorage.setItem(NEON_SESSION_KEY, '1');
+    await syncNeonAvatar(result.data.user).catch(() => {});
     return getUser();
+  }
+
+  async function syncNeonAvatar(user) {
+    if (localStorage.getItem(NEON_SESSION_KEY) !== '1' || user?.avatarUrl || !user?.email) return;
+    const identity = await (await neonClient()).profile();
+    if (identity?.email?.toLowerCase() !== user.email.toLowerCase()) return;
+    const image = String(identity.image || '').trim();
+    if (!image || image.length > 2048) return;
+    const url = new URL(image);
+    if (url.protocol !== 'https:' || url.username || url.password) return;
+    const result = await apiRequest('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ display: user.display || user.displayName || user.name, bio: user.bio || '', avatarUrl: url.href }),
+    });
+    if (result.ok && result.data?.user) await setSession(result.data.user, getToken());
   }
 
   async function startNeonSocialSignIn(provider) {
@@ -927,6 +943,7 @@
         return null;
       }
       await setSession(result.data.user, token);
+      await syncNeonAvatar(result.data.user).catch(() => {});
       return getUser();
     } catch {
       const cached = getUser();
