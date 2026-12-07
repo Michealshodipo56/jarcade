@@ -54,6 +54,10 @@ window.JarcadeNeonAuth = {
     if (!data?.token) throw new Error('Neon session token was not returned.');
     return data.token;
   },
+  async profile() {
+    const session = unwrap(await getClient().getSession(), 'Could not load Neon profile.');
+    return session?.user || null;
+  },
   async logout() {
     unwrap(await getClient().signOut(), 'Could not sign out of Neon Auth.');
   },
