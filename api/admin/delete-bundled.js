@@ -24,9 +24,11 @@ async function github(path, options = {}) {
   return response.json();
 }
 
-async function jsonFile(path, ref) {
-  const file = await github(`/contents/${path}?ref=${encodeURIComponent(ref)}`);
-  if (file.type !== 'file' || file.encoding !== 'base64') throw new Error('Catalog source is unavailable.');
+async function jsonFile(path, entries) {
+  const source = entries.find(item => item.type === 'blob' && item.path === path);
+  if (!source) throw Object.assign(new Error('Catalog source is unavailable.'), { status: 409 });
+  const file = await github(`/git/blobs/${source.sha}`);
+  if (file.encoding !== 'base64') throw new Error('Catalog source is unavailable.');
   return JSON.parse(Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8'));
 }
 
@@ -62,7 +64,7 @@ module.exports = async function handler(req, res) {
 
     if (kind === 'registry') {
       const path = 'games/published.json';
-      const data = await jsonFile(path, parent);
+      const data = await jsonFile(path, tree.tree);
       const matches = data.games.filter(game => game.id === id);
       if (matches.length !== 1) return res.status(404).json({ error: 'Published game not found or ambiguous.' });
       const game = matches[0];
@@ -82,7 +84,7 @@ module.exports = async function handler(req, res) {
       const category = id.match(/^catalog-([a-z]+)-/)?.[1];
       if (!categories.has(category)) return res.status(400).json({ error: 'Invalid category.' });
       const path = `games/categories/${category}.json`;
-      const data = await jsonFile(path, parent);
+      const data = await jsonFile(path, tree.tree);
       if (!Array.isArray(data)) throw Object.assign(new Error('Unexpected category format.'), { status: 409 });
       const matches = data.filter(game => listingId(category, game.n || '') === id);
       if (matches.length !== 1) return res.status(404).json({ error: 'Catalog game not found or ambiguous.' });
