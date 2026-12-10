@@ -1,5 +1,5 @@
 <div align="center">
-<img src="images/logo.webp" alt="Jarcade logo" width="180">
+<a href="https://jarcade.vercel.app/"><img src="images/social-preview.jpg" alt="Jarcade project preview" width="900"></a>
 
 # Jarcade
 
@@ -14,6 +14,14 @@
 <img src="images/banner.jpg" alt="Jarcade — Play Java games directly in your browser" width="100%">
 
 </div>
+
+## At a glance
+
+| Explore | What it does |
+| --- | --- |
+| **Discover** | Browse the catalog of classic Java mobile games. |
+| **Play** | Launch supported titles in the browser without installing an emulator. |
+| **Contribute** | Use the upload and moderation workflows to manage games. |
 
 ## Overview
 
