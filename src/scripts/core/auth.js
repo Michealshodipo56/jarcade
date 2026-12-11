@@ -69,7 +69,10 @@
   async function startNeonSocialSignIn(provider) {
     if (!window.JARCADE_NEON_AUTH_URL) throw new Error('Neon Auth is not configured.');
     if (provider !== 'google' && provider !== 'github') throw new Error('Unsupported sign-in provider.');
-    const callbackURL = `${window.location.origin}${window.location.pathname}?oauth_return=1`;
+    const callback = new URL(window.location.pathname, window.location.origin);
+    if (new URLSearchParams(window.location.search).get('redirect') === 'admin') callback.searchParams.set('redirect', 'admin');
+    callback.searchParams.set('oauth_return', '1');
+    const callbackURL = callback.href;
     return (await neonClient()).signInSocial(provider, callbackURL);
   }
 
@@ -894,12 +897,14 @@
 
     if (message) notify(message, 'success');
 
+    const destination = new URLSearchParams(window.location.search).get('redirect') === 'admin'
+      ? 'admin/' : 'dashboard.html';
     const go = () => {
       if (window.JarcadeUI?.navigateWithLoader) {
-        window.JarcadeUI.navigateWithLoader('dashboard.html', 'Welcome back…');
+        window.JarcadeUI.navigateWithLoader(destination, 'Welcome back…');
         return;
       }
-      window.location.replace('dashboard.html');
+      window.location.replace(destination);
     };
 
     window.setTimeout(go, message ? 350 : 0);
