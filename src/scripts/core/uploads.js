@@ -293,6 +293,8 @@
     const raw = String(value || 'pending').toLowerCase();
     if (raw === 'approved' || raw === 'active') return 'Approved';
     if (raw === 'rejected') return 'Rejected';
+    if (raw === 'issues') return 'Needs review';
+    if (raw === 'ready') return 'Ready to publish';
     if (raw === 'under review' || raw === 'review') return 'Under Review';
     return 'Pending';
   }
@@ -669,7 +671,7 @@
   async function play(id, options = {}) {
     const platform = options.platform === 'mobile' ? 'mobile' : 'desktop';
     const skipChoice = options.skipChoice === true || options.platform === 'mobile' || options.platform === 'desktop';
-    const game = readAll().find((g) => g.id === id) || options.game || null;
+    const game = options.game || readAll().find((g) => g.id === id) || null;
     const name = game?.name || options.name || 'This game';
     const jarName = options.jarName || (id ? jarStoreName(id) : '');
     let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
@@ -686,6 +688,7 @@
         blob = null;
       }
     }
+    if (!blob && options.reportErrors) throw new Error(`Could not load the JAR for ${name}.`);
     if (!blob && options.jarName) {
       const msg = `${name} can’t be played — put ${options.jarName} in admin/test-jars/ and commit it.`;
       if (typeof window.showNotification === 'function') {
@@ -754,6 +757,7 @@
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
       }
+      if (options.reportErrors) throw err;
       notifyPlayError(err?.message || 'Could not load that .jar. Try uploading it again.');
     }
   }

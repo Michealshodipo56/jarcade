@@ -176,7 +176,8 @@
 
   async function fetchJar(url) {
     const resolved = resolveUrl(url);
-    const res = await fetch(resolved, { headers: headers() });
+    const isAPI = new URL(resolved, location.href).origin === new URL(apiBase(), location.href).origin;
+    const res = await fetch(resolved, { headers: isAPI ? headers() : undefined });
     if (!res.ok) throw new Error('Could not download that game file.');
     const buffer = await res.arrayBuffer();
     const bytes = new Uint8Array(buffer);
