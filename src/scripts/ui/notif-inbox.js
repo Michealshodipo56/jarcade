@@ -9,6 +9,8 @@
   const TYPE_META = {
     welcome: { category: 'system', icon: 'fa-hand-sparkles', system: true },
     game_upload: { category: 'games', icon: 'fa-gamepad', system: false },
+    upload_published: { category: 'games', icon: 'fa-circle-check', system: true },
+    upload_rejected: { category: 'games', icon: 'fa-circle-xmark', system: true },
     friend: { category: 'social', icon: 'fa-user-plus', system: false },
   };
 
@@ -195,6 +197,12 @@
           who +
           '! Start by browsing games or uploading your first .jar file.'
       };
+    }
+    if (n.type === 'upload_published' || n.type === 'upload_rejected') {
+      const game = n.game?.name || 'Your submission';
+      const published = n.type === 'upload_published';
+      const message = published ? `Published on Jarcade: ${game}` : `Submission rejected: ${game}`;
+      return { html: escapeHtml(message), plain: message };
     }
     if (n.type === 'game_upload') {
       const user = (n.actor && n.actor.name) || 'Someone';

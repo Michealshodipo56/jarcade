@@ -267,7 +267,7 @@
         ? `<span class="my-upload-status badge-approved" style="background: rgba(34,197,94,0.2); color:#22c55e; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-check"></i> Approved</span>`
         : status === 'Rejected'
         ? `<span class="my-upload-status badge-rejected" style="background: rgba(239,68,68,0.2); color:#ef4444; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-xmark"></i> Rejected</span>`
-        : `<span class="my-upload-status badge-pending" style="background: rgba(249,115,22,0.2); color:#f97316; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-clock"></i> Pending — Submitted for approval</span>`;
+        : `<span class="my-upload-status badge-pending" style="background: rgba(249,115,22,0.2); color:#f97316; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-clock"></i> ${esc(status)}</span>`;
 
       const thumbSrc = window.JarcadeStorage?.resolveUrl?.(g.thumbnail) || g.thumbnail;
       const thumb = g.thumbnail
@@ -285,11 +285,11 @@
           </div>
           <p class="my-upload-date"><i class="fa-regular fa-calendar"></i> ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
           <p class="my-upload-desc">${esc(g.description || 'Submitted for approval — our team will review your game shortly.')}</p>
-          ${g.rejectionReason ? `<p style="color:#ef4444; font-size:0.8rem; margin-top:4px;"><strong>Rejection reason:</strong> ${esc(g.rejectionReason)}</p>` : ''}
+          ${status === 'Rejected' && g.rejectionReason ? `<p style="color:#ef4444; font-size:0.8rem; margin-top:4px;"><strong>Rejection reason:</strong> ${esc(g.rejectionReason)}</p>` : ''}
           <div class="my-upload-actions" style="margin-top:10px;">
-            <button type="button" class="my-upload-play" data-id="${g.id}">
+            ${status !== 'Rejected' ? `<button type="button" class="my-upload-play" data-id="${esc(g.id)}">
               <i class="fa-solid fa-play"></i> Play
-            </button>
+            </button>` : ''}
             <button type="button" class="my-upload-delete" data-id="${g.id}">
               <i class="fa-solid fa-trash"></i> Remove
             </button>

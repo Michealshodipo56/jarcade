@@ -66,7 +66,7 @@
     return `<div class="metrics">${metric('Published games',fmt(published),'Manifest + approved uploads')}${metric('Awaiting review',fmt(state.uploads.filter(g=>g.status==='pending').length),'New submissions')}${metric('Ready to publish',fmt(state.uploads.filter(g=>g.status==='ready').length),'Passed testing')}${metric('Users',state.role==='super_admin'?fmt(state.users.length):'Restricted','Online presence is not tracked')}</div><div class="split"><div><h2 class="section-title">New submissions</h2>${gameTable(recent)}</div><div class="panel"><h3>Moderation queue</h3><p>Test each JAR before it can be published. An admin can record the result; only a super admin can publish it.</p><button class="btn primary" data-go="inbox">Open upload inbox</button><h3 class="section-title">Storage</h3><p>${state.storage?size(state.storage.totalBytes)+' used across '+fmt(state.storage.fileCount)+' objects':'Storage figures require super admin access.'}</p></div></div>`;
   }
   function gameName(g) { const img=g.thumbnail||g.cover||g.thumb||''; return `<div class="item">${img?`<img class="cover" src="${escape(img)}" alt="">`:''}<div><b>${escape(g.name)}</b><small>${escape(g.description||g.fileName||g.jar||'No description')}</small></div></div>`; }
-  function gameTable(games, mode='upload') { return table(['Game','Category','Size','Submitted','Status','Actions'],games.map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${date(g.createdAt)}</td><td>${pill(g.status)}</td><td><div class="row-actions"><button data-detail="${escape(mode+':'+g.id)}">Details</button><button data-test="${escape(g.id)}">Test</button></div></td></tr>`)); }
+  function gameTable(games, mode='upload') { return table(['Game','Category','Size','Submitted','Status','Actions'],games.map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${date(g.createdAt)}</td><td>${pill(g.status)}</td><td><div class="row-actions"><button data-detail="${escape(mode+':'+g.id)}">Details</button>${g.status !== 'rejected' ? `<button data-test="${escape(g.id)}">Test</button>` : ''}</div></td></tr>`)); }
   function catalog() {
     $('headingAction').innerHTML='<span class="muted">Static registry + community uploads</span>';
     const staticGames=state.catalog.map(g=>({...g, policy:state.policies[g.id]||{status:'active',ageRating:0}}));
@@ -75,17 +75,110 @@
     return `<div class="toolbar"><input id="search" type="search" placeholder="Search title, category or uploader" aria-label="Search games"><select id="statusFilter" aria-label="Filter status"><option value="">All visibility</option><option>active</option><option>paused</option><option>blocked</option></select><span class="muted">${fmt(all.length)} games</span></div>${state.role==='super_admin'&&!state.bundledDeleteConfigured?'<p class="muted">Deleting bundled games requires the repository credential to be configured on Vercel. Community uploads can be deleted now.</p>':''}<div id="catalogTable">${catalogTable(all)}</div>`;
   }
   function catalogTable(all) { const q=($('search')?.value||'').toLowerCase(), filter=$('statusFilter')?.value||''; const matches=all.filter(g=>(!filter||g.policy.status===filter)&&[g.name,g.category,g.userId].join(' ').toLowerCase().includes(q)); const rows=matches.slice(0,100).map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.source)}</td><td>${size(g.fileSizeBytes||g.fileSize)}</td><td>${pill(g.policy.status)}</td><td>${g.policy.ageRating?escape(g.policy.ageRating)+'+':'All ages'}</td><td><div class="row-actions"><button data-detail="${escape((g.source==='Community'?'upload:':'catalog:')+g.id)}">Details</button>${state.role==='super_admin'?`<button data-policy="${escape(g.id)}">Manage</button>${g.source==='Community'?`<button class="text-btn" data-delete-game="${escape(g.id)}">Delete</button>`:`<button class="text-btn" data-delete-bundled="${escape(g.id)}" ${state.bundledDeleteConfigured?'':'disabled title="Configure repository credential on Vercel"'}>Delete</button>`}`:''}</div></td></tr>`); return `<p class="muted">Showing ${Math.min(100,matches.length)} of ${fmt(matches.length)} matches. Search by title to find more.</p>`+table(['Game','Source','Size','Visibility','Age','Actions'],rows); }
-  function inbox() { return `<h2 class="section-title">Pending submissions · ${state.uploads.filter(g=>g.status==='pending').length}</h2>${gameTable(state.uploads.filter(g=>g.status==='pending'))}`; }
+  function inbox() {
+    const pending = state.uploads.filter(game => game.status === 'pending');
+    const rejected = state.uploads.filter(game => game.status === 'rejected');
+    return `<h2 class="section-title">Pending submissions · ${pending.length}</h2>${gameTable(pending)}
+      <h2 class="section-title">Rejected submissions · ${rejected.length}</h2>${gameTable(rejected)}`;
+  }
   function issues() { return `<h2 class="section-title">Needs attention</h2>${gameTable(state.uploads.filter(g=>g.status==='issues'))}`; }
   function ready() { const games=state.uploads.filter(g=>g.status==='ready'); $('headingAction').innerHTML=state.role==='super_admin'?'<button class="btn primary" id="publishSelected">Publish selected</button>':''; return `${state.role==='super_admin'?'<p class="muted">Select tested games to publish together. Each uploader receives an account notification and an email when mail is configured.</p>':'<p class="muted">Only the super admin can publish games.</p>'}${table(['Select','Game','Category','Size','Test notes','Actions'],games.map(g=>`<tr><td>${state.role==='super_admin'?`<input class="publish-check" type="checkbox" value="${escape(g.id)}" aria-label="Select ${escape(g.name)}">`:''}</td><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${escape(g.rejectionReason||'Passed')}</td><td><button class="text-btn" data-test="${escape(g.id)}">Retest</button></td></tr>`))}`; }
-  function test() { const list=state.uploads.filter(g=>['pending','issues','ready'].includes(g.status)); const current=list.find(g=>g.id===new URLSearchParams(location.search).get('test'))||list[0]; return `<div class="split"><div><div class="panel"><h3>Test a submission</h3><p>Choose a submitted game, launch it in the Jarcade emulator, then return here to record the result.</p><div class="stack"><select id="testSelect" class="field" aria-label="Select game">${list.map(g=>`<option value="${escape(g.id)}" ${g.id===current?.id?'selected':''}>${escape(g.name)} · ${escape(g.status)}</option>`).join('')}</select><button id="launchTest" class="btn primary" ${current?'':'disabled'}>Play selected JAR ↗</button></div></div><h2 class="section-title">Test result</h2><form class="panel stack" id="reviewForm"><label>Result<select class="field" name="result"><option value="issues">Found issues</option><option value="ready">Working correctly</option></select></label><div class="checklist">${[['orientation','Wrong orientation'],['size','Incorrect size'],['blank','Black or white screen'],['crash','Crash or freeze'],['game','Game issue']].map(([value,label])=>`<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div><label>Additional observations<textarea class="field" name="notes" maxlength="2000" placeholder="What happened and on which device?"></textarea></label><button class="btn primary" ${current?'':'disabled'}>Save test result</button></form></div><div><label class="drop" id="drop"><strong>Drop a .jar here</strong><small>Or choose a file to test privately, without publishing it.</small><input id="localJar" type="file" accept=".jar,application/java-archive"></label><div id="localInfo" class="panel" style="margin-top:16px">${state.local?`<h3>${escape(state.local.name)}</h3><p>${size(state.local.size)} · local test only</p><button class="btn" id="playLocal">Play local JAR ↗</button>`:'<p>Local JARs are kept in this browser for the test session.</p>'}</div><h2 class="section-title">In test queue</h2>${gameTable(list)}</div></div>`; }
+  function test() {
+    const queue = state.uploads.filter(game => ['pending', 'issues', 'ready'].includes(game.status));
+    const current = queue.find(game => game.id === new URLSearchParams(location.search).get('test')) || queue[0];
+    const games = [...state.uploads.filter(game => game.status !== 'rejected'), ...state.catalog];
+    return `<div class="panel">
+      <h3>Play a game</h3>
+      <div class="toolbar"><input id="testSearch" type="search" placeholder="Search games" aria-label="Search games to test"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
+      <div id="testGames">${testGameRows(games, '', 0)}</div>
+    </div>
+    <h2 class="section-title">Record a submission result</h2>
+    <form class="panel stack" id="reviewForm">
+      <label>Submission<select id="testSelect" class="field">${queue.map(game => `<option value="${escape(game.id)}" ${game.id === current?.id ? 'selected' : ''}>${escape(game.name)} · ${escape(game.status)}</option>`).join('')}</select></label>
+      <label>Result<select class="field" name="result"><option value="issues">Found issues</option><option value="ready">Working correctly</option></select></label>
+      <div class="checklist">${[['orientation','Wrong orientation'],['size','Incorrect size'],['blank','Black or white screen'],['crash','Crash or freeze'],['game','Game issue']].map(([value,label])=>`<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div>
+      <label>Observations<textarea class="field" name="notes" maxlength="2000"></textarea></label>
+      <button class="btn primary" ${current ? '' : 'disabled'}>Save test result</button>
+    </form>
+    <h2 class="section-title">Test a local JAR</h2>
+    <label class="drop" id="drop"><strong>Drop a .jar here</strong><small>Or choose a file from this device.</small><input id="localJar" type="file" accept=".jar,application/java-archive"></label>
+    ${state.local ? `<div class="panel"><h3>${escape(state.local.name)}</h3><button class="btn" id="playLocal">Play local JAR</button></div>` : ''}`;
+  }
+
+  const testPageSize = 30;
+  function testGameRows(games, query, page) {
+    const matches = games.filter(game => [game.name, game.category].join(' ').toLowerCase().includes(query));
+    const start = page * testPageSize;
+    const rows = matches.slice(start, start + testPageSize).map(game =>
+      `<tr><td>${gameName(game)}</td><td>${escape(game.category)}</td><td>${escape(game.source || game.status)}</td><td><button class="btn" data-play-test="${escape(game.id)}" data-test-source="${escape(game.source || 'upload')}">Play</button></td></tr>`
+    );
+    return table(['Game', 'Category', 'Source or status', 'Action'], rows) +
+      (matches.length > testPageSize ? `<div class="toolbar"><button class="btn" data-test-page="${page - 1}" ${page === 0 ? 'disabled' : ''}>Previous</button><span>${start + 1}–${Math.min(start + testPageSize, matches.length)} of ${matches.length}</span><button class="btn" data-test-page="${page + 1}" ${start + testPageSize >= matches.length ? 'disabled' : ''}>Next</button></div>` : '');
+  }
+
+  function testPlatform(game) {
+    const selected = $('testPlatform')?.value;
+    if (selected === 'mobile' || selected === 'desktop') return selected;
+    if (game.devices?.length === 1) return game.devices[0];
+    if (game.platform === 'mobile' || game.platform === 'desktop') return game.platform;
+    return window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop';
+  }
+
+  async function playTestGame(game) {
+    const platform = testPlatform(game);
+    if (game.source === 'Registry' && game.jar) {
+      await window.JarcadeLauncher.play({
+        jar: game.jar, midlet: game.className, canvasSize: game.canvasSize,
+        platform, name: game.name, thumbnail: game.thumbnail, localFallback: true,
+      });
+      return;
+    }
+    const options = { platform, game, reportErrors: true };
+    if (game.source === 'Listing') {
+      if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
+      options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
+    } else {
+      const select = $('testSelect');
+      if (select && Array.from(select.options).some(option => option.value === game.id)) {
+        select.value = game.id;
+        const url = new URL(location.href);
+        url.searchParams.set('view', 'test');
+        url.searchParams.set('test', game.id);
+        history.replaceState({}, '', url);
+      }
+    }
+    await window.JarcadeUploads.play(game.id, options);
+  }
+
+  function bindTestGames() {
+    const search = $('testSearch');
+    const list = $('testGames');
+    if (!search || !list) return;
+    const games = [...state.uploads.filter(game => game.status !== 'rejected'), ...state.catalog];
+    search.oninput = () => { list.innerHTML = testGameRows(games, search.value.trim().toLowerCase(), 0); };
+    list.onclick = event => {
+      const page = event.target.closest('[data-test-page]');
+      if (page && !page.disabled) {
+        list.innerHTML = testGameRows(games, search.value.trim().toLowerCase(), Number(page.dataset.testPage));
+      }
+      const button = event.target.closest('[data-play-test]');
+      if (button && !button.disabled) {
+        const game = games.find(item => item.id === button.dataset.playTest && (item.source || 'upload') === button.dataset.testSource);
+        if (game) run(async () => {
+          button.disabled = true;
+          try { await playTestGame(game); }
+          finally { button.disabled = false; }
+        });
+      }
+    };
+  }
   function people() { return `<div class="toolbar"><input id="peopleSearch" type="search" placeholder="Search users" aria-label="Search users"></div><div id="peopleTable">${userTable(state.users)}</div>`; }
   function userTable(users) {return table(['User','Joined','Status','Role','Actions'],users.map(u=>`<tr><td><b>${escape(u.display||u.email)}</b><small style="display:block">${escape(u.email)}</small></td><td>${date(u.createdAt)}</td><td>${pill(u.status)}</td><td>${pill(u.role)}</td><td><div class="row-actions"><button data-user="${escape(u.id)}">Manage</button></div></td></tr>`));}
   function storage() {const s=state.storage;if(!s)return '<div class="empty">Storage service unavailable.</div>'; return `<div class="metrics">${metric('Total used',size(s.totalBytes))}${metric('Games',size(s.jarBytes),fmt(s.jarCount)+' JARs')}${metric('Pending',size(s.pendingBytes),fmt(s.pendingCount)+' files')}${metric('Other files',size(s.imageBytes),fmt(s.imageCount)+' images')}</div><h2 class="section-title">Largest objects</h2>${table(['Object key','Size'],(s.largest||[]).map(o=>`<tr><td>${escape(o.key)}</td><td>${size(o.size)}</td></tr>`))}`; }
   function activity() {return state.activity.length?state.activity.map(a=>`<div class="activity"><span>${escape(a.description||a.category||'Event')}</span><time>${date(a.createdAt)}</time></div>`).join(''):'<div class="empty">No activity recorded.</div>';}
   function reports() {return `<h2 class="section-title">Player reports · ${fmt(state.reports.length)}</h2>`+table(['Game','Reason','Details','Status','Received','Action'],state.reports.map(r=>`<tr><td>${escape(r.gameName||r.gameId)}</td><td>${escape(r.reason)}</td><td>${escape(r.details)}</td><td>${pill(r.status)}</td><td>${date(r.createdAt)}</td><td><select class="field report-status" data-id="${escape(r.id)}" aria-label="Report status"><option value="open" ${r.status==='open'?'selected':''}>Open</option><option value="under review" ${r.status==='under review'?'selected':''}>Under review</option><option value="resolved" ${r.status==='resolved'?'selected':''}>Resolved</option><option value="dismissed" ${r.status==='dismissed'?'selected':''}>Dismissed</option></select></td></tr>`));}
   function settings() {const s=state.settings;return `<form id="settingsForm" class="panel stack"><label>Site name<input class="field" name="siteName" value="${escape(s.siteName||'Jarcade')}"></label><label>Site description<textarea class="field" name="siteDesc">${escape(s.siteDesc||'')}</textarea></label><label><input type="checkbox" name="maintenanceMode" ${s.maintenanceMode?'checked':''}> Maintenance mode</label><p class="muted">These values are saved to platform settings. The public site must consume each setting before it can affect the visitor experience.</p><button class="btn primary">Save settings</button></form>`;}
-  function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(g.name)}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`<button class="btn" data-test="${escape(g.id)}">Test game</button> ${state.role==='super_admin'?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button> <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
+  function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(g.name)}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`${g.status!=='rejected'?`<button class="btn" data-test="${escape(g.id)}">Test game</button>`:''} ${state.role==='super_admin'?`${['pending','issues','ready'].includes(g.status)?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button>`:''} <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
   function policy(id) { const g=[...state.catalog,...state.uploads].find(x=>x.id===id);const p=state.policies[id]||{status:'active',ageRating:0};$('detailBody').innerHTML=`<p class="eyebrow">CATALOG CONTROL</p><h2>${escape(g?.name||id)}</h2><form id="policyForm" class="stack"><label>Visibility<select class="field" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="paused" ${p.status==='paused'?'selected':''}>Paused / hidden</option><option value="blocked" ${p.status==='blocked'?'selected':''}>Blocked</option></select></label><label>Age label<select class="field" name="ageRating">${[0,13,16,18].map(n=>`<option value="${n}" ${p.ageRating===n?'selected':''}>${n?n+'+':'All ages'}</option>`).join('')}</select></label><label>Internal reason<input class="field" name="reason" maxlength="500" value="${escape(p.reason||'')}"></label><p class="muted">Age labels are informational until player age verification is implemented.</p><button class="btn primary">Save catalog control</button></form>`;$('detail').showModal();$('policyForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{await api('/admin/catalog/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status:f.get('status'),ageRating:Number(f.get('ageRating')),reason:f.get('reason')})});$('detail').close();await refresh();message('Game visibility updated.');});}; }
   function user(id) {const u=state.users.find(x=>x.id===id);if(!u)return;$('detailBody').innerHTML=`<p class="eyebrow">ACCOUNT CONTROL</p><h2>${escape(u.display||u.email)}</h2><p>${escape(u.email)}</p><form id="userForm" class="stack"><label>Role<select class="field" name="role">${['User','Admin','Super Admin'].map(v=>`<option ${u.role===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Status<select class="field" name="status"><option ${u.status==='Active'?'selected':''}>Active</option><option ${u.status==='Suspended'?'selected':''}>Suspended</option></select></label><button class="btn primary">Save changes</button></form><p class="muted">Account deletion is a separate action.</p><button class="btn danger" id="deleteUser">Delete account</button>`;$('detail').showModal();$('userForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{if(f.get('role')!==u.role)await api('/admin/users/'+encodeURIComponent(id)+'/role',{method:'PATCH',body:JSON.stringify({role:f.get('role')})});if(f.get('status')!==u.status)await api('/admin/users/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:f.get('status')})});$('detail').close();await refresh();message('Account updated.');});};$('deleteUser').onclick=()=>{if(confirm('Delete this account permanently? This cannot be undone.'))run(async()=>{await api('/admin/users/'+encodeURIComponent(id),{method:'DELETE'});$('detail').close();await refresh();message('Account deleted.');});};}
   async function run(fn) {try{await fn();}catch(e){message(e.message||'Action failed.',true);}}
@@ -125,7 +218,27 @@
     document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));
     document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>policy(b.dataset.policy));
     document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user));
-    document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{const reason=prompt('Tell the uploader why this game was rejected:');if(reason===null)return;run(async()=>{if(!reason.trim())throw new Error('A rejection reason is required.');await api('/uploads/'+encodeURIComponent(b.dataset.reject)+'/reject',{method:'POST',body:JSON.stringify({reason:reason.trim()})});$('detail').close();await refresh();message('Game rejected and uploader notified.');});});
+    document.querySelectorAll('[data-reject]').forEach(button => {
+      button.onclick = () => {
+        const reason = prompt('Tell the uploader why this game was rejected:')?.trim();
+        if (reason === undefined) return;
+        run(async () => {
+          if (!reason || Array.from(reason).length > 500) throw new Error('Enter a rejection reason of 1 to 500 characters.');
+          button.disabled = true;
+          try {
+            const result = await api('/uploads/' + encodeURIComponent(button.dataset.reject) + '/reject', {
+              method: 'POST', body: JSON.stringify({ reason }),
+            });
+            $('detail').close();
+            await refresh();
+            const failed = result.notified === false;
+            message(failed ? 'Game rejected. The inbox notification could not be sent.' : 'Game rejected and uploader notified.', failed);
+          } finally {
+            button.disabled = false;
+          }
+        });
+      };
+    });
     bindDeleteGame();
     bindBundledDelete();
     document.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const params=new URLSearchParams(location.search);params.set('test',b.dataset.test);history.replaceState({},'',location.pathname+'?'+params);$('detail').close?.();navigate('test');});
@@ -134,12 +247,30 @@
     if($('peopleSearch')) $('peopleSearch').oninput=e=>{ $('peopleTable').innerHTML=userTable(state.users.filter(u=>[u.email,u.display].join(' ').toLowerCase().includes(e.target.value.toLowerCase()))); document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user)); };
     document.querySelectorAll('.report-status').forEach(el=>el.onchange=()=>run(async()=>{await api('/admin/reports/'+encodeURIComponent(el.dataset.id),{method:'PATCH',body:JSON.stringify({status:el.value})});await refresh();message('Report updated.');}));
     if($('settingsForm')) $('settingsForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);await api('/admin/settings',{method:'PUT',body:JSON.stringify({...state.settings,siteName:String(f.get('siteName')||''),siteDesc:String(f.get('siteDesc')||''),maintenanceMode:f.has('maintenanceMode')})});await refresh();message('Settings saved.');});};
-    if($('publishSelected')) $('publishSelected').onclick=()=>run(async()=>{const ids=[...document.querySelectorAll('.publish-check:checked')].map(c=>c.value);if(!ids.length)throw new Error('Select at least one game.');if(!confirm('Publish '+ids.length+' tested games to Jarcade?'))return;const result=await api('/uploads/publish',{method:'POST',body:JSON.stringify({ids})});await refresh();message(result.failed?.length?`${result.published.length} published; ${result.failed.length} failed. Review those games.`:`Published ${result.published.length} games.`,!!result.failed?.length);});
-    if($('launchTest')) $('launchTest').onclick=()=>run(async()=>{const g=state.uploads.find(x=>x.id===$('testSelect').value);if(!g)throw new Error('Choose a game.');await window.JarcadeUploads.play(g.id,{platform:'desktop',skipChoice:true,jarName:g.fileName||g.id+'.jar',game:g});});
+    if ($('publishSelected')) $('publishSelected').onclick = () => run(async () => {
+      const ids = [...document.querySelectorAll('.publish-check:checked')].map(input => input.value);
+      if (!ids.length || ids.length > 100) throw new Error('Select between 1 and 100 games.');
+      if (!confirm('Publish ' + ids.length + ' tested games to Jarcade?')) return;
+      const button = $('publishSelected');
+      button.disabled = true;
+      try {
+        const result = await api('/uploads/publish', { method: 'POST', body: JSON.stringify({ ids }) });
+        await refresh();
+        const failed = result.failed?.length || 0;
+        const missed = result.notificationFailed?.length || 0;
+        const summary = [`Published ${result.published?.length || 0} games.`];
+        if (failed) summary.push(`${failed} could not be published and can be retried.`);
+        if (missed) summary.push(`${missed} uploader inbox notifications could not be sent.`);
+        message(summary.join(' '), Boolean(failed || missed));
+      } finally {
+        button.disabled = false;
+      }
+    });
+    bindTestGames();
     if($('reviewForm')) $('reviewForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);const id=$('testSelect').value;if(!id)throw new Error('Choose a game.');await api('/uploads/'+encodeURIComponent(id)+'/review',{method:'PATCH',body:JSON.stringify({result:f.get('result'),issues:f.getAll('issue'),notes:f.get('notes')})});await refresh();message('Test result saved.');});};
     if($('localJar')) $('localJar').onchange=e=>{state.local=e.target.files[0]||null;render();};
     if($('drop')){const d=$('drop');d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();state.local=e.dataTransfer.files[0]||null;render();};}
-    if($('playLocal')) $('playLocal').onclick=()=>run(async()=>{const file=state.local;if(!file||!/\.jar$/i.test(file.name))throw new Error('Select a .jar file.');const result=await window.JarcadeJarValidator.validateJar(file);if(!result.valid)throw new Error(result.error||'Invalid JAR.');await window.JarcadeUploads.play('local-'+Date.now(),{platform:'desktop',skipChoice:true,jarName:file.name,jarBuffer:await file.arrayBuffer(),game:{name:file.name,fileName:file.name}});});
+    if($('playLocal')) $('playLocal').onclick=()=>run(async()=>{const file=state.local;if(!file||!/\.jar$/i.test(file.name))throw new Error('Select a .jar file.');const result=await window.JarcadeJarValidator.validateJar(file);if(!result.valid)throw new Error(result.error||'Invalid JAR.');await window.JarcadeUploads.play('local-'+Date.now(),{platform:testPlatform({}),reportErrors:true,jarName:file.name,jarBuffer:await file.arrayBuffer(),game:{name:file.name,fileName:file.name}});});
   }
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.view));$('refresh').onclick=()=>run(refresh);$('menuToggle').onclick=()=>document.querySelector('.rail').classList.toggle('open');$('closeDetail').onclick=()=>$('detail').close();
   (async()=>{try{if(!token())throw new Error('Sign in to Jarcade before opening the control room.');await window.JarcadeAuth?.selectHealthyApi?.();const info=await api('/admin/me');state.role=info.role;$('roleLabel').textContent=info.role==='super_admin'?'SUPER ADMIN':'ADMIN · TESTING';document.querySelectorAll('.super-only').forEach(x=>x.hidden=info.role!=='super_admin');$('gate').hidden=true;$('app').hidden=false;await refresh();const initial=new URLSearchParams(location.search).get('view');if(initial&&labels[initial])navigate(initial);}catch(e){$('gate').innerHTML='<h1>Control room unavailable</h1><p>'+escape(e.message)+'</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';}})();
