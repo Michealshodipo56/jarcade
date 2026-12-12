@@ -52,6 +52,10 @@
   }
   function navigate(view) {
     if (state.role!=='super_admin' && ['people','storage','activity','reports','settings'].includes(view)) return;
+    const url = new URL(location.href);
+    url.searchParams.set('view', view);
+    if (view !== 'test') url.searchParams.delete('test');
+    history.replaceState({}, '', url);
     state.view=view; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
     $('breadcrumb').textContent=labels[view]; $('title').textContent=labels[view]; $('eyebrow').textContent=view==='overview'?'PLATFORM OPERATIONS':'CONTROL ROOM';
     $('subtitle').textContent=subtitles[view]; $('headingAction').innerHTML=''; $('detail').close?.(); render();
@@ -74,7 +78,7 @@
     const all=[...staticGames,...community];
     return `<div class="toolbar"><input id="search" type="search" placeholder="Search title, category or uploader" aria-label="Search games"><select id="statusFilter" aria-label="Filter status"><option value="">All visibility</option><option>active</option><option>paused</option><option>blocked</option></select><span class="muted">${fmt(all.length)} games</span></div>${state.role==='super_admin'&&!state.bundledDeleteConfigured?'<p class="muted">Deleting bundled games requires the repository credential to be configured on Vercel. Community uploads can be deleted now.</p>':''}<div id="catalogTable">${catalogTable(all)}</div>`;
   }
-  function catalogTable(all) { const q=($('search')?.value||'').toLowerCase(), filter=$('statusFilter')?.value||''; const matches=all.filter(g=>(!filter||g.policy.status===filter)&&[g.name,g.category,g.userId].join(' ').toLowerCase().includes(q)); const rows=matches.slice(0,100).map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.source)}</td><td>${size(g.fileSizeBytes||g.fileSize)}</td><td>${pill(g.policy.status)}</td><td>${g.policy.ageRating?escape(g.policy.ageRating)+'+':'All ages'}</td><td><div class="row-actions"><button data-detail="${escape((g.source==='Community'?'upload:':'catalog:')+g.id)}">Details</button>${state.role==='super_admin'?`<button data-policy="${escape(g.id)}">Manage</button>${g.source==='Community'?`<button class="text-btn" data-delete-game="${escape(g.id)}">Delete</button>`:`<button class="text-btn" data-delete-bundled="${escape(g.id)}" ${state.bundledDeleteConfigured?'':'disabled title="Configure repository credential on Vercel"'}>Delete</button>`}`:''}</div></td></tr>`); return `<p class="muted">Showing ${Math.min(100,matches.length)} of ${fmt(matches.length)} matches. Search by title to find more.</p>`+table(['Game','Source','Size','Visibility','Age','Actions'],rows); }
+  function catalogTable(all) { const q=($('search')?.value||'').toLowerCase(), filter=$('statusFilter')?.value||''; const matches=all.filter(g=>(!filter||g.policy.status===filter)&&[g.name,g.category,g.userId].join(' ').toLowerCase().includes(q)); const rows=matches.slice(0,100).map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.source)}</td><td>${size(g.fileSizeBytes||g.fileSize)}</td><td>${pill(g.policy.status)}</td><td>${g.policy.ageRating?escape(g.policy.ageRating)+'+':'All ages'}</td><td><div class="row-actions"><button data-detail="${escape((g.source==='Community'?'upload:':'catalog:')+g.id)}">Details</button><button data-queue-id="${escape(g.id)}" data-queue-source="${escape(g.source)}">Send to Test Lab</button>${state.role==='super_admin'?`<button data-policy="${escape(g.id)}">Manage</button>${g.source==='Community'?`<button class="text-btn" data-delete-game="${escape(g.id)}">Delete</button>`:`<button class="text-btn" data-delete-bundled="${escape(g.id)}" ${state.bundledDeleteConfigured?'':'disabled title="Configure repository credential on Vercel"'}>Delete</button>`}`:''}</div></td></tr>`); return `<p class="muted">Showing ${Math.min(100,matches.length)} of ${fmt(matches.length)} matches. Search by title to find more.</p>`+table(['Game','Source','Size','Visibility','Age','Actions'],rows); }
   function inbox() {
     const pending = state.uploads.filter(game => game.status === 'pending');
     const rejected = state.uploads.filter(game => game.status === 'rejected');
@@ -86,10 +90,13 @@
   function test() {
     const queue = state.uploads.filter(game => ['pending', 'issues', 'ready'].includes(game.status));
     const current = queue.find(game => game.id === new URLSearchParams(location.search).get('test')) || queue[0];
-    const games = [...state.uploads.filter(game => game.status !== 'rejected'), ...state.catalog];
+    const games = playableGames();
     return `<div class="panel">
-      <h3>Play a game</h3>
-      <div class="toolbar"><input id="testSearch" type="search" placeholder="Search games" aria-label="Search games to test"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
+      <h3>Testing queue</h3>
+      <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
+      <div id="testQueue">${testQueueRows()}</div>
+      <h3>Browse all games</h3>
+      <div class="toolbar"><input id="testSearch" type="search" placeholder="Search games" aria-label="Search games to test"></div>
       <div id="testGames">${testGameRows(games, '', 0)}</div>
     </div>
     <h2 class="section-title">Record a submission result</h2>
@@ -106,11 +113,76 @@
   }
 
   const testPageSize = 30;
+  const testSource = game => game.source || 'upload';
+
+  function testQueueKey() {
+    const user = window.JarcadeAuth.getUser()?.id;
+    if (!user) throw new Error('Sign in again to save your testing queue.');
+    return 'jarcade.testQueue.' + user;
+  }
+
+  function readTestQueue() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(testQueueKey()) || '[]');
+      return Array.isArray(entries) ? entries : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function playableGames() {
+    return [...state.uploads.filter(game => game.status !== 'rejected'), ...state.catalog];
+  }
+
+  function findTestGame(games, id, source) {
+    return games.find(game => game.id === id && testSource(game) === source);
+  }
+
+  function testPlayButton(game) {
+    return `<button class="btn" data-play-test="${escape(game.id)}" data-test-source="${escape(testSource(game))}">Play</button>`;
+  }
+
+  function testQueueRows() {
+    const games = playableGames();
+    const rows = readTestQueue().map(entry => {
+      const game = findTestGame(games, entry.id, entry.source);
+      return `<tr><td>${escape(game?.name || entry.name)}</td><td><div class="row-actions">
+        ${game ? testPlayButton(game) : '<span class="muted">Unavailable</span>'}
+        <button data-unqueue-id="${escape(entry.id)}" data-queue-source="${escape(entry.source)}">Remove</button>
+      </div></td></tr>`;
+    });
+    return rows.length ? table(['Game', 'Actions'], rows)
+      : '<div class="empty">Send a game from the catalog to start your testing queue.</div>';
+  }
+
+  function bindCatalogQueue() {
+    const catalog = $('catalogTable');
+    if (!catalog) return;
+    catalog.onclick = event => {
+      const button = event.target.closest('[data-queue-id]');
+      if (!button) return;
+      run(async () => {
+        const { queueId, queueSource } = button.dataset;
+        const source = queueSource === 'Community' ? 'upload' : queueSource;
+        const game = findTestGame(playableGames(), queueId, source);
+        if (!game) throw new Error('This game is no longer available.');
+        const entries = readTestQueue();
+        const alreadyQueued = entries.some(entry => entry.id === game.id && entry.source === source);
+        if (!alreadyQueued) {
+          entries.push({ id: game.id, source, name: game.name });
+          localStorage.setItem(testQueueKey(), JSON.stringify(entries));
+        }
+        navigate('test');
+        message(alreadyQueued ? game.name + ' is already in the testing queue.' : game.name + ' added to the testing queue.');
+      });
+    };
+  }
+
   function testGameRows(games, query, page) {
     const matches = games.filter(game => [game.name, game.category].join(' ').toLowerCase().includes(query));
     const start = page * testPageSize;
     const rows = matches.slice(start, start + testPageSize).map(game =>
-      `<tr><td>${gameName(game)}</td><td>${escape(game.category)}</td><td>${escape(game.source || game.status)}</td><td><button class="btn" data-play-test="${escape(game.id)}" data-test-source="${escape(game.source || 'upload')}">Play</button></td></tr>`
+      `<tr><td>${gameName(game)}</td><td>${escape(game.category)}</td><td>${escape(game.source || game.status)}</td><td>${testPlayButton(game)}</td></tr>`
     );
     return table(['Game', 'Category', 'Source or status', 'Action'], rows) +
       (matches.length > testPageSize ? `<div class="toolbar"><button class="btn" data-test-page="${page - 1}" ${page === 0 ? 'disabled' : ''}>Previous</button><span>${start + 1}–${Math.min(start + testPageSize, matches.length)} of ${matches.length}</span><button class="btn" data-test-page="${page + 1}" ${start + testPageSize >= matches.length ? 'disabled' : ''}>Next</button></div>` : '');
@@ -154,16 +226,29 @@
     const search = $('testSearch');
     const list = $('testGames');
     if (!search || !list) return;
-    const games = [...state.uploads.filter(game => game.status !== 'rejected'), ...state.catalog];
+    const games = playableGames();
     search.oninput = () => { list.innerHTML = testGameRows(games, search.value.trim().toLowerCase(), 0); };
-    list.onclick = event => {
+    const queue = $('testQueue');
+    const onClick = event => {
+      const remove = event.target.closest('[data-unqueue-id]');
+      if (remove) {
+        run(async () => {
+          const entries = readTestQueue().filter(entry =>
+            entry.id !== remove.dataset.unqueueId || entry.source !== remove.dataset.queueSource
+          );
+          localStorage.setItem(testQueueKey(), JSON.stringify(entries));
+          queue.innerHTML = testQueueRows();
+          message('Game removed from the testing queue.');
+        });
+        return;
+      }
       const page = event.target.closest('[data-test-page]');
       if (page && !page.disabled) {
         list.innerHTML = testGameRows(games, search.value.trim().toLowerCase(), Number(page.dataset.testPage));
       }
       const button = event.target.closest('[data-play-test]');
       if (button && !button.disabled) {
-        const game = games.find(item => item.id === button.dataset.playTest && (item.source || 'upload') === button.dataset.testSource);
+        const game = findTestGame(games, button.dataset.playTest, button.dataset.testSource);
         if (game) run(async () => {
           button.disabled = true;
           try { await playTestGame(game); }
@@ -171,6 +256,8 @@
         });
       }
     };
+    list.onclick = onClick;
+    queue.onclick = onClick;
   }
   function people() { return `<div class="toolbar"><input id="peopleSearch" type="search" placeholder="Search users" aria-label="Search users"></div><div id="peopleTable">${userTable(state.users)}</div>`; }
   function userTable(users) {return table(['User','Joined','Status','Role','Actions'],users.map(u=>`<tr><td><b>${escape(u.display||u.email)}</b><small style="display:block">${escape(u.email)}</small></td><td>${date(u.createdAt)}</td><td>${pill(u.status)}</td><td>${pill(u.role)}</td><td><div class="row-actions"><button data-user="${escape(u.id)}">Manage</button></div></td></tr>`));}
@@ -214,6 +301,7 @@
     });
   }
   function bind() {
+    bindCatalogQueue();
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
     document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));
     document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>policy(b.dataset.policy));
