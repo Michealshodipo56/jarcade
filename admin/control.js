@@ -8,6 +8,19 @@
   const date = (s) => s ? new Date(s).toLocaleDateString() : '—';
   const base = () => String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
   const state = { role:'', view:'overview', uploads:[], catalog:[], users:[], activity:[], policies:{}, storage:null, reports:[], settings:{}, bundledDeleteConfigured:false };
+  const reportReasons = {
+    wrong_orientation: 'Sideways or upside down',
+    not_showing: 'Blank screen or won’t load',
+    not_touching: 'Touch controls don’t work',
+    crashes: 'Crash or freeze',
+    other: 'Other issue',
+  };
+  const reportStatuses = { open: 'New', 'under review': 'In review', testing: 'In Test Lab', dismissed: 'Working as expected', resolved: 'Fixed and published' };
+  const reportGroups = { active: ['open', 'under review'], testing: ['testing'], closed: ['dismissed', 'resolved'] };
+  let reportGroup = 'active';
+  let reportQuery = '';
+  let reportTargets = new Map();
+  let reportTargetsByName = new Map();
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
   const listingId=(category,name)=>'catalog-'+String(category).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const token = () => localStorage.getItem('jarcadeAuthToken') || window.JarcadeAuth?.getToken?.() || '';
@@ -40,10 +53,11 @@
     }));
     state.catalog = [...published.map(g=>({...g,description:g.description||g.desc,thumbnail:g.thumbnail||g.thumb,source:'Registry'})),...listings.flat()];
     if (state.role==='super_admin') {
+      indexReportGames();
       state.users=results[3].status==='fulfilled' ? results[3].value.users||[] : [];
       state.activity=results[4].status==='fulfilled' ? results[4].value.activity||[] : [];
       state.storage=results[5].status==='fulfilled' ? results[5].value : null;
-      state.reports=results[6].status==='fulfilled' ? results[6].value.reports||[] : [];
+      setReports(results[6].status==='fulfilled' ? results[6].value : null);
       state.settings=results[7].status==='fulfilled' ? results[7].value.settings||{} : {};
     }
     if (results.some((r,i)=>r.status==='rejected' && (i<3 || state.role==='super_admin'))) message('Some live data could not load. Refresh to retry; unavailable figures are not estimates.',true);
@@ -62,7 +76,7 @@
     document.querySelector('.rail').classList.remove('open');
   }
   const labels={overview:'Overview',catalog:'Game catalog',inbox:'Upload inbox',test:'Test lab',issues:'Game issues',ready:'Ready to publish',people:'People & roles',storage:'Storage',activity:'Activity',reports:'Player reports',settings:'Platform settings'};
-  const subtitles={overview:'A live view of games, uploads and the community.',catalog:'Manage published games and their visibility.',inbox:'Review new submissions before testing.',test:'Play, inspect and record a result for each JAR.',issues:'Games that need another pass.',ready:'Tested games awaiting your final approval.',people:'Manage access to the control room.',storage:'Storage usage and largest files.',activity:'Recent platform events.',reports:'Reports sent by players.',settings:'Current platform configuration.'};
+  const subtitles={overview:'A live view of games, uploads and the community.',catalog:'Manage published games and their visibility.',inbox:'Review new submissions before testing.',test:'Play, inspect and record a result for each JAR.',issues:'Games that need another pass.',ready:'Tested games awaiting your final approval.',people:'Manage access to the control room.',storage:'Storage usage and largest files.',activity:'Recent platform events.',reports:'Play the game first, then confirm the issue or let the player know it’s working.',settings:'Current platform configuration.'};
   function render() { const view=state.view; $('content').innerHTML=({overview, catalog, inbox, test, issues, ready, people, storage, activity, reports, settings})[view](); bind(); }
   function overview() {
     const published=state.catalog.filter(g=>g.source==='Registry' && state.policies[g.id]?.status!=='paused' && state.policies[g.id]?.status!=='blocked').length+state.uploads.filter(g=>g.status==='approved' && !['paused','blocked'].includes(state.policies[g.id]?.status)).length;
@@ -263,12 +277,13 @@
     if (!allowed) throw new Error('This game’s status has changed. Refresh and try again.');
     const reason = stage === 'publish' ? '' : reviewPrefix + JSON.stringify({ stage, issues, notes });
     if (new TextEncoder().encode(reason).length > 500) throw new Error('Shorten the test notes and try again.');
-    const { policy } = await api('/admin/catalog/' + encodeURIComponent(id), {
+    const { policy, reportersNotified, emailFailed } = await api('/admin/catalog/' + encodeURIComponent(id), {
       method: 'PUT',
       body: JSON.stringify({ status: stage === 'publish' ? 'active' : 'paused', ageRating: current.ageRating || 0, reason }),
     });
     state.policies[id] = policy;
     (state.settings.catalogPolicies ||= {})[id] = policy;
+    return { reportersNotified, emailFailed };
   }
 
   function bindCatalogQueue() {
@@ -290,9 +305,12 @@
         const stage = button.dataset.catalogReview;
         button.disabled = true;
         try {
-          await changeCatalogReview(button.dataset.catalogId, stage);
+          const result = await changeCatalogReview(button.dataset.catalogId, stage);
           navigate(stage === 'publish' ? 'ready' : 'test');
-          message(stage === 'publish' ? 'Game returned to the public catalog.' : 'Game moved to Test Lab.');
+          const published = result.reportersNotified
+            ? 'Game returned to the public catalog. Reporters were notified in their inbox.'
+            : 'Game returned to the public catalog.';
+          message(stage === 'publish' ? emailOutcome(published, result.emailFailed) : 'Game moved to Test Lab.', Boolean(result.emailFailed));
         } finally { button.disabled = false; }
       });
     });
@@ -344,7 +362,171 @@
   function userTable(users) {return table(['User','Joined','Status','Role','Actions'],users.map(u=>`<tr><td><b>${escape(u.display||u.email)}</b><small style="display:block">${escape(u.email)}</small></td><td>${date(u.createdAt)}</td><td>${pill(u.status)}</td><td>${pill(u.role)}</td><td><div class="row-actions"><button data-user="${escape(u.id)}">Manage</button></div></td></tr>`));}
   function storage() {const s=state.storage;if(!s)return '<div class="empty">Storage service unavailable.</div>'; return `<div class="metrics">${metric('Total used',size(s.totalBytes))}${metric('Games',size(s.jarBytes),fmt(s.jarCount)+' JARs')}${metric('Pending',size(s.pendingBytes),fmt(s.pendingCount)+' files')}${metric('Other files',size(s.imageBytes),fmt(s.imageCount)+' images')}</div><h2 class="section-title">Largest objects</h2>${table(['Object key','Size'],(s.largest||[]).map(o=>`<tr><td>${escape(o.key)}</td><td>${size(o.size)}</td></tr>`))}`; }
   function activity() {return state.activity.length?state.activity.map(a=>`<div class="activity"><span>${escape(a.description||a.category||'Event')}</span><time>${date(a.createdAt)}</time></div>`).join(''):'<div class="empty">No activity recorded.</div>';}
-  function reports() {return `<h2 class="section-title">Player reports · ${fmt(state.reports.length)}</h2>`+table(['Game','Reason','Details','Status','Received','Action'],state.reports.map(r=>`<tr><td>${escape(r.gameName||r.gameId)}</td><td>${escape(r.reason)}</td><td>${escape(r.details)}</td><td>${pill(r.status)}</td><td>${date(r.createdAt)}</td><td><select class="field report-status" data-id="${escape(r.id)}" aria-label="Report status"><option value="open" ${r.status==='open'?'selected':''}>Open</option><option value="under review" ${r.status==='under review'?'selected':''}>Under review</option><option value="resolved" ${r.status==='resolved'?'selected':''}>Resolved</option><option value="dismissed" ${r.status==='dismissed'?'selected':''}>Dismissed</option></select></td></tr>`));}
+  function setReports(payload) {
+    state.reports = payload?.reports || [];
+    state.reportReviewAvailable = payload?.reviewAvailable === true;
+    state.reportsUnavailable = !payload;
+  }
+
+  function indexReportGames() {
+    reportTargets = new Map();
+    reportTargetsByName = new Map();
+    for (const game of catalogGames()) {
+      reportTargets.set(game.id, game);
+      const name = game.name.trim().toLowerCase();
+      const matches = reportTargetsByName.get(name) || [];
+      matches.push(game);
+      reportTargetsByName.set(name, matches);
+    }
+  }
+
+  function reportTarget(report) {
+    const direct = reportTargets.get(report.gameId);
+    if (direct) return direct;
+    const name = String(report.gameName || report.gameId).trim().toLowerCase();
+    const matches = reportTargetsByName.get(name) || [];
+    const uploader = report.uploaderId || 'jarcade';
+    if (uploader !== 'jarcade') {
+      const owned = matches.filter(game => game.source === 'Community' && String(game.userId) === uploader);
+      return owned.length === 1 ? owned[0] : null;
+    }
+    const registry = matches.filter(game => game.source === 'Registry');
+    if (registry.length) return registry.length === 1 ? registry[0] : null;
+    const listings = matches.filter(game => game.source === 'Listing');
+    return listings.length === 1 ? listings[0] : null;
+  }
+
+  function canPlayReport(game) {
+    return !!game && (game.source !== 'Listing' || /^https:\/\//i.test(game.fileName));
+  }
+
+  function reportCard(report) {
+    const game = reportTarget(report);
+    const name = game?.name || report.gameName || report.gameId;
+    const active = reportGroups.active.includes(report.status);
+    const playable = canPlayReport(game);
+    const reviewLink = `?view=reports&playReport=${encodeURIComponent(report.id)}`;
+    const stage = game && catalogReview(game.id)?.stage;
+    return `<article class="report-card">
+      <div class="report-card-head"><div><h2>${escape(name)}</h2><p class="report-reason">${escape(reportReasons[report.reason] || 'Reported issue')}</p></div>
+      <span class="report-state" data-state="${escape(report.status)}">${escape(reportStatuses[report.status] || 'Unknown')}</span></div>
+      <p class="report-details">${escape(report.details || 'The player didn’t add any notes.')}</p>
+      <footer class="report-card-footer">
+        <time datetime="${escape(report.createdAt)}">${date(report.createdAt)}</time>
+        <div class="report-actions">
+          ${active && playable ? `<a class="btn" href="${escape(reviewLink)}" target="_blank" rel="noopener">Play to review</a>` : ''}
+          ${active && !playable ? '<span class="muted">Playable game unavailable</span>' : ''}
+          ${report.status === 'under review' && state.reportReviewAvailable
+            ? `<button class="btn" data-report-action="dismiss" data-report-id="${escape(report.id)}">Working as expected</button>
+               ${playable ? `<button class="btn primary" data-report-action="test" data-report-id="${escape(report.id)}">Confirm issue &amp; send to Test Lab</button>` : ''}` : ''}
+          ${report.status === 'testing' && stage ? `<button class="btn" data-report-action="view-test" data-report-id="${escape(report.id)}">View ${stage === 'issues' ? 'game issues' : stage === 'ready' ? 'ready to publish' : 'Test Lab'}</button>` : ''}
+        </div>
+      </footer>
+    </article>`;
+  }
+
+  function reportList() {
+    if (state.reportsUnavailable) return '<div class="empty">Reports couldn’t load. Select Refresh to try again.</div>';
+    const query = reportQuery.trim().toLowerCase();
+    const entries = state.reports.filter(report => reportGroups[reportGroup].includes(report.status) &&
+      (!query || [report.gameName, report.gameId, reportReasons[report.reason], report.details].filter(Boolean)
+        .some(value => value.toLowerCase().includes(query))));
+    return entries.length ? entries.map(reportCard).join('') : '<div class="empty">No matching reports.</div>';
+  }
+
+  function reportTabs() {
+    return [['active', 'Needs review'], ['testing', 'In Test Lab'], ['closed', 'Closed']].map(([group, label]) =>
+      `<button class="btn" data-report-group="${group}" aria-pressed="${reportGroup === group}">${label} <span>${fmt(state.reports.filter(report => reportGroups[group].includes(report.status)).length)}</span></button>`
+    ).join('');
+  }
+
+  function reports() {
+    return `<div class="report-tools"><div id="reportGroups" class="report-groups" role="group" aria-label="Filter by report status">${reportTabs()}</div>
+      <input id="reportSearch" class="field" type="search" aria-label="Search reports" placeholder="Search reports" value="${escape(reportQuery)}"></div>
+      ${!state.reportReviewAvailable && !state.reportsUnavailable ? '<p class="muted">Review decisions and reporter notifications require the Oracle backend update.</p>' : ''}
+      <div class="report-list" id="reportList">${reportList()}</div>`;
+  }
+
+  function emailOutcome(text, failures) {
+    return failures ? text + ' Email could not be sent to ' + fmt(failures) + (failures === 1 ? ' reporter.' : ' reporters.') : text;
+  }
+
+  async function refreshReports() {
+    setReports(await api('/admin/reports', { cache: 'no-store' }));
+    if (state.view === 'reports' && $('reportList')) {
+      $('reportGroups').innerHTML = reportTabs();
+      $('reportList').innerHTML = reportList();
+    }
+  }
+
+  function openReportTest(game) {
+    const stage = catalogReview(game.id)?.stage;
+    if (stage === 'testing') {
+      const url = new URL(location.href);
+      url.searchParams.set('test', game.id);
+      history.replaceState({}, '', url);
+    }
+    navigate(stage === 'issues' || stage === 'ready' ? stage : 'test');
+  }
+
+  function bindReports() {
+    if (!$('reportList')) return;
+    $('reportGroups').onclick = (event) => {
+      const button = event.target.closest('[data-report-group]');
+      if (!button) return;
+      reportGroup = button.dataset.reportGroup;
+      $('reportGroups').querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+      $('reportList').innerHTML = reportList();
+    };
+    $('reportSearch').oninput = (event) => {
+      reportQuery = event.target.value;
+      $('reportList').innerHTML = reportList();
+    };
+    $('reportList').onclick = (event) => {
+      const button = event.target.closest('[data-report-action]');
+      if (!button || button.disabled) return;
+      const report = state.reports.find(item => item.id === button.dataset.reportId);
+      if (!report) return;
+      const game = reportTarget(report);
+      const action = button.dataset.reportAction;
+      if (action === 'view-test' && game) { openReportTest(game); return; }
+      run(async () => {
+        button.disabled = true;
+        try {
+          const result = await api('/admin/reports/' + encodeURIComponent(report.id) + '/review', {
+            method: 'POST',
+            body: JSON.stringify({ action, gameId: game?.id }),
+          });
+          if (action === 'test') {
+            await refresh();
+            openReportTest(game);
+            message('Issue confirmed. This game is hidden from the public catalog while it’s in Test Lab.');
+          } else {
+            await refreshReports();
+            message(emailOutcome('Report closed. The player was notified in their inbox.', result.emailFailed), Boolean(result.emailFailed));
+          }
+        } finally { button.disabled = false; }
+      });
+    };
+  }
+
+  async function playReport(id) {
+    const report = state.reports.find(item => item.id === id);
+    const game = report && reportTarget(report);
+    if (!canPlayReport(game) || !reportGroups.active.includes(report.status)) {
+      throw new Error('This report no longer has a playable game to review.');
+    }
+    const url = new URL(location.href);
+    url.searchParams.delete('playReport');
+    history.replaceState({}, '', url);
+    if (state.reportReviewAvailable) {
+      await api('/admin/reports/' + encodeURIComponent(id) + '/review', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'start' }),
+      });
+    }
+    await playTestGame(game);
+  }
   function settings() {const s=state.settings;return `<form id="settingsForm" class="panel stack"><label>Site name<input class="field" name="siteName" value="${escape(s.siteName||'Jarcade')}"></label><label>Site description<textarea class="field" name="siteDesc">${escape(s.siteDesc||'')}</textarea></label><label><input type="checkbox" name="maintenanceMode" ${s.maintenanceMode?'checked':''}> Maintenance mode</label><p class="muted">These values are saved to platform settings. The public site must consume each setting before it can affect the visitor experience.</p><button class="btn primary">Save settings</button></form>`;}
   function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(g.name)}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`${g.status!=='rejected'?`<button class="btn" data-test="${escape(g.id)}">Test game</button>`:''} ${state.role==='super_admin'?`${['pending','issues','ready'].includes(g.status)?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button>`:''} <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
   function policy(id) { const g=[...state.catalog,...state.uploads].find(x=>x.id===id);const p=state.policies[id]||{status:'active',ageRating:0};$('detailBody').innerHTML=`<p class="eyebrow">CATALOG CONTROL</p><h2>${escape(g?.name||id)}</h2><form id="policyForm" class="stack"><label>Visibility<select class="field" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="paused" ${p.status==='paused'?'selected':''}>Paused / hidden</option><option value="blocked" ${p.status==='blocked'?'selected':''}>Blocked</option></select></label><label>Age label<select class="field" name="ageRating">${[0,13,16,18].map(n=>`<option value="${n}" ${p.ageRating===n?'selected':''}>${n?n+'+':'All ages'}</option>`).join('')}</select></label><label>Internal reason<input class="field" name="reason" maxlength="500" value="${escape(p.reason||'')}"></label><p class="muted">Age labels are informational until player age verification is implemented.</p><button class="btn primary">Save catalog control</button></form>`;$('detail').showModal();$('policyForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{await api('/admin/catalog/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status:f.get('status'),ageRating:Number(f.get('ageRating')),reason:f.get('reason')})});$('detail').close();await refresh();message('Game visibility updated.');});}; }
@@ -414,7 +596,7 @@
     if($('search')) $('search').oninput=()=>{$('catalogTable').innerHTML=catalogTable([...state.catalog.map(g=>({...g,policy:state.policies[g.id]||{status:'active'}})),...state.uploads.filter(g=>g.status==='approved').map(g=>({...g,source:'Community',policy:state.policies[g.id]||{status:'active'}}))]);document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(...b.dataset.detail.split(':')));document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>policy(b.dataset.policy));bindDeleteGame();bindBundledDelete();};
     if($('statusFilter')) $('statusFilter').onchange=()=>$('search').dispatchEvent(new Event('input'));
     if($('peopleSearch')) $('peopleSearch').oninput=e=>{ $('peopleTable').innerHTML=userTable(state.users.filter(u=>[u.email,u.display].join(' ').toLowerCase().includes(e.target.value.toLowerCase()))); document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user)); };
-    document.querySelectorAll('.report-status').forEach(el=>el.onchange=()=>run(async()=>{await api('/admin/reports/'+encodeURIComponent(el.dataset.id),{method:'PATCH',body:JSON.stringify({status:el.value})});await refresh();message('Report updated.');}));
+    bindReports();
     if($('settingsForm')) $('settingsForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);await api('/admin/settings',{method:'PUT',body:JSON.stringify({...state.settings,siteName:String(f.get('siteName')||''),siteDesc:String(f.get('siteDesc')||''),maintenanceMode:f.has('maintenanceMode')})});await refresh();message('Settings saved.');});};
     if ($('publishSelected')) $('publishSelected').onclick = () => run(async () => {
       const ids = [...document.querySelectorAll('.publish-check:checked')].map(input => input.value);
@@ -440,5 +622,8 @@
     bindTestReports();
   }
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.view));$('refresh').onclick=()=>run(refresh);$('menuToggle').onclick=()=>document.querySelector('.rail').classList.toggle('open');$('closeDetail').onclick=()=>$('detail').close();
-  (async()=>{try{if(!token())throw new Error('Sign in to Jarcade before opening the control room.');await window.JarcadeAuth?.selectHealthyApi?.();const info=await api('/admin/me');state.role=info.role;$('roleLabel').textContent=info.role==='super_admin'?'SUPER ADMIN':'ADMIN · TESTING';document.querySelectorAll('.super-only').forEach(x=>x.hidden=info.role!=='super_admin');$('gate').hidden=true;$('app').hidden=false;await refresh();const initial=new URLSearchParams(location.search).get('view');if(initial&&labels[initial])navigate(initial);}catch(e){$('gate').innerHTML='<h1>Control room unavailable</h1><p>'+escape(e.message)+'</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';}})();
+  window.addEventListener('focus', () => {
+    if (state.role === 'super_admin' && state.view === 'reports') run(refreshReports);
+  });
+  (async()=>{try{if(!token())throw new Error('Sign in to Jarcade before opening the control room.');await window.JarcadeAuth?.selectHealthyApi?.();const info=await api('/admin/me');state.role=info.role;$('roleLabel').textContent=info.role==='super_admin'?'SUPER ADMIN':'ADMIN · TESTING';document.querySelectorAll('.super-only').forEach(x=>x.hidden=info.role!=='super_admin');$('gate').hidden=true;$('app').hidden=false;await refresh();const params=new URLSearchParams(location.search);const initial=params.get('view');if(initial&&labels[initial])navigate(initial);if(params.has('playReport')&&state.role==='super_admin')await run(()=>playReport(params.get('playReport')));}catch(e){$('gate').innerHTML='<h1>Control room unavailable</h1><p>'+escape(e.message)+'</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';}})();
 })();

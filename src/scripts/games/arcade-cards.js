@@ -64,6 +64,9 @@
     if (game.uploadId) card.dataset.uploadId = game.uploadId;
     else {
       card.dataset.reportJar = game.jar || game.playArgs?.[0] || '';
+      const registryGame = window.JarcadePublished?.find(card.dataset.reportJar);
+      card.dataset.reportGameId = registryGame?.id ||
+        (game.archived ? window.JarcadePublished?.catalogEntryId(game.category, game.name) : '') || '';
       if (game.playArgs?.length) play.dataset.playArgs = JSON.stringify(game.playArgs);
     }
     if (options.savedId) card.dataset.starKey = options.savedId;

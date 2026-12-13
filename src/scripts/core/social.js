@@ -9,6 +9,8 @@
   const REPORT_KEY_PREFIX = 'jarcadeReportedGame:';
   const CARD_SELECTOR = '.game, .catalog-card, .upload-game';
   const sessionReports = new Set();
+  let reportHistory = null;
+  let reportSyncVersion = 0;
 
   // In-memory friends from GET /api/friends (not localStorage)
   let friendsCache = [];
@@ -208,8 +210,8 @@
     const name = card.querySelector('.name')?.textContent?.trim() || 'this game';
     const userId = card.dataset.userId || card.dataset.uploaderId || OFFICIAL_ID;
     const uploadId = card.dataset.uploadId;
-    const id = uploadId || card.dataset.gameId || card.dataset.gameName || name;
-    const key = uploadId ? `upload:${uploadId}` : `catalog:${card.dataset.reportJar || id}`;
+    const id = uploadId || card.dataset.reportGameId || card.dataset.gameId || card.dataset.gameName || name;
+    const key = uploadId ? `upload:${uploadId}` : `catalog:${card.dataset.reportJar || name}`;
     return { name, id, userId, key };
   }
 
@@ -217,8 +219,12 @@
     return REPORT_KEY_PREFIX + JSON.stringify([String(userId), gameKey]);
   }
 
-  function hasReported(userId, gameKey) {
-    const key = reportStorageKey(userId, gameKey);
+  function hasReported(userId, game) {
+    if (reportHistory?.userId === userId) {
+      return reportHistory.ids.has(game.id) ||
+        reportHistory.legacy.has(JSON.stringify([game.userId || OFFICIAL_ID, game.name]));
+    }
+    const key = reportStorageKey(userId, game.key);
     try {
       return sessionReports.has(key) || localStorage.getItem(key) === '1';
     } catch {
@@ -227,15 +233,39 @@
   }
 
   function updateReportFlags(root = document) {
-    const userId = isLoggedIn() ? currentUserId() : '';
+    const userId = isLoggedIn() ? String(currentUserId()) : '';
     root.querySelectorAll('.card-report').forEach((button) => {
-      const { key } = gameFromCard(button.closest(CARD_SELECTOR));
-      const reported = !!userId && !!key && hasReported(userId, key);
+      const game = gameFromCard(button.closest(CARD_SELECTOR));
+      const reported = !!userId && !!game.key && hasReported(userId, game);
       button.classList.toggle('is-reported', reported);
       button.title = reported ? 'Already reported. Report another issue' : 'Report this game';
       if (reported) button.setAttribute('aria-description', 'You already reported this game.');
       else button.removeAttribute('aria-description');
     });
+  }
+
+  async function syncReportFlags() {
+    const version = ++reportSyncVersion;
+    const userId = isLoggedIn() ? String(currentUserId()) : '';
+    updateReportFlags();
+    if (!userId) {
+      reportHistory = null;
+      return;
+    }
+    try {
+      const { games } = await api('/reports', { cache: 'no-store' });
+      if (version !== reportSyncVersion || String(currentUserId()) !== userId || !Array.isArray(games)) return;
+      reportHistory = { userId, ids: new Set(), legacy: new Set() };
+      for (const game of games) {
+        reportHistory.ids.add(game.gameId);
+        if (game.gameId === game.gameName) {
+          reportHistory.legacy.add(JSON.stringify([game.uploaderId || OFFICIAL_ID, game.gameName]));
+        }
+      }
+      updateReportFlags();
+    } catch {
+      // Keep the last confirmed state if the older API or the network is unavailable.
+    }
   }
 
   async function submitReport({ gameId, gameName, reportKey, uploaderId, reason, details }) {
@@ -245,7 +275,8 @@
       window.location.href = 'login.html';
       return false;
     }
-    const key = reportStorageKey(currentUserId(), reportKey);
+    const reporter = String(currentUserId());
+    const key = reportStorageKey(reporter, reportKey);
     await api('/reports', {
       method: 'POST',
       body: JSON.stringify({
@@ -261,7 +292,8 @@
     } catch {
       sessionReports.add(key);
     }
-    updateReportFlags();
+    if (reportHistory?.userId === reporter) reportHistory.ids.add(gameId || gameName);
+    syncReportFlags();
     return true;
   }
 
@@ -447,13 +479,16 @@
   function boot() {
     bindCardActions();
     ensureReportModal();
-    updateReportFlags();
-    document.addEventListener('jarcade:auth-changed', () => updateReportFlags());
+    syncReportFlags();
+    document.addEventListener('jarcade:auth-changed', syncReportFlags);
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted) updateReportFlags();
+      if (event.persisted) syncReportFlags();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncReportFlags();
     });
     window.addEventListener('storage', (event) => {
-      if (event.key === null || event.key.startsWith(REPORT_KEY_PREFIX)) updateReportFlags();
+      if (event.key === null || event.key.startsWith(REPORT_KEY_PREFIX)) syncReportFlags();
     });
     const run = () => {
       syncFriendUploadNotifications().catch(() => {});

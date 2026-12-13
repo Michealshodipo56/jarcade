@@ -11,6 +11,8 @@
     game_upload: { category: 'games', icon: 'fa-gamepad', system: false },
     upload_published: { category: 'games', icon: 'fa-circle-check', system: true },
     upload_rejected: { category: 'games', icon: 'fa-circle-xmark', system: true },
+    report_dismissed: { category: 'games', icon: 'fa-flag', system: true },
+    report_resolved: { category: 'games', icon: 'fa-circle-check', system: true },
     friend: { category: 'social', icon: 'fa-user-plus', system: false },
   };
 
@@ -197,6 +199,13 @@
       const game = n.game?.name || 'Your submission';
       const published = n.type === 'upload_published';
       const message = published ? `Published on Jarcade: ${game}` : `Submission rejected: ${game}`;
+      return { html: escapeHtml(message), plain: message };
+    }
+    if (n.type === 'report_dismissed' || n.type === 'report_resolved') {
+      const game = n.game?.name || 'the game';
+      const message = n.type === 'report_resolved'
+        ? `We fixed the reported issue with ${game} and returned it to Jarcade. Thanks for your report.`
+        : `We tested ${game} and couldn’t reproduce the issue. It’s available to play. Thanks for your report.`;
       return { html: escapeHtml(message), plain: message };
     }
     if (n.type === 'game_upload') {
