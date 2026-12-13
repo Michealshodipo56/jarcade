@@ -395,15 +395,11 @@
 
   window.togglePassword = function (inputId, btn) {
     const input = document.getElementById(inputId);
-    const icon = btn.querySelector('i');
-    if (!input || !icon) return;
-    if (input.type === 'password') {
-      input.type = 'text';
-      icon.className = 'fa-regular fa-eye-slash';
-    } else {
-      input.type = 'password';
-      icon.className = 'fa-regular fa-eye';
-    }
+    if (!input) return;
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(visible));
+    btn.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
   };
 
   const params = new URLSearchParams(window.location.search);

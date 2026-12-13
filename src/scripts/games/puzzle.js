@@ -10,7 +10,7 @@
   const GRID = 4;           // 4×4 grid
   const TOTAL = GRID * GRID; // 16 tiles (15 numbered + 1 empty)
   const EMPTY_ID = 0;       // tile value 0 = the blank slot
-  const ANIM_MS = 180;      // match CSS transition duration
+  const ANIM_MS = 220;      // fallback when transitionend is unavailable
 
   /* ── State ──────────────────────────────────────────────── */
   // `board` is a flat array of 16 values [0..15].
@@ -26,13 +26,19 @@
   const shuffleBtn  = document.getElementById('puzzleShuffleBtn');
   const winBtn      = document.getElementById('puzzleWinShuffle');
 
-  if (!grid) return; // not on login page
+  if (!grid) return;
+  const puzzle = document.getElementById('authPuzzle');
+  const smallScreen = matchMedia('(max-width: 830px)');
+  if (puzzle) {
+    puzzle.open = !smallScreen.matches;
+    smallScreen.addEventListener('change', (event) => { puzzle.open = !event.matches; });
+  }
 
   /* ══════════════════════════════════════════════════════════
      SOLVABILITY
      A 15-puzzle shuffle is solvable iff:
-       • (inversions even)  AND  (blank on odd row from bottom: 2 or 4)
-       • (inversions odd)   AND  (blank on even row from bottom: 1 or 3)
+       • (inversions even)  AND  (blank on even row from bottom: 2 or 4)
+       • (inversions odd)   AND  (blank on odd row from bottom: 1 or 3)
      Row from bottom is 1-indexed (bottom row = row 1).
   ══════════════════════════════════════════════════════════ */
   function countInversions(arr) {
@@ -111,7 +117,7 @@
   function renderBoard() {
     grid.innerHTML = '';
     board.forEach((tileValue, idx) => {
-      const tile = document.createElement('div');
+      const tile = document.createElement(tileValue === EMPTY_ID ? 'div' : 'button');
       tile.classList.add('puzzle-tile');
       tile.dataset.idx = idx;
       tile.dataset.val = tileValue;
@@ -121,16 +127,10 @@
         tile.setAttribute('aria-hidden', 'true');
       } else {
         tile.style.backgroundPosition = bgPosition(tileValue);
-        tile.setAttribute('role', 'gridcell');
-        tile.setAttribute('tabindex', '0');
+        tile.type = 'button';
         tile.setAttribute('aria-label', `Tile ${tileValue}`);
+        tile.setAttribute('aria-disabled', String(!isAdjacent(idx, board.indexOf(EMPTY_ID))));
         tile.addEventListener('click', onTileClick);
-        tile.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onTileClick.call(tile, e);
-          }
-        });
       }
 
       grid.appendChild(tile);
@@ -180,24 +180,23 @@
     tileEl.classList.add('is-moving');
     tileEl.style.transform = `translate(${dx}px, ${dy}px)`;
 
-    tileEl.addEventListener('transitionend', function handler() {
-      tileEl.removeEventListener('transitionend', handler);
-      tileEl.classList.remove('is-moving');
-      tileEl.style.transform = '';
-
-      /* Commit move to state */
+    const restoreFocus = document.activeElement === tileEl;
+    let timer;
+    function finish() {
+      clearTimeout(timer);
+      tileEl.removeEventListener('transitionend', finish);
       [board[tileIdx], board[emptyIdx]] = [board[emptyIdx], board[tileIdx]];
-
-      /* Re-render DOM to match new state */
       renderBoard();
-
       isAnimating = false;
+      if (restoreFocus) grid.children[emptyIdx]?.focus({ preventScroll: true });
+      if (isSolvedState(board)) onWin();
+    }
 
-      /* Check win */
-      if (isSolvedState(board)) {
-        onWin();
-      }
-    }, { once: true });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else {
+      tileEl.addEventListener('transitionend', finish, { once: true });
+      timer = setTimeout(finish, ANIM_MS);
+    }
   }
 
   /* ══════════════════════════════════════════════════════════

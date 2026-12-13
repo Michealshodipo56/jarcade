@@ -5,18 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JARCADE — Sign In</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
-  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="arcade-tokens.css">
+  <link rel="stylesheet" href="login.css?v=player-pages">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
   <style>
     .auth-cta.is-loading { opacity: 0.75; pointer-events: none; }
   </style>
 </head>
-<body class="auth-page">
+<body class="auth-page arcade-auth auth-login-page">
 
   <div class="auth-frame" aria-hidden="true"></div>
 
@@ -24,18 +22,18 @@
     <div class="auth-card" id="authCard">
 
       <!-- ── LEFT: Auth panel ── -->
-      <aside class="auth-panel">
+      <main class="auth-panel">
         <div class="auth-panel-inner">
 
           <a href="index.html" class="auth-brand" aria-label="JARCADE home">
-            <img src="images/logo.webp" alt="JARCADE" class="auth-brand-logo">
+            <img src="images/icon.webp" alt="" class="auth-brand-logo"><span>Jarcade</span>
           </a>
 
           <div class="auth-mode-toggle" role="tablist" aria-label="Auth mode">
             <button type="button" class="auth-mode-btn is-active" id="tabLogin" role="tab"
-                    aria-selected="true" onclick="switchToLogin()">Login</button>
+                    aria-selected="true" aria-controls="loginForm" onclick="switchToLogin()">Login</button>
             <button type="button" class="auth-mode-btn" id="tabSignup" role="tab"
-                    aria-selected="false" onclick="switchToSignup()">Sign Up</button>
+                    aria-selected="false" aria-controls="signupForm" onclick="switchToSignup()">Sign Up</button>
           </div>
 
           <h1 class="auth-heading" id="authHeading">Welcome back</h1>
@@ -68,7 +66,7 @@
                        placeholder="••••••••••••" autocomplete="current-password" minlength="6">
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('loginPassword', this)">
-                  <i class="fa-regular fa-eye"></i>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m3 3 18 18"/></svg>
                 </button>
               </div>
             </div>
@@ -115,7 +113,7 @@
                        placeholder="At least 6 characters" autocomplete="new-password" minlength="6" required>
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('signupPassword', this)">
-                  <i class="fa-regular fa-eye"></i>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m3 3 18 18"/></svg>
                 </button>
               </div>
             </div>
@@ -127,7 +125,7 @@
                        placeholder="Repeat your password" autocomplete="new-password" minlength="6" required>
                 <button type="button" class="eye-toggle" aria-label="Show password"
                         onclick="togglePassword('signupConfirm', this)">
-                  <i class="fa-regular fa-eye"></i>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m3 3 18 18"/></svg>
                 </button>
               </div>
             </div>
@@ -193,19 +191,21 @@
           </p>
 
         </div>
-      </aside>
+      </main>
 
       <!-- ── RIGHT: Sliding puzzle panel ── -->
-      <div class="auth-visual" id="puzzlePanel">
+      <details class="auth-puzzle" id="authPuzzle" open>
+        <summary>Sliding puzzle</summary>
+        <div class="auth-visual" id="puzzlePanel" aria-labelledby="puzzleHeading">
         <div class="puzzle-header">
-          <span class="puzzle-title">Slide to Solve</span>
+          <h2 class="puzzle-title" id="puzzleHeading">Sliding puzzle</h2>
           <button type="button" class="puzzle-shuffle-btn" id="puzzleShuffleBtn" aria-label="Shuffle puzzle">
             <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
             Shuffle
           </button>
         </div>
         <div class="puzzle-wrapper">
-          <div class="puzzle-grid" id="puzzleGrid" role="grid" aria-label="15-tile sliding puzzle"></div>
+          <div class="puzzle-grid" id="puzzleGrid" role="group" aria-label="15-tile sliding puzzle"></div>
           <!-- Win overlay -->
           <div class="puzzle-win-overlay" id="puzzleWinOverlay" aria-live="polite" aria-hidden="true">
             <div class="puzzle-win-inner">
@@ -216,7 +216,8 @@
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </details>
 
     </div>
   </div>
@@ -226,8 +227,8 @@
   <script src="sw-register.js" defer></script>
   <script src="notifications.js"></script>
   <script src="ui-shell.js"></script>
-  <script src="auth.js"></script>
-  <script src="login.js"></script>
-  <script src="puzzle.js"></script>
+  <script src="auth.js?v=player-pages"></script>
+  <script src="login.js?v=player-pages"></script>
+  <script src="puzzle.js?v=player-pages"></script>
 </body>
 </html>
