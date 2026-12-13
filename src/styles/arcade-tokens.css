@@ -1,0 +1,36 @@
+/* Bebas Neue and Outfit are distributed under the SIL Open Font License. */
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("images/fonts/bebas-neue-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("images/fonts/outfit-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+}
+
+:root {
+  --arc-bg: #080c15;
+  --arc-panel: #111a29;
+  --arc-panel-raised: #172438;
+  --arc-line: #26354a;
+  --arc-text: #f1f7ff;
+  --arc-muted: #a7b8ce;
+  --arc-accent: #80dfff;
+  --arc-accent-strong: #27b9fa;
+  --arc-ink: #061727;
+  --arc-focus: #a9edff;
+  --arc-body-font: "Outfit", system-ui, sans-serif;
+  --arc-display-font: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  --arc-radius: 12px;
+  --arc-control: 44px;
+  --arc-fast: 140ms;
+  --arc-enter: 340ms;
+  --arc-ease: cubic-bezier(.22, .7, .3, 1);
+}

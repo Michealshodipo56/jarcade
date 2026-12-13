@@ -1,629 +1,367 @@
-/**
- * JARCADE dashboard — particles + soft hero slideshow
- */
-(function () {
+/* Dashboard discovery uses the shared catalog, community feed and game launcher. */
+(() => {
   'use strict';
 
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+  const byId = (id) => document.getElementById(id);
+  const search = byId('headerSearchInput');
+  const library = byId('arc-library');
+  const grid = byId('arc-games');
+  const filters = byId('arc-filters');
+  const more = byId('arc-more');
+  const stateMessage = byId('arc-games-state');
+  const featurePicks = byId('arc-feature-picks');
+  const featurePlay = byId('arc-feature-play');
+  const launchStatus = byId('arc-launch-status');
 
-  const SLIDE_META = [
-    { title: 'God of War', sub: 'Epic Norse action — classic J2ME betrayal awaits.', badge: 'Trending' },
-    { title: 'Gangstar Rio', sub: 'Open-world crime in the city of saints.', badge: 'Classic' },
-    { title: 'Dark Knight', sub: 'Save Gotham in this mobile legend.', badge: 'Action' },
-    { title: 'Featured Hit', sub: 'Rediscover the golden age of Java gaming.', badge: 'Featured' },
-    { title: 'PES 2020', sub: 'Pro Evolution Soccer — mobile football glory.', badge: 'Sports' },
-    { title: 'Asphalt 6', sub: 'Adrenaline racing, rebuilt for the browser.', badge: 'Racing' },
-    { title: 'Arcade Classic', sub: 'Pure nostalgia, zero installs.', badge: 'Arcade' },
-    { title: 'Strategy Pick', sub: 'Think fast. Play forever.', badge: 'Strategy' },
-    { title: 'Adventure', sub: 'Stories that defined an era of mobile.', badge: 'Adventure' },
-    { title: 'Call of Duty 2', sub: 'WWII mobile warfare, in your browser.', badge: 'Shooter' },
-  ];
+  const PAGE_SIZE = 12;
+  const featuredArt = new Map([
+    ['asphalt_nitro_259440', { src: 'images/asphalt-nitro.webp', position: '58% 22%' }],
+    ['nova_3_261193', { src: 'images/nova.webp', position: '66% 30%' }],
+    ['spider-man_39c2xapj', { src: 'images/spider-man.webp', position: '63% 35%' }],
+  ]);
+  const genreColors = {
+    racing: '#20425e', adventure: '#574734', action: '#4d2d46',
+    shooting: '#2e3970', simulation: '#335352', strategy: '#29404e',
+  };
 
-  const SPOTLIGHT_POOL = [
-    {
-      title: 'God of War',
-      img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
-      tone: 'cyan',
-      playArgs: ['godofwar2.jar', 'GOWMIDlet', 'size-240x320'],
-    },
-    {
-      title: 'Gangstar Rio',
-      img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
-      tone: 'sky',
-      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
-    },
-    {
-      title: 'Batman',
-      img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
-      tone: 'cyan',
-      playArgs: ['batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320'],
-    },
-    {
-      title: 'PES 2020',
-      img: 'images/images (5).jfif',
-      tone: 'teal',
-      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
-    },
-    {
-      title: 'Asphalt 6',
-      img: 'images/images (6).jfif',
-      tone: 'gold',
-      playArgs: ['asphalt_6_adrenalin_480x800_260848.jar', 'GloftASP6', 'size-480x800'],
-    },
-    {
-      title: 'Black Myth',
-      img: 'https://upload.wikimedia.org/wikipedia/en/c/c5/Black_Myth_Wukong_cover_art.jpg',
-      tone: 'teal',
-      playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],
-    },
-    {
-      title: 'Call of Duty 2',
-      img: 'images/game10.jpg',
-      tone: 'sky',
-      playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
-    },
-    {
-      title: "Assassin's Creed",
-      img: "images/Assassin's_Creed.webp",
-      tone: 'gold',
-      playArgs: ['assassins_creed_258756.jar', 'GloftASCR', 'size-480x800'],
-    },
-    {
-      title: 'GTA Mobile',
-      img: 'java/img/gta.png',
-      tone: 'gold',
-      playArgs: ['gta.jar', 'SaintsRow2', 'size-240x320'],
-    },
-    {
-      title: 'Gangstar Vegas',
-      img: 'images/images (2).jfif',
-      tone: 'sky',
-      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
-    },
-    {
-      title: 'Arcade Hit',
-      img: 'images/images (7).jfif',
-      tone: 'cyan',
-      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
-    },
-  ];
+  let catalog = [];
+  let selection = 'all';
+  let visibleLimit = PAGE_SIZE;
+  let ready = false;
+  let featured = [];
+  let featureId = '';
+  let launchInProgress = false;
+  let historyLoading = false;
+  let historySignature = "";
+  const cards = new Map();
 
-  const TONES = ['cyan', 'sky', 'gold', 'teal'];
-
-  function shuffle(list) {
-    const arr = list.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+  function genreLabel(category) {
+    return category.replace(/[-_]/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
   }
 
-  function playSpotlightGame(game) {
-    if (typeof window.requestPlayGame === 'function') {
-      window.requestPlayGame(...game.playArgs);
+  function makeButton(text, cssClass) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = cssClass;
+    button.textContent = text;
+    return button;
+  }
+
+  function coverImage(image, game, artwork = '') {
+    const thumb = window.JarcadeStorage.thumbSrc(game);
+    image.addEventListener('error', () => {
+      if (artwork && image.getAttribute('src') === artwork && thumb !== artwork) image.src = thumb;
+      else window.JarcadeStorage.onThumbError(image, game.name);
+    });
+    image.src = artwork || thumb;
+  }
+
+  async function launchGame(game, trigger) {
+    if (!game || launchInProgress) return;
+    launchInProgress = true;
+    trigger.setAttribute('aria-busy', 'true');
+    launchStatus.textContent = `Preparing ${game.name}…`;
+    try {
+      if (game.uploadId) await window.JarcadeUploads.play(game.uploadId);
+      else await window.requestPlayGame(...game.playArgs);
+    } catch {
+      window.showNotification?.('Could not open this game. Try again.', 'error');
+    } finally {
+      trigger.removeAttribute('aria-busy');
+      launchStatus.textContent = '';
+      launchInProgress = false;
+    }
+  }
+
+  function renderFeature(game) {
+    const visual = byId('arc-feature-visual');
+    const meta = byId('arc-feature-meta');
+    featureId = game?.key || '';
+    visual.replaceChildren();
+    byId('arc-feature-title').textContent = game?.name || 'The arcade';
+    byId('arc-feature-desc').textContent = game?.description || 'Discover classic Java games you can play in your browser.';
+    meta.hidden = !game;
+    featurePlay.hidden = !game;
+    if (game) {
+      const art = featuredArt.get(game.id);
+      const image = document.createElement('img');
+      image.alt = '';
+      image.decoding = 'async';
+      image.fetchPriority = 'high';
+      if (!art) image.className = 'arc-feature-thumb';
+      visual.style.setProperty('--arc-art-position', art?.position || '');
+      coverImage(image, game, art?.src);
+      visual.append(image);
+      meta.textContent = [genreLabel(game.category), game.publisher || (game.uploadId ? 'Community upload' : 'Java ME')].join(' · ');
+      featurePlay.setAttribute('aria-label', `Play ${game.name}`);
+    }
+    Array.from(featurePicks.children).forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.gameKey === featureId));
+    });
+  }
+
+  function refreshFeature() {
+    const official = catalog.filter((game) => !game.uploadId);
+    const curated = Array.from(featuredArt.keys())
+      .map((id) => official.find((game) => game.id === id)).filter(Boolean);
+    const fallback = official.length ? official : catalog;
+    const next = [...curated, ...fallback.filter((game) => !curated.includes(game))].slice(0, 3);
+    if (next.map(({ key }) => key).join() === featured.map(({ key }) => key).join()
+      && (next.length || ready && byId('arc-feature-desc').textContent !== 'Loading the arcade library…')) return;
+    featured = next;
+    featurePicks.replaceChildren();
+    featurePicks.hidden = featured.length < 2;
+    featurePicks.style.setProperty('--arc-picks', featured.length);
+    for (const game of featured) {
+      const button = makeButton('', 'arc-pick');
+      button.dataset.gameKey = game.key;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      coverImage(image, game, featuredArt.get(game.id)?.src);
+      const name = document.createElement('span');
+      name.textContent = game.name;
+      button.append(image, name);
+      button.addEventListener('click', () => renderFeature(game));
+      featurePicks.append(button);
+    }
+    renderFeature(featured.find((game) => game.key === featureId) || featured[0]);
+  }
+
+  function gameCard(game) {
+    const signature = JSON.stringify([game.name, game.userId, game.category, game.thumbnail, game.thumb, game.playArgs]);
+    const previous = cards.get(game.key);
+    if (previous?.signature === signature) return previous.card;
+    const card = byId('arc-game-card').content.firstElementChild.cloneNode(true);
+    const play = card.querySelector('.play-overlay');
+    const image = play.querySelector('img');
+    const art = featuredArt.get(game.id);
+    card.dataset.category = game.category;
+    card.dataset.userId = game.userId || 'jarcade';
+    card.style.setProperty('--arc-card-color', genreColors[game.category] || '#25476c');
+    coverImage(image, game, art?.src);
+    if (art) {
+      play.dataset.landscape = '';
+      play.style.setProperty('--arc-art-position', art.position);
+    }
+    if (game.uploadId) card.dataset.uploadId = game.uploadId;
+    else play.dataset.playArgs = JSON.stringify(game.playArgs);
+    play.setAttribute('aria-label', `Play ${game.name}`);
+    play.addEventListener('click', () => launchGame(game, play));
+    card.querySelector('.name').textContent = game.name;
+    card.querySelector('.arc-game-genre').textContent = genreLabel(game.category) + (game.uploadId ? ' · Community' : '');
+    card.querySelector('.card-uploader').href = `profile.html?user=${encodeURIComponent(card.dataset.userId)}`;
+    const star = card.querySelector('.card-rating');
+    const heart = card.querySelector('.favourite-icon');
+    star.setAttribute('aria-label', `Star ${game.name}`);
+    heart.setAttribute('aria-label', `Save ${game.name} to favourites`);
+    card.querySelector('.card-report').setAttribute('aria-label', `Report ${game.name}`);
+    star.addEventListener('click', () => window.incrementVote(star));
+    heart.addEventListener('click', () => window.toggleFavourite(heart));
+    cards.set(game.key, { signature, card });
+    return card;
+  }
+
+  function renderLibrary() {
+    const query = search.value.trim().toLocaleLowerCase();
+    byId('arc-home-content').hidden = !!query;
+    const matches = catalog.filter((game) => (
+      (selection === 'all' || game.category === selection) &&
+      (!query || [game.name, genreLabel(game.category), game.publisher, game.description, game.uploadId && 'Community'].filter(Boolean)
+        .some((text) => text.toLocaleLowerCase().includes(query)))
+    ));
+    const nodes = matches.slice(0, visibleLimit).map(gameCard);
+    const current = Array.from(grid.children);
+    if (nodes.length !== current.length || nodes.some((node, index) => node !== current[index])) {
+      const focused = document.activeElement;
+      grid.replaceChildren(...nodes);
+      if (grid.contains(focused)) focused.focus({ preventScroll: true });
+      window.initializeGameVotes(grid);
+    }
+    grid.setAttribute('aria-busy', String(!ready));
+    byId('arc-count').textContent = ready
+      ? `${matches.length} ${matches.length === 1 ? 'game' : 'games'}`
+      : '';
+    stateMessage.hidden = !!nodes.length;
+    more.hidden = matches.length <= visibleLimit;
+    if (nodes.length) return;
+
+    let message = 'Loading games…';
+    if (ready) message = query || selection !== 'all'
+      ? 'No games match your search and filters.'
+      : 'No games are available right now.';
+    const copy = document.createElement('p');
+    copy.textContent = message;
+    stateMessage.replaceChildren(copy);
+    if (ready) {
+      const reset = makeButton(query || selection !== 'all' ? 'Clear filters' : 'Reload library', 'arc-button arc-secondary');
+      reset.addEventListener('click', () => {
+        if (!query && selection === 'all') {
+          window.location.reload();
+          return;
+        }
+        search.value = '';
+        setGenre('all');
+        goToLibrary();
+      });
+      stateMessage.append(reset);
+    }
+  }
+
+  function setGenre(category) {
+    selection = category;
+    visibleLimit = PAGE_SIZE;
+    Array.from(filters.children).forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.genre === category));
+    });
+    renderLibrary();
+  }
+
+  function renderGenres() {
+    const genres = ['all', ...new Set(catalog.map((game) => game.category).filter(Boolean).sort())];
+    if (!genres.includes(selection)) selection = 'all';
+    if (genres.map(String).join() === Array.from(filters.children, (button) => button.dataset.genre).join()) return;
+    filters.replaceChildren();
+    for (const genre of genres) {
+      const button = makeButton(genre === 'all' ? 'All games' : genreLabel(genre), 'arc-button arc-filter');
+      button.dataset.genre = genre;
+      button.setAttribute('aria-pressed', String(selection === genre));
+      button.addEventListener('click', () => setGenre(genre));
+      filters.append(button);
+    }
+  }
+
+  function renderHistory() {
+    const section = byId('arc-history');
+    const signedIn = window.JarcadeAuth.isLoggedIn();
+    const recent = (window.getRecentPlays?.() || []).map((entry) => {
+      const uploadId = String(entry.gameId || '').startsWith('upload-')
+        ? entry.gameId.slice(7)
+        : String(entry.play || '').match(/JarcadeUploads\s*\.play\(['"]([^'"]+)/)?.[1];
+      const official = window.JarcadePublished.find(entry.jar);
+      return catalog.find((game) => uploadId ? game.uploadId === uploadId : official && game.id === official.id);
+    }).filter(Boolean);
+    const signature = JSON.stringify([signedIn, historyLoading, recent.map((game) => game.key)]);
+    if (signature === historySignature) return;
+    historySignature = signature;
+    const heading = document.createElement('div');
+    heading.className = 'arc-section-heading';
+    heading.innerHTML = '<h2 id="arc-history-title">Continue playing</h2>';
+    section.replaceChildren(heading);
+    if (signedIn && recent.length) {
+      const list = document.createElement('div');
+      list.className = 'arc-history-list';
+      for (const game of [...new Set(recent)].slice(0, 3)) {
+        const button = makeButton('', 'arc-button arc-history-entry');
+        const image = document.createElement('img');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        coverImage(image, game);
+        const name = document.createElement('span');
+        name.textContent = game.name;
+        button.innerHTML = '<svg class="arc-icon" aria-hidden="true"><use href="#arc-play"/></svg>';
+        button.prepend(image, name);
+        button.setAttribute('aria-label', `Play ${game.name} again`);
+        button.addEventListener('click', () => launchGame(game, button));
+        list.append(button);
+      }
+      section.append(list);
       return;
     }
-    if (typeof window.openChoiceModal === 'function') {
-      window.openChoiceModal(...game.playArgs);
+    const empty = document.createElement('div');
+    empty.className = 'arc-history-empty';
+    empty.innerHTML = '<svg class="arc-icon" aria-hidden="true"><use href="#arc-clock"/></svg>';
+    const copy = document.createElement('span');
+    copy.textContent = !signedIn ? 'Sync your play history across devices.'
+      : historyLoading ? 'Loading your play history…' : 'Games you play will appear here.';
+    empty.append(copy);
+    if (!signedIn) {
+      const signIn = document.createElement('a');
+      signIn.className = 'arc-text-link';
+      signIn.href = 'login.html';
+      signIn.textContent = 'Sign in';
+      empty.append(signIn);
     }
+    section.append(empty);
   }
 
-  function renderSpotlightCard(game, index) {
-    const tone = game.tone || TONES[index % TONES.length];
-    const starKey = game.playArgs?.[0] ? `jar-${String(game.playArgs[0]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}` : '';
-    return `
-      <article class="spot-card" data-tone="${tone}" data-spot-index="${index}" data-star-key="${starKey}">
-        <div class="spot-top">
-          <h3 class="spot-title">${game.title}</h3>
-          <span class="spot-count" data-star-count><i class="fa-solid fa-star"></i> 0</span>
-        </div>
-        <div class="spot-art">
-          <img loading="lazy" src="${game.img}" alt="${game.title}">
-        </div>
-        <button type="button" class="spot-play">
-          <i class="fa-solid fa-play"></i> Play
-        </button>
-      </article>
-    `;
-  }
-
-  async function syncSpotlightStars(container) {
-    if (!container) return;
-    const cards = [...container.querySelectorAll('.spot-card[data-star-key]')];
-    const ids = cards.map((c) => c.dataset.starKey).filter(Boolean);
-    if (!ids.length) return;
-
-    let map = {};
-    if (typeof window.fetchStarStats === 'function') {
-      const stats = await window.fetchStarStats(ids);
-      map = stats.counts || {};
-    } else {
-      const apiBase = (window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
-      if (!apiBase) return;
-      try {
-        const headers = { Accept: 'application/json' };
-        const token = window.JarcadeAuth?.getToken?.();
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch(`${apiBase}/stars?ids=${encodeURIComponent(ids.join(','))}`, { headers });
-        if (!res.ok) return;
-        const data = await res.json();
-        (data.games || []).forEach((g) => { map[g.id] = Number(g.count) || 0; });
-      } catch {
-        return;
-      }
-    }
-
-    cards.forEach((card) => {
-      const el = card.querySelector('[data-star-count]');
-      if (el) el.innerHTML = `<i class="fa-solid fa-star"></i> ${map[card.dataset.starKey] || 0}`;
-    });
-  }
-
-  function initSpotlight() {
-    const container = document.getElementById('dashSpotlight');
-    if (!container) return;
-
-    const published = publishedCards().map((game, i) => ({
-      title: game.name,
-      img: game.img,
-      tone: TONES[i % TONES.length],
-      playArgs: game.playArgs,
+  function refreshCatalog() {
+    const official = window.JarcadePublished.all().filter((game) => game.jar && game.name)
+      .map((game) => ({
+        ...game,
+        key: `catalog:${game.id || game.jar}`,
+        category: game.category || 'general',
+        description: game.desc,
+        playArgs: [game.jar, game.className, game.canvasSize, ...(game.devices?.includes('mobile')
+          ? [game.jar, game.className, game.canvasSize] : [])],
+      }));
+    const community = (window.JarcadeUploads?.getAll() || []).map((game) => ({
+      ...game,
+      key: `upload:${game.id}`,
+      uploadId: game.id,
+      category: game.category || 'general',
     }));
-    const pool = (published.length ? published : SPOTLIGHT_POOL).filter(isVisibleCatalogCard);
-    const picks = shuffle(pool).slice(0, 4);
-    container._spotlightPicks = picks;
-    container.innerHTML = picks.map(renderSpotlightCard).join('');
-    container.dataset.playBound = 'false';
-    syncSpotlightStars(container);
-
-    if (container.dataset.spotClickBound !== 'true') {
-      container.dataset.spotClickBound = 'true';
-      container.addEventListener('click', (e) => {
-        const card = e.target.closest('.spot-card');
-        if (!card || card.classList.contains('is-unavailable')) return;
-        const index = Number(card.dataset.spotIndex);
-        const game = container._spotlightPicks?.[index];
-        if (game) playSpotlightGame(game);
-      });
+    catalog = [...official, ...community];
+    const keys = new Set(catalog.map((game) => game.key));
+    for (const key of cards.keys()) {
+      if (!keys.has(key)) cards.delete(key);
     }
-
-    initSpotlightAvailability();
+    renderGenres();
+    refreshFeature();
+    renderLibrary();
+    renderHistory();
   }
 
-  function initParticles() {
-    if (window.JarcadeDashParticles) {
-      window.JarcadeDashParticles.init('dashParticleCanvas');
-    }
+  function goToLibrary() {
+    library.scrollIntoView({ block: 'start' });
+    byId('arc-library-title').focus({ preventScroll: true });
   }
 
-  function ensureOverlay(slide, index) {
-    if (slide.querySelector('.slide-overlay')) return;
-
-    const meta = SLIDE_META[index] || SLIDE_META[0];
-    const overlay = document.createElement('div');
-    overlay.className = 'slide-overlay';
-    overlay.innerHTML = `
-      <span class="slide-badge">${meta.badge}</span>
-      <h2 class="slide-title">${meta.title}</h2>
-      <p class="slide-sub">${meta.sub}</p>
-      <button type="button" class="slide-cta" data-slide-cta>
-        <i class="fa-solid fa-play" aria-hidden="true"></i>
-        Play Now
-      </button>
-    `;
-    slide.appendChild(overlay);
-
-    const cta = overlay.querySelector('[data-slide-cta]');
-    if (cta) {
-      cta.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const trending = document.getElementById('trending');
-        if (trending) {
-          trending.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
-        }
-      });
-    }
+  async function refreshHistory() {
+    historyLoading = window.JarcadeAuth.isLoggedIn();
+    renderHistory();
+    await window.syncRecentPlaysFromServer?.();
+    historyLoading = false;
+    renderHistory();
   }
 
-  function initHeroSlideshow() {
-    const container = document.querySelector('.slideshow-container');
-    if (!container) return;
-
-    const slides = Array.from(container.querySelectorAll('.mySlides'));
-    const bars = Array.from(container.querySelectorAll('.slide-bar'));
-    if (!slides.length) return;
-
-    slides.forEach((slide, i) => ensureOverlay(slide, i));
-
-    let index = 0;
-    let timer = 0;
-    const DURATION = prefersReduced ? 6000 : 4000;
-
-    function show(i) {
-      slides.forEach((slide, n) => {
-        slide.classList.toggle('is-active', n === i);
-        slide.style.display = '';
-      });
-      bars.forEach((bar, n) => {
-        bar.classList.remove('active');
-        const fill = bar.querySelector('.slide-bar-fill');
-        if (fill) {
-          fill.style.animation = 'none';
-          // force reflow so animation can restart
-          void fill.offsetWidth;
-          fill.style.animation = '';
-        }
-        if (n === i) bar.classList.add('active');
-      });
-      index = i;
-    }
-
-    function next() {
-      show((index + 1) % slides.length);
-      timer = window.setTimeout(next, DURATION);
-    }
-
-    // Override legacy slideshow.js interval by freezing its display toggles
-    // after we take over with crossfade classes.
-    show(0);
-    timer = window.setTimeout(next, DURATION);
-
-    container.addEventListener('mouseenter', () => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = 0;
-      }
-    });
-
-    container.addEventListener('mouseleave', () => {
-      if (!timer) timer = window.setTimeout(next, DURATION);
-    });
-  }
-
-  function softReady() {
-    requestAnimationFrame(() => {
-      document.body.classList.add('is-ready');
-    });
-  }
-
-  function initPopularNav() {
-    const track = document.getElementById('popularScroll');
-    const prev = document.getElementById('prevPopularBtn');
-    const next = document.getElementById('nextPopularBtn');
-    if (!track) return;
-
-    const step = () => Math.min(320, Math.max(180, track.clientWidth * 0.7));
-
-    if (prev) {
-      prev.addEventListener('click', () => {
-        track.scrollBy({ left: -step(), behavior: prefersReduced ? 'auto' : 'smooth' });
-      });
-    }
-    if (next) {
-      next.addEventListener('click', () => {
-        track.scrollBy({ left: step(), behavior: prefersReduced ? 'auto' : 'smooth' });
-      });
-    }
-  }
-
-  const SCROLL_GAMES = [
-    {
-      name: 'God of War: Betrayal',
-      desc: 'Epic Norse adventure with Kratos in this classic J2ME action game.',
-      img: 'https://i.ytimg.com/vi/Lu4tU-phRtQ/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAOKftHsKRXybQ4JtWlNtNbmCffTA',
-      playArgs: ['godofwar2.jar', 'GOWMIDlet', 'size-240x320'],
-    },
-    {
-      name: 'Gangstar Rio',
-      desc: 'Explore the city of Rio de Janeiro in this open-world crime adventure.',
-      img: 'https://upload.wikimedia.org/wikipedia/en/7/75/Gangstar_Rio_City_of_Saints.png',
-      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
-    },
-    {
-      name: 'Batman: The Dark Knight',
-      desc: 'Become the Caped Crusader and save Gotham from the Joker.',
-      img: 'https://townsquare.media/site/442/files/2012/05/tdk-poster-1.jpg?w=780&q=75',
-      playArgs: ['batmannoki_8Qi8Psx7.jar', 'GloftTDKM', 'size-240x320'],
-    },
-    {
-      name: 'PES 2020',
-      desc: 'Experience realistic soccer gameplay and controls in PES mobile.',
-      img: 'images/images (5).jfif',
-      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
-    },
-    {
-      name: 'Asphalt 6: Adrenaline',
-      desc: 'The ultimate racing game for mobile returns with more speed!',
-      img: 'images/images (6).jfif',
-      playArgs: ['asphalt_6_adrenalin_480x800_260848.jar', 'GloftASP6', 'size-480x800'],
-    },
-    {
-      name: 'Black Myth: Wukong',
-      desc: 'Retro 8-bit action adventure inspired by the legendary Sun Wukong.',
-      img: 'images/images (8).jfif',
-      playArgs: ['wukong.jar', 'CMIDlet', 'size-240x320'],
-    },
-    {
-      name: 'Call of Duty 2',
-      desc: 'Intense WWII shooter adapted for classic mobile devices.',
-      img: 'images/game10.jpg',
-      playArgs: ['call_of_duty_2_240x320-9173.jar', 'CODII', 'size-240x320'],
-    },
-    {
-      name: 'The Avengers Mobile',
-      desc: "Play as Earth's mightiest heroes and stop Loki's invasion.",
-      img: 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg',
-      playArgs: ['the_avengers_touch_480x800_259321.jar', 'GloftAVEN', 'size-480x800'],
-    },
-    {
-      name: 'Thor: The Dark World',
-      desc: 'Wield Mjolnir as Thor and battle across the Nine Realms.',
-      img: 'https://m.media-amazon.com/images/I/91e-uBynkTL._AC_UF894,1000_QL80_.jpg',
-      playArgs: ['thor_the_dark_world_320x240_253099.jar', 'GloftTR2M', 'size-320x240', 'thor_the_dark_world_480x800_touch_192928.jar', 'GloftTR2M', 'size-480x800'],
-    },
-    {
-      name: 'Super Bomberman',
-      desc: 'Plant bombs strategically to clear blocks and blow up enemies.',
-      img: 'https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bomberman_box_front.jpg',
-      playArgs: ['super_bomberman_240x320-117069.jar', 'SB', 'size-240x320'],
-    },
-    {
-      name: 'Mafia Driver: NY',
-      desc: 'Test your precision driving and parking skills in the city.',
-      img: 'https://m.media-amazon.com/images/I/81xU+cQ65QL._AC_UF1000,1000_QL80_.jpg',
-      playArgs: ['xiii.jar', 'ParkingGameMidlet', 'size-240x320'],
-    },
-    {
-      name: "Scarlotti's Mafia War",
-      desc: 'Rise through the ranks of the underworld in this gritty action game.',
-      img: 'https://ps2media.ign.com/ps2/image/object/757/757154/MafiaWarsScarlotti.jpg',
-      playArgs: ['scarlottis_mafia_war_240x320_157342.jar', 'Family', 'size-240x320'],
-    },
-    {
-      name: 'GTA 5 Mobile (SR2)',
-      desc: 'Explore massive open streets, hijack cars and complete missions.',
-      img: 'java/img/gta.png',
-      playArgs: ['gta.jar', 'SaintsRow2', 'size-240x320'],
-    },
-    {
-      name: 'Gangstar Vegas',
-      desc: 'Build your empire in the neon-soaked streets of Vegas.',
-      img: 'images/images (2).jfif',
-      playArgs: ['gangstar_rio_city_touch_480x800.jar', 'GloftGRIO', 'size-480x800'],
-    },
-    {
-      name: "Assassin's Creed",
-      desc: 'Relive the Crusades as Altaïr in this Gameloft classic — stealth, parkour, and assassinations across the Holy Land.',
-      img: "images/Assassin's_Creed.webp",
-      jar: 'assassins_creed_258756.jar',
-      playArgs: ['assassins_creed_258756.jar', 'GloftASCR', 'size-480x800'],
-    },
-    {
-      name: 'Arcade Classic',
-      desc: 'Pure nostalgic action from the golden age of Java gaming.',
-      img: 'images/images (7).jfif',
-      playArgs: ['pes2020.jar', 'a', 'size-240x320'],
-    },
-  ];
-
-  const ACTION_GAMES = [
-    SCROLL_GAMES[6],  // COD2
-    SCROLL_GAMES[7],  // Avengers
-    SCROLL_GAMES[8],  // Thor
-    SCROLL_GAMES[14], // Assassin's Creed
-    SCROLL_GAMES[0],  // GOW
-    SCROLL_GAMES[2],  // Batman
-    SCROLL_GAMES[1],  // Gangstar
-    SCROLL_GAMES[9],  // Bomberman
-    SCROLL_GAMES[10], // Mafia Driver
-    SCROLL_GAMES[11], // Scarlotti
-    SCROLL_GAMES[12], // GTA
-    SCROLL_GAMES[5],  // Wukong
-    SCROLL_GAMES[4],  // Asphalt
-    SCROLL_GAMES[13], // Gangstar Vegas
-    SCROLL_GAMES[3],  // PES
-    SCROLL_GAMES[15], // Arcade Classic
-  ];
-
-  function catalogGameToCard(game) {
-    const mobile = (game.devices || []).includes('mobile');
-    const playArgs = mobile
-      ? [game.jar, game.className, game.canvasSize, game.jar, game.className, game.canvasSize]
-      : [game.jar, game.className, game.canvasSize];
-    return {
-      name: game.name,
-      desc: game.desc,
-      img: game.thumb,
-      jar: game.jar,
-      thumbnail: game.thumb,
-      playArgs,
-    };
-  }
-
-  function publishedCards() {
-    const list = window.JarcadePublished?.all?.() || [];
-    return list.map(catalogGameToCard);
-  }
-
-  function isVisibleCatalogCard(game) {
-    return [game.jar, game.playArgs?.[0], game.playArgs?.[3]]
-      .every(jar => !window.JarcadePublished?.isJarHidden?.(jar));
-  }
-
-  function isGamePlayable(game) {
-    if (!game?.playArgs?.length) return false;
-    if (window.JarcadePublished?.find?.(game.playArgs[0]) || window.JarcadePublished?.find?.(game.jar)) {
-      return true;
-    }
-    if (!window.JarcadeJars?.isLoaded?.()) return true;
-    return window.JarcadeJars.canPlay(...game.playArgs);
-  }
-
-  function escapeAttr(value) {
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;');
-  }
-
-  function renderGameCard(game) {
-    const name = escapeAttr(game.name);
-    const desc = escapeAttr(game.desc);
-    const img = escapeAttr(window.JarcadeStorage?.thumbSrc?.(game) || game.img);
-        const playable = isGamePlayable(game);
-    const playArgs = JSON.stringify(game.playArgs || []).replace(/"/g, '&quot;');
-    return `
-      <div class="game${playable ? '' : ' is-unavailable'}" data-user-id="jarcade">
-        <div class="game-img-div">
-          <img loading="lazy" src="${img}" alt="${name}" onerror="window.JarcadeStorage?.onThumbError(this, '${name}')">
-          <div class="play-overlay${playable ? '' : ' is-unavailable'}" data-play-args="${playArgs}" title="${playable ? 'Play' : 'Not available yet'}">
-            <i class="fa-solid fa-gamepad"></i>
-          </div>
-          <div class="card-rating" onclick="incrementVote(this); event.stopPropagation();">
-            <i class="fa-regular fa-star"></i>
-            <span class="count">0</span>
-          </div>
-        </div>
-        <div class="game-text">
-          <div class="name">${name}</div>
-          ${desc}
-          <div class="star">
-            ${window.JarcadeSocial?.metaActionsHTML?.({ userId: 'jarcade' }) || `
-            <div class="card-meta-actions">
-              <a class="card-meta-btn card-uploader" href="profile.html?user=jarcade" title="Uploader profile" aria-label="Uploader profile"><i class="fa-solid fa-user"></i></a>
-              <button type="button" class="card-meta-btn card-report" title="Report this game" aria-label="Report this game"><i class="fa-solid fa-flag"></i></button>
-            </div>`}
-            <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  function bindPlayOverlays(root) {
-    if (!root || root.dataset.playBound === 'true') return;
-    root.dataset.playBound = 'true';
-    root.addEventListener('click', (event) => {
-      const overlay = event.target.closest('.play-overlay[data-play-args]');
-      if (!overlay || overlay.classList.contains('is-unavailable')) return;
+  featurePlay.addEventListener('click', () => launchGame(featured.find(({ key }) => key === featureId), featurePlay));
+  byId('arc-feature-browse').addEventListener('click', (event) => {
+    event.preventDefault();
+    goToLibrary();
+  });
+  more.addEventListener('click', () => {
+    const previousCount = grid.childElementCount;
+    visibleLimit += PAGE_SIZE;
+    renderLibrary();
+    grid.children[previousCount]?.querySelector('.play-overlay')?.focus();
+  });
+  search.addEventListener('input', () => {
+    visibleLimit = PAGE_SIZE;
+    renderLibrary();
+    if (search.value.trim()) window.scrollTo(0, 0);
+  });
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
       event.preventDefault();
-      event.stopPropagation();
-      let args = [];
-      try {
-        args = JSON.parse(overlay.dataset.playArgs || '[]');
-      } catch {
-        return;
-      }
-      if (typeof window.requestPlayGame === 'function') {
-        window.requestPlayGame(...args);
-      }
-    });
-  }
-
-  function fillGameScroll(scrollId, games) {
-    const track = document.getElementById(scrollId);
-    if (!track) return;
-    const list = games.filter(isVisibleCatalogCard).slice(0, 16);
-    track.querySelectorAll('.game').forEach((node) => node.remove());
-    const seeMore = track.querySelector('.see-more-card');
-    const html = list.map(renderGameCard).join('');
-    if (seeMore) seeMore.insertAdjacentHTML('beforebegin', html);
-    else track.insertAdjacentHTML('beforeend', html);
-    bindPlayOverlays(track);
-    if (typeof window.initializeGameVotes === 'function') {
-      window.initializeGameVotes(track);
+      goToLibrary();
     }
-  }
+    if (event.key === 'Escape' && search.value) {
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
 
-  function initGameScrolls() {
-    const published = publishedCards();
-    const trending = published.length ? published : SCROLL_GAMES;
-    const action = published.length
-      ? published.filter((game) => {
-          const cat = window.JarcadePublished.find(game.playArgs?.[0])?.category;
-          return cat === 'action' || cat === 'adventure' || cat === 'shooting';
-        })
-      : ACTION_GAMES;
-    fillGameScroll('popularScroll', trending);
-    fillGameScroll('actionScroll', action.length ? action : trending);
-    fillGameScroll('newScroll', trending);
-  }
-
-  function initSpotlightAvailability() {
-    const container = document.getElementById('dashSpotlight');
-    if (!container || !window.JarcadeJars?.isLoaded?.()) return;
-    container.querySelectorAll('.spot-card').forEach((card) => {
-      const index = Number(card.dataset.spotIndex);
-      const picks = container._spotlightPicks || [];
-      const game = picks[index];
-      const available = game && isGamePlayable({ playArgs: game.playArgs });
-      card.classList.toggle('is-unavailable', !available);
-    });
-  }
-
-  function initTabs() {
-    const tabs = document.querySelectorAll('.dash-tab');
-    const targets = {
-      All: '#trending-head',
-      Popular: '#trending-head',
-      New: '#new',
-      Action: '#action',
-    };
-
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        tabs.forEach((t) => t.classList.remove('is-active'));
-        tab.classList.add('is-active');
-        const label = tab.textContent.trim();
-        const selector = targets[label];
-        const el = selector ? document.querySelector(selector) : null;
-        if (el) {
-          el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
-        }
-      });
-    });
-  }
-
-  function initFilterBtn() {
-    const btn = document.querySelector('.dash-filter-btn');
-    const headerSearch = document.getElementById('headerSearchInput');
-    if (!btn || !headerSearch) return;
-
-    btn.addEventListener('click', () => {
-      headerSearch.focus();
-      headerSearch.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'nearest' });
-    });
-  }
-
-  function init() {
-    initSpotlight();
-    softReady();
-    initParticles();
-    initPopularNav();
-    initTabs();
-    initFilterBtn();
-    window.setTimeout(initHeroSlideshow, 80);
-
-    const renderGames = () => {
-      initSpotlight();
-      initGameScrolls();
-      initSpotlightAvailability();
-    };
-
-    if (window.JarcadePublished?.load) window.JarcadePublished.load();
-    if (window.JarcadeJars?.load) window.JarcadeJars.load();
-
-    document.addEventListener('jarcade:jars-ready', renderGames);
-    document.addEventListener('jarcade:published-ready', renderGames);
-    renderGames();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  window.addEventListener('jarcade:uploads-changed', refreshCatalog);
+  document.addEventListener('jarcade:auth-changed', refreshHistory);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) refreshHistory();
+  });
+  window.JarcadePublished.load().finally(() => {
+    ready = true;
+    refreshCatalog();
+  });
+  renderHistory();
 })();

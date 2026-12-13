@@ -409,6 +409,7 @@ function setFavouriteState(element, isFavourite) {
   element.classList.toggle('fa-regular', !isFavourite);
   element.classList.toggle('fa-solid', isFavourite);
   element.classList.toggle('active', isFavourite);
+  if (element.tagName === 'BUTTON') element.setAttribute('aria-pressed', String(isFavourite));
 }
 
 function applyFavouriteHearts(scope) {
@@ -442,7 +443,10 @@ async function toggleFavourite(element) {
   const gameName = gameCard.querySelector('.name')?.innerText || 'Game';
   const gameImg = gameCard.querySelector('img')?.src || '';
   const playOverlay = gameCard.querySelector('.play-overlay');
-  const onclickAttr = playOverlay?.getAttribute('onclick') || '';
+  const uploadId = gameCard.dataset.uploadId;
+  const onclickAttr = uploadId && /^[\w-]+$/.test(uploadId)
+    ? `JarcadeUploads.play('${uploadId}')`
+    : playOverlay?.getAttribute('onclick') || '';
   let playArgs = null;
   if (playOverlay?.dataset.playArgs) {
     try {
@@ -672,6 +676,7 @@ function setVoteDisplay(counter, count, starred) {
   const star = counter.querySelector('i');
   const isStarred = !!starred;
 
+  if (counter.tagName === 'BUTTON') counter.setAttribute('aria-pressed', String(isStarred));
   counter.dataset.voted = isStarred ? 'true' : 'false';
   counter.dataset.count = String(Math.max(0, Number(count) || 0));
 
@@ -745,11 +750,10 @@ async function initializeGameVotes(scope) {
   const keys = [];
 
   root.querySelectorAll('.game').forEach((card) => {
-    const imageWrap = card.querySelector('.game-img-div');
-    if (!imageWrap) return;
-
-    let counter = imageWrap.querySelector('.card-rating');
+    let counter = card.querySelector('.card-rating');
     if (!counter) {
+      const imageWrap = card.querySelector('.game-img-div');
+      if (!imageWrap) return;
       counter = createVoteCounter();
       imageWrap.appendChild(counter);
     }
