@@ -7,7 +7,7 @@
   const size = (n) => n ? (n / 1048576).toFixed(1) + ' MB' : '—';
   const date = (s) => s ? new Date(s).toLocaleDateString() : '—';
   const base = () => String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
-  const state = { role:'', view:'overview', uploads:[], catalog:[], users:[], activity:[], policies:{}, storage:null, reports:[], settings:{}, local:null, bundledDeleteConfigured:false };
+  const state = { role:'', view:'overview', uploads:[], catalog:[], users:[], activity:[], policies:{}, storage:null, reports:[], settings:{}, bundledDeleteConfigured:false };
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
   const listingId=(category,name)=>'catalog-'+String(category).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const token = () => localStorage.getItem('jarcadeAuthToken') || window.JarcadeAuth?.getToken?.() || '';
@@ -24,7 +24,7 @@
   function metric(label,value,detail='') { return `<div class="metric"><span>${label}</span><strong>${escape(value)}</strong><span>${escape(detail)}</span></div>`; }
   async function refresh() {
     clear();
-    const tasks = [api('/uploads?status=all'), api('/catalog-policy'), fetch('../games/published.json').then(r=>r.ok?r.json():{games:[]})];
+    const tasks = [api('/uploads?status=all', { cache: 'no-store' }), api('/catalog-policy'), fetch('../games/published.json').then(r=>r.ok?r.json():{games:[]})];
     if (state.role==='super_admin') tasks.push(api('/admin/users'), api('/admin/activity'), api('/storage/stats'), api('/admin/reports'), api('/admin/settings'));
     const results = await Promise.allSettled(tasks);
     if (state.role==='super_admin') {
@@ -88,28 +88,123 @@
   function issues() { return `<h2 class="section-title">Needs attention</h2>${gameTable(state.uploads.filter(g=>g.status==='issues'))}`; }
   function ready() { const games=state.uploads.filter(g=>g.status==='ready'); $('headingAction').innerHTML=state.role==='super_admin'?'<button class="btn primary" id="publishSelected">Publish selected</button>':''; return `${state.role==='super_admin'?'<p class="muted">Select tested games to publish together. Each uploader receives an account notification and an email when mail is configured.</p>':'<p class="muted">Only the super admin can publish games.</p>'}${table(['Select','Game','Category','Size','Test notes','Actions'],games.map(g=>`<tr><td>${state.role==='super_admin'?`<input class="publish-check" type="checkbox" value="${escape(g.id)}" aria-label="Select ${escape(g.name)}">`:''}</td><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${escape(g.rejectionReason||'Passed')}</td><td><button class="text-btn" data-test="${escape(g.id)}">Retest</button></td></tr>`))}`; }
   function test() {
-    const queue = state.uploads.filter(game => ['pending', 'issues', 'ready'].includes(game.status));
-    const current = queue.find(game => game.id === new URLSearchParams(location.search).get('test')) || queue[0];
-    const games = playableGames();
-    return `<div class="panel">
-      <h3>Testing queue</h3>
-      <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
-      <div id="testQueue">${testQueueRows()}</div>
-      <h3>Browse all games</h3>
-      <div class="toolbar"><input id="testSearch" type="search" placeholder="Search games" aria-label="Search games to test"></div>
-      <div id="testGames">${testGameRows(games, '', 0)}</div>
+    const selectedId = new URLSearchParams(location.search).get('test');
+    const testing = state.uploads.filter(game => game.status === 'pending' ||
+      (game.id === selectedId && ['issues', 'ready'].includes(game.status)));
+    return `<label class="drop" id="drop">
+      <strong>Upload a JAR for testing</strong>
+      <small>Drag and drop or choose a file. All admins can see the upload.</small>
+      <input id="testUpload" type="file" accept=".jar,application/java-archive">
+    </label>
+    <h2 class="section-title">Games to test · ${testing.length}</h2>
+    <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
+    <div class="test-cards" id="testCards">
+      ${testing.length ? testing.map(game => testCard(game, game.id === selectedId)).join('') : '<div class="empty">No uploads waiting to be tested.</div>'}
     </div>
-    <h2 class="section-title">Record a submission result</h2>
-    <form class="panel stack" id="reviewForm">
-      <label>Submission<select id="testSelect" class="field">${queue.map(game => `<option value="${escape(game.id)}" ${game.id === current?.id ? 'selected' : ''}>${escape(game.name)} · ${escape(game.status)}</option>`).join('')}</select></label>
-      <label>Result<select class="field" name="result"><option value="issues">Found issues</option><option value="ready">Working correctly</option></select></label>
-      <div class="checklist">${[['orientation','Wrong orientation'],['size','Incorrect size'],['blank','Black or white screen'],['crash','Crash or freeze'],['game','Game issue']].map(([value,label])=>`<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div>
-      <label>Observations<textarea class="field" name="notes" maxlength="2000"></textarea></label>
-      <button class="btn primary" ${current ? '' : 'disabled'}>Save test result</button>
-    </form>
-    <h2 class="section-title">Test a local JAR</h2>
-    <label class="drop" id="drop"><strong>Drop a .jar here</strong><small>Or choose a file from this device.</small><input id="localJar" type="file" accept=".jar,application/java-archive"></label>
-    ${state.local ? `<div class="panel"><h3>${escape(state.local.name)}</h3><button class="btn" id="playLocal">Play local JAR</button></div>` : ''}`;
+    <h2 class="section-title">Catalog testing queue</h2>
+    <div id="testQueue">${testQueueRows()}</div>
+    <h2 class="section-title">Browse all games</h2>
+    <div class="toolbar"><input id="testSearch" type="search" placeholder="Search games" aria-label="Search games to test"></div>
+    <div id="testGames">${testGameRows(playableGames(), '', 0)}</div>`;
+  }
+
+  const testIssues = [
+    ['orientation', 'Sideways or upside down'],
+    ['size', 'Incorrect size'],
+    ['blank', 'Black or white screen'],
+    ['crash', 'Crash or freeze'],
+    ['game', 'Game does not work'],
+  ];
+
+  function testCard(game, expanded) {
+    const thumbnail = game.thumbnail ? window.JarcadeStorage.resolveUrl(game.thumbnail) : '/images/logo.webp';
+    return `<article class="panel test-card">
+      <div class="test-card-header">
+        <img class="cover" src="${escape(thumbnail)}" alt="" loading="lazy">
+        <div><h3>${escape(game.name)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
+        ${testPlayButton(game)}
+      </div>
+      <details ${expanded ? 'open' : ''}>
+        <summary>Report test result</summary>
+        <form class="stack" data-review-id="${escape(game.id)}">
+          <label>Result<select class="field" name="result" required><option value="">Choose a result</option><option value="issues">Found issues</option><option value="ready">Passed</option></select></label>
+          <fieldset class="test-issues" hidden disabled>
+            <legend>What went wrong?</legend>
+            <div class="checklist">${testIssues.map(([value, label]) => `<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div>
+          </fieldset>
+          <label>Observations<textarea class="field" name="notes" maxlength="2000"></textarea></label>
+          <button class="btn primary" type="submit">Save result</button>
+        </form>
+      </details>
+    </article>`;
+  }
+
+  function bindTestUploads() {
+    const input = $('testUpload');
+    const drop = $('drop');
+    if (!input || !drop) return;
+    const upload = file => {
+      if (!file || input.disabled) return;
+      run(async () => {
+        input.disabled = true;
+        drop.setAttribute('aria-busy', 'true');
+        message('Uploading ' + file.name + '…');
+        try {
+          let name = file.name.replace(/\.jar$/i, '').trim() || 'Untitled game';
+          const encoder = new TextEncoder();
+          while (encoder.encode(name).length > 60) name = name.slice(0, -1);
+          const game = await window.JarcadeUploads.addUpload({ name, category: 'arcade' }, file);
+          state.uploads = [{ ...game, status: 'pending' }, ...state.uploads.filter(item => item.id !== game.id)];
+          if (state.view === 'test') render();
+          message(game.name + ' is ready for testing.');
+        } finally {
+          input.value = '';
+          input.disabled = false;
+          drop.removeAttribute('aria-busy');
+        }
+      });
+    };
+    input.onchange = () => upload(input.files[0]);
+    drop.ondragover = event => event.preventDefault();
+    drop.ondrop = event => {
+      event.preventDefault();
+      upload(event.dataTransfer.files[0]);
+    };
+  }
+
+  function bindTestReports() {
+    document.querySelectorAll('[data-review-id]').forEach(form => {
+      const result = form.elements.namedItem('result');
+      const issues = form.querySelector('fieldset');
+      result.onchange = () => {
+        issues.hidden = result.value !== 'issues';
+        issues.disabled = issues.hidden;
+      };
+      form.onsubmit = event => {
+        event.preventDefault();
+        run(async () => {
+          const values = new FormData(form);
+          const status = values.get('result');
+          const categories = values.getAll('issue');
+          const notes = values.get('notes').trim();
+          if (!['issues', 'ready'].includes(status)) throw new Error('Choose a test result.');
+          if (status === 'issues' && !categories.length && !notes) throw new Error('Select a problem or describe what happened.');
+          const submit = form.querySelector('button[type="submit"]');
+          submit.disabled = true;
+          try {
+            const { game } = await api('/uploads/' + encodeURIComponent(form.dataset.reviewId) + '/review', {
+              method: 'PATCH',
+              body: JSON.stringify({ result: status, issues: categories, notes }),
+            });
+            state.uploads = state.uploads.map(item => item.id === game.id ? game : item);
+            navigate(status);
+            message(status === 'ready' ? 'Game passed and is ready to publish.' : 'Report saved. Game moved to Game Issues.');
+          } finally {
+            submit.disabled = false;
+          }
+        });
+      };
+    });
   }
 
   const testPageSize = 30;
@@ -209,15 +304,6 @@
     if (game.source === 'Listing') {
       if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
       options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
-    } else {
-      const select = $('testSelect');
-      if (select && Array.from(select.options).some(option => option.value === game.id)) {
-        select.value = game.id;
-        const url = new URL(location.href);
-        url.searchParams.set('view', 'test');
-        url.searchParams.set('test', game.id);
-        history.replaceState({}, '', url);
-      }
     }
     await window.JarcadeUploads.play(game.id, options);
   }
@@ -258,6 +344,7 @@
     };
     list.onclick = onClick;
     queue.onclick = onClick;
+    $('testCards').onclick = onClick;
   }
   function people() { return `<div class="toolbar"><input id="peopleSearch" type="search" placeholder="Search users" aria-label="Search users"></div><div id="peopleTable">${userTable(state.users)}</div>`; }
   function userTable(users) {return table(['User','Joined','Status','Role','Actions'],users.map(u=>`<tr><td><b>${escape(u.display||u.email)}</b><small style="display:block">${escape(u.email)}</small></td><td>${date(u.createdAt)}</td><td>${pill(u.status)}</td><td>${pill(u.role)}</td><td><div class="row-actions"><button data-user="${escape(u.id)}">Manage</button></div></td></tr>`));}
@@ -355,10 +442,8 @@
       }
     });
     bindTestGames();
-    if($('reviewForm')) $('reviewForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);const id=$('testSelect').value;if(!id)throw new Error('Choose a game.');await api('/uploads/'+encodeURIComponent(id)+'/review',{method:'PATCH',body:JSON.stringify({result:f.get('result'),issues:f.getAll('issue'),notes:f.get('notes')})});await refresh();message('Test result saved.');});};
-    if($('localJar')) $('localJar').onchange=e=>{state.local=e.target.files[0]||null;render();};
-    if($('drop')){const d=$('drop');d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();state.local=e.dataTransfer.files[0]||null;render();};}
-    if($('playLocal')) $('playLocal').onclick=()=>run(async()=>{const file=state.local;if(!file||!/\.jar$/i.test(file.name))throw new Error('Select a .jar file.');const result=await window.JarcadeJarValidator.validateJar(file);if(!result.valid)throw new Error(result.error||'Invalid JAR.');await window.JarcadeUploads.play('local-'+Date.now(),{platform:testPlatform({}),reportErrors:true,jarName:file.name,jarBuffer:await file.arrayBuffer(),game:{name:file.name,fileName:file.name}});});
+    bindTestUploads();
+    bindTestReports();
   }
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.view));$('refresh').onclick=()=>run(refresh);$('menuToggle').onclick=()=>document.querySelector('.rail').classList.toggle('open');$('closeDetail').onclick=()=>$('detail').close();
   (async()=>{try{if(!token())throw new Error('Sign in to Jarcade before opening the control room.');await window.JarcadeAuth?.selectHealthyApi?.();const info=await api('/admin/me');state.role=info.role;$('roleLabel').textContent=info.role==='super_admin'?'SUPER ADMIN':'ADMIN · TESTING';document.querySelectorAll('.super-only').forEach(x=>x.hidden=info.role!=='super_admin');$('gate').hidden=true;$('app').hidden=false;await refresh();const initial=new URLSearchParams(location.search).get('view');if(initial&&labels[initial])navigate(initial);}catch(e){$('gate').innerHTML='<h1>Control room unavailable</h1><p>'+escape(e.message)+'</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';}})();
