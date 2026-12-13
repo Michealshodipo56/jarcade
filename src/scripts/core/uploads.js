@@ -525,7 +525,9 @@
     const data = await res.json();
     const entry = mapApiGame(data.game);
     if (!entry) throw new Error('Could not upload that game.');
-    if (file) await saveJarBlob(entry.id, file);
+    if (file) await saveJarBlob(entry.id, file).catch(() => {
+      // The server already saved the upload. Playback can download it when needed.
+    });
     serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
     notifyChanged();
     return entry;
