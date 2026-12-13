@@ -177,7 +177,7 @@ function loadPublishedGames() {
           if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
         });
         const hidden = game => ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
-        publishedState.hiddenJars = new Set([...data.games || [], ...merged.values()].filter(hidden)
+        publishedState.hiddenJars = new Set([...(data.games || []), ...merged.values()].filter(hidden)
           .map(game => String(game.jar || '').toLowerCase()).filter(Boolean));
         publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
           !publishedState.hiddenJars.has(String(game.jar || '').toLowerCase()));
@@ -1167,6 +1167,10 @@ function resolveCatalogGame(jar, mobileJar) {
 }
 
 function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
+  if (isCatalogJarHidden(jar) || isCatalogJarHidden(mobileJar)) {
+    if (typeof showNotification === 'function') showNotification('This game is currently unavailable.', 'info');
+    return;
+  }
   const catalog = resolveCatalogGame(jar, mobileJar);
   if (catalog) {
     jar = catalog.jar;
