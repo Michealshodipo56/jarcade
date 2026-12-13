@@ -1,10 +1,47 @@
 /**
- * Featured game cover deck on the Jarcade landing page.
+ * Pointer motion and featured game covers on the Jarcade landing page.
  */
 (function () {
   'use strict';
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function initArtworkMotion() {
+    const hero = document.getElementById('landing');
+    const artwork = hero?.querySelector('.landing-artwork');
+    if (!artwork) return;
+
+    const canMove = window.matchMedia(
+      '(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)'
+    );
+    let frame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+
+    function moveArtwork() {
+      frame = 0;
+      const bounds = hero.getBoundingClientRect();
+      const x = (0.5 - (pointerX - bounds.left) / bounds.width) * 36;
+      const y = (0.5 - (pointerY - bounds.top) / bounds.height) * 24;
+      artwork.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    }
+
+    function centerArtwork() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      artwork.style.removeProperty('transform');
+    }
+
+    hero.addEventListener('pointermove', (event) => {
+      if (!canMove.matches || event.pointerType !== 'mouse') return;
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!frame) frame = requestAnimationFrame(moveArtwork);
+    }, { passive: true });
+    hero.addEventListener('pointerleave', centerArtwork);
+    window.addEventListener('blur', centerArtwork);
+    canMove.addEventListener('change', centerArtwork);
+  }
 
   function initDeck() {
     const deck = document.getElementById('cardDeck');
@@ -84,9 +121,14 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDeck);
-  } else {
+  function init() {
+    initArtworkMotion();
     initDeck();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();

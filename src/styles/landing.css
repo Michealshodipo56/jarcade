@@ -122,12 +122,37 @@ a {
   overflow: hidden;
   margin: var(--frame);
   border-radius: 14px;
+}
+
+.landing-artwork,
+.landing::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.landing-artwork {
+  z-index: -2;
+  background: url("images/landing-background.webp") center / cover no-repeat;
+}
+
+.landing::before {
+  content: "";
+  z-index: -1;
   background:
     radial-gradient(ellipse 50% 40% at 62% 45%, rgba(56, 189, 248, 0.19), transparent 70%),
     radial-gradient(ellipse 36% 28% at 22% 72%, rgba(255, 204, 0, 0.07), transparent 65%),
     linear-gradient(90deg, rgba(2, 4, 10, 0.82) 0%, rgba(2, 4, 10, 0.42) 40%, rgba(2, 4, 10, 0.1) 68%, rgba(2, 4, 10, 0.55) 100%),
-    linear-gradient(180deg, rgba(2, 4, 10, 0.6) 0%, transparent 26%, transparent 66%, rgba(2, 4, 10, 0.82) 100%),
-    url("images/landing-background.webp") center / cover no-repeat;
+    linear-gradient(180deg, rgba(2, 4, 10, 0.6) 0%, transparent 26%, transparent 66%, rgba(2, 4, 10, 0.82) 100%);
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-artwork {
+    /* The extra image area keeps the hero edges covered at full travel. */
+    inset: -14px -20px;
+    transform: translate3d(0, 0, 0);
+    transition: transform 180ms ease-out;
+  }
 }
 
 /* ── Header ──────────────────────────────────────────────── */
