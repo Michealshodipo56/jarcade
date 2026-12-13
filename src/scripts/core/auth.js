@@ -1089,6 +1089,7 @@
     }
     try {
       document.body.classList.toggle('reduce-motion', !!settingsCache.reduceMotion);
+      document.body.classList.toggle('arc-ambient', !!settingsCache.particles);
     } catch {
       /* ignore */
     }

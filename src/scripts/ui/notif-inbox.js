@@ -96,14 +96,9 @@
   }
 
   async function markAllRead() {
+    if (isLoggedIn()) await api('/notifications/read', { method: 'POST', body: '{}' });
     itemsCache = itemsCache.map(stampRead);
     syncBadge();
-    if (!isLoggedIn()) return itemsCache.slice();
-    try {
-      await api('/notifications/read', { method: 'POST', body: '{}' });
-    } catch {
-      /* keep local read state */
-    }
     return itemsCache.slice();
   }
 

@@ -1,4 +1,4 @@
-import { appendFile, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
 const output = 'public';
@@ -18,13 +18,40 @@ const rootAssetSources = [
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
 
+const templates = new Map(await Promise.all(
+  ['arcade-start', 'arcade-nav', 'arcade-footer', 'arcade-drawer', 'game-dialogs', 'arcade-game-card']
+    .map(async (name) => [name, await readFile(join('src/templates', name + '.html'), 'utf8')])
+));
+
+function renderPage(html, file) {
+  if (!html.includes('<!-- arcade-start -->')) return html;
+  const [start, drawer] = ['arcade-start', 'arcade-drawer'].map((name) => {
+    const nav = templates.get('arcade-nav')
+      .replace(`href="${file}"`, `href="${file}" aria-current="page"`)
+      .replace('{{signout}}', name === 'arcade-drawer' ? 'id="arc-drawer-signout"' : 'onclick="toggleLogin()"');
+    return templates.get(name).replace('{{nav}}', nav.trimEnd());
+  });
+  return html
+    .replace('<!-- arcade-start -->', () => start.trim())
+    .replace('<!-- arcade-drawer -->', () => drawer.trim())
+    .replace('<!-- arcade-footer -->', () => templates.get('arcade-footer').trim())
+    .replace('<!-- game-dialogs -->', () => templates.get('game-dialogs').trim())
+    .replace('<!-- arcade-game-card -->', () => templates.get('arcade-game-card').trim());
+}
+
 const staged = new Set();
 for (const directory of rootAssetSources) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !assetTypes.has(extname(entry.name))) continue;
     if (staged.has(entry.name)) throw new Error(`Duplicate public asset: ${entry.name}`);
     staged.add(entry.name);
-    await cp(join(directory, entry.name), join(output, entry.name));
+    const source = join(directory, entry.name);
+    const target = join(output, entry.name);
+    if (directory === 'src/pages' && extname(source) === '.html') {
+      await writeFile(target, renderPage(await readFile(source, 'utf8'), entry.name));
+    } else {
+      await cp(source, target);
+    }
   }
 }
 
@@ -39,7 +66,7 @@ for (const directory of assetDirectories) {
 }
 
 // The Oracle API allows the production browser origin. Preview builds read
-// the public feed through the Vercel rewrites without changing that allowlist.
+// arcade API requests through the Vercel rewrites without changing that allowlist.
 if (process.env.VERCEL_ENV === 'preview') {
   await appendFile(join(output, 'config.js'), "\nwindow.JARCADE_API_URL = '/api/preview';\n");
 }

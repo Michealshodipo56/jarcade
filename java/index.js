@@ -359,6 +359,8 @@ DumbPipe.registerOpener("audiorecorder", function(message, sender) {
 
 DumbPipe.registerOpener("audioplayer", function(message, sender) {
   var audio = new Audio();
+  var startMuted = new URLSearchParams(location.search).get("sound") === "0";
+  audio.muted = startMuted;
 
   function play() {
     audio.play();
@@ -415,7 +417,7 @@ DumbPipe.registerOpener("audioplayer", function(message, sender) {
         audio.volume = message.data / 100;
         break;
       case "setMute":
-        audio.muted = message.data;
+        audio.muted = startMuted || message.data;
       case "getDuration":
         sender({ type: "duration", data: getDuration() });
         break;

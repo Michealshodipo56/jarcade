@@ -345,6 +345,14 @@
     return next;
   }
 
+  function applyPlayerPreferences(params, platform) {
+    const settings = window.JarcadeAuth?.getClientSettings?.() || {};
+    if (platform === 'mobile' && settings.gamepad === false) params.set('gamepad', '0');
+    if (settings.sound === false) params.set('sound', '0');
+    if (settings.autoResize === false) params.set('fit', '0');
+    return params;
+  }
+
   function profileKeyForCanvas(canvas, canvasSizeParam) {
     const w = canvas?.width;
     const h = canvas?.height;
@@ -496,6 +504,7 @@
       Math.max(1, window.innerHeight - padding * 2) / visualH
     );
     if (profile.maxScale) scale = Math.min(scale, profile.maxScale);
+    if (params.get('fit') === '0') scale = Math.min(1, scale);
 
     const left = (window.innerWidth - visualW * scale) / 2;
     const top = (window.innerHeight - visualH * scale) / 2;
@@ -543,6 +552,7 @@
     getProfile,
     resolve,
     applyLaunchParams,
+    applyPlayerPreferences,
     ensureLaunchProfile,
     ensureLaunchRotate,
     profileKeyForCanvas,

@@ -130,7 +130,7 @@ const JarcadeJars = {
 window.JarcadeJars = JarcadeJars;
 
 const PUBLISHED_CATALOG_STORAGE_KEY = 'jarcade_published_catalog_records';
-const publishedState = { games: [], byJar: new Map(), hiddenJars: new Set(), policies: {}, loading: null };
+const publishedState = { games: [], byJar: new Map(), hiddenJars: new Set(), hiddenTitles: new Set(), policies: {}, loading: null };
 
 function isCatalogJarHidden(jar) {
   if (!jar) return false;
@@ -177,8 +177,9 @@ function loadPublishedGames() {
           if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
         });
         const hidden = game => ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
-        publishedState.hiddenJars = new Set([...(data.games || []), ...merged.values()].filter(hidden)
-          .map(game => String(game.jar || '').toLowerCase()).filter(Boolean));
+        const hiddenGames = [...(data.games || []), ...merged.values()].filter(hidden);
+        publishedState.hiddenJars = new Set(hiddenGames.map(game => String(game.jar || '').toLowerCase()).filter(Boolean));
+        publishedState.hiddenTitles = new Set(hiddenGames.map(game => catalogEntryId(game.category || 'general', game.name)));
         publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
           !publishedState.hiddenJars.has(String(game.jar || '').toLowerCase()));
         publishedState.byJar.clear();
@@ -220,6 +221,7 @@ window.JarcadePublished = {
   all: () => publishedState.games,
   policy: id => publishedState.policies[id] || null,
   isJarHidden: isCatalogJarHidden,
+  isTitleHidden: (category, name) => publishedState.hiddenTitles.has(catalogEntryId(category, name)),
   catalogEntryId,
 };
 

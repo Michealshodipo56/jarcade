@@ -228,6 +228,7 @@
         if (canvasSize) params.set('canvasSize', canvasSize);
         params.set('gameresize', 'resize-1');
       }
+      window.JarcadeDisplayProfiles?.applyPlayerPreferences(params, platform);
       const emulatorPageHref = emulatorPage(platform);
       window.location.href = emulatorPageHref + '?' + params.toString();
     };
@@ -263,6 +264,7 @@
             if (canvasSize) params.set('canvasSize', canvasSize);
             params.set('gameresize', 'resize-1');
           }
+          window.JarcadeDisplayProfiles?.applyPlayerPreferences(params, platform);
           window.location.href = emulatorPage(platform)
             + '?' + params.toString();
           return;

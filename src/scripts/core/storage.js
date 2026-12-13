@@ -40,7 +40,7 @@
   function resolveUrl(url) {
     if (!url) return '';
     if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
-    if (url.startsWith('/api/')) return apiOrigin() + url;
+    if (url.startsWith('/api/')) return apiBase() + url.slice(4);
     if (url.startsWith('/')) return apiOrigin() + url;
     return `${apiBase()}/${url.replace(/^\//, '')}`;
   }

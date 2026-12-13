@@ -7,8 +7,38 @@
   },
   "rewrites": [
     {
-      "source": "/api/preview/:endpoint(health|catalog-policy|uploads|stars|storage/config)",
+      "source": "/api/preview/:endpoint(health|catalog-policy|uploads|stars|favourites|settings|recent-plays|friends|reports|notifications)",
       "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
+      "has": [
+        {
+          "type": "host",
+          "value": "jarcade-[a-z0-9-]+-michealshodipo56s-projects\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/api/preview/auth/:endpoint(login|signup|neon|me|profile|logout|account|oauth|google|forgot-password|reset-status|reset-password)",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/auth/:endpoint",
+      "has": [
+        {
+          "type": "host",
+          "value": "jarcade-[a-z0-9-]+-michealshodipo56s-projects\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/api/preview/storage/:endpoint(config|file|avatar|asset|signed)",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/storage/:endpoint",
+      "has": [
+        {
+          "type": "host",
+          "value": "jarcade-[a-z0-9-]+-michealshodipo56s-projects\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/api/preview/:resource(uploads|stars|favourites|friends|users|notifications)/:item",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:resource/:item",
       "has": [
         {
           "type": "host",

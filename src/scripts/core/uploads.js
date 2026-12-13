@@ -517,6 +517,11 @@
       body.append(key, value == null ? '' : String(value));
     });
     if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
+    if (/^data:image\/(?:jpeg|png|webp);base64,/i.test(payload.thumbnail)) {
+      const cover = await (await fetch(payload.thumbnail)).blob();
+      const extension = cover.type.split('/')[1];
+      body.append('thumbnail', cover, `cover.${extension}`);
+    }
     const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -536,26 +541,18 @@
   async function removeUpload(id) {
     const token = window.JarcadeAuth?.getToken?.();
     const onServer = serverGames.some((g) => g.id === id);
-
-    if (token && onServer) {
-      try {
-        const res = await apiFetch(`/uploads/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        if (res.ok) {
-          serverGames = serverGames.filter((g) => g.id !== id);
-          await deleteJarBlob(id);
-          await uninstallFromEmulator(jarStoreName(id));
-          removeFromAdminStores(id);
-          notifyChanged();
-          return;
-        }
-      } catch {
-        /* try local removal below */
+    if (onServer) {
+      if (!token) throw new Error('Sign in to remove this submission.');
+      const res = await apiFetch(`/uploads/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Could not remove this submission.');
       }
     }
 
     serverGames = serverGames.filter((g) => g.id !== id);
-    await deleteJarBlob(id);
-    await uninstallFromEmulator(jarStoreName(id));
+    await deleteJarBlob(id).catch(() => {});
+    await uninstallFromEmulator(jarStoreName(id)).catch(() => {});
     removeFromAdminStores(id);
     notifyChanged();
   }
