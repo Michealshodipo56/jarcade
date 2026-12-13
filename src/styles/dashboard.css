@@ -338,6 +338,27 @@
 .dashboard-page :is(.platform-card, .info-play-btn) { color: var(--arc-text); border-color: var(--arc-line); background: var(--arc-panel-raised); }
 .dashboard-page .info-play-btn { color: var(--arc-ink); background: var(--arc-accent); }
 .dashboard-page .platform-card.is-unavailable { pointer-events: none; }
+.dashboard-page #choiceModal .platform-description {
+  max-width: 34ch;
+  margin: 0 auto 18px;
+  color: var(--arc-muted);
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.dashboard-page #choiceModal .platform-options { display: flex; justify-content: center; }
+.dashboard-page #choiceModal .platform-card { width: min(100%, 145px); }
+.dashboard-page #choiceModal .modal-close-btn {
+  min-height: 44px;
+  color: var(--arc-text);
+}
+.dashboard-page #choiceModal .platform-options[hidden] + .modal-close-btn {
+  margin-top: 0;
+  padding-inline: 18px;
+  border-radius: 8px;
+  border: 1px solid var(--arc-line);
+  background: var(--arc-panel-raised);
+}
+
 .dashboard-page #game-loader-overlay { background: radial-gradient(ellipse at 50% 62%, #112b48, #070d17 65%); }
 .dashboard-page #game-loader-overlay.active::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #9cdfff0c 0px 1px, transparent 1px 5px); pointer-events: none; }
 @media (min-width: 1600px) { .arc-game-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

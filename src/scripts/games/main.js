@@ -205,6 +205,14 @@ function preferredPlayPlatform(devices) {
   return list.includes(want) ? want : list[0];
 }
 
+function isMobilePlayDevice() {
+  const { userAgent, userAgentData, platform, maxTouchPoints } = navigator;
+  return userAgentData?.mobile === true
+    || userAgentData?.platform === 'Android'
+    || /Android|iPhone|iPad|iPod/i.test(userAgent)
+    || (platform === 'MacIntel' && maxTouchPoints > 1);
+}
+
 function normalizeSupportedDevices(value) {
   if (Array.isArray(value)) {
     return [...new Set(value.map((item) => String(item).toLowerCase()).filter((item) => item === 'mobile' || item === 'desktop'))];
@@ -1144,7 +1152,7 @@ function openUploadedGame(meta) {
   const modal = document.getElementById('choiceModal');
   if (modal) {
     modal.classList.add('show');
-    syncPlatformCards();
+    syncPlatformCards(modal, supportedDevices);
     syncModalState();
     return;
   }
@@ -1244,11 +1252,11 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     }
   }
 
-  const devices = (currentPendingGame.devices || ['mobile', 'desktop']).filter((platform) => (
-    currentPendingGame.localJar
-      ? true
-      : window.JarcadeJars.platformAvailable(platform, currentPendingGame)
-  ));
+  const devices = availablePlayPlatforms(currentPendingGame);
+  if (!devices.length) {
+    window.showNotification?.('This game is not available yet.', 'info');
+    return;
+  }
 
   if (devices.length >= 2) {
     selectPlatform(preferredPlayPlatform(devices));
@@ -1258,7 +1266,7 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
   const modal = document.getElementById('choiceModal');
   if (modal) {
     modal.classList.add('show');
-    syncPlatformCards();
+    syncPlatformCards(modal, devices);
     syncModalState();
     return;
   }
@@ -1266,21 +1274,35 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
   selectPlatform(devices[0] || 'desktop');
 }
 
-function syncPlatformCards() {
-  const cards = document.querySelectorAll('#choiceModal .platform-card');
-  if (!cards.length || !currentPendingGame) return;
+function availablePlayPlatforms(game) {
+  const devices = game.devices || ['mobile', 'desktop'];
+  return devices.filter((platform) => game.localJar || window.JarcadeJars.platformAvailable(platform, game));
+}
 
-  cards.forEach((card) => {
-    const label = card.querySelector('span')?.textContent?.trim().toLowerCase() || '';
-    const platform = label.includes('mobile') ? 'mobile' : 'desktop';
-    const allowed = !currentPendingGame.devices || currentPendingGame.devices.includes(platform);
-    const available = allowed && (
-      currentPendingGame.localJar
-        ? true
-        : window.JarcadeJars.platformAvailable(platform, currentPendingGame)
-    );
+function syncPlatformCards(modal, devices) {
+  const desktopOnly = devices.length === 1 && devices[0] === 'desktop';
+  const requiresDesktop = desktopOnly && isMobilePlayDevice();
+  const title = modal.querySelector('#choice-title');
+  const description = modal.querySelector('#choice-description');
+  const options = modal.querySelector('.platform-options');
+
+  if (title) title.textContent = desktopOnly ? 'Desktop only' : 'Choose how to play';
+  if (description) {
+    description.hidden = !desktopOnly;
+    description.textContent = desktopOnly
+      ? (requiresDesktop
+        ? 'This game requires desktop controls. Open Jarcade on a computer to play.'
+        : 'This game uses desktop controls.')
+      : '';
+  }
+  if (options) options.hidden = requiresDesktop;
+
+  modal.querySelectorAll('.platform-card').forEach((card) => {
+    const platform = card.dataset.platform
+      || (card.textContent.toLowerCase().includes('mobile') ? 'mobile' : 'desktop');
+    const available = !requiresDesktop && devices.includes(platform);
     card.classList.toggle('is-unavailable', !available);
-    card.setAttribute('aria-disabled', available ? 'false' : 'true');
+    card.setAttribute('aria-disabled', String(!available));
     card.hidden = !available;
   });
 }
@@ -1343,6 +1365,9 @@ function startActualGame() {
 
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
+  if (platform === 'desktop' && isMobilePlayDevice() && !availablePlayPlatforms(currentPendingGame).includes('mobile')) {
+    return;
+  }
   if (currentPendingGame.devices && !currentPendingGame.devices.includes(platform)) {
     if (typeof showNotification === 'function') {
       showNotification('This version is not available yet.', 'info');
