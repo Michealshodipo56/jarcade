@@ -171,7 +171,7 @@
       tone: TONES[i % TONES.length],
       playArgs: game.playArgs,
     }));
-    const pool = published.length ? published : SPOTLIGHT_POOL;
+    const pool = (published.length ? published : SPOTLIGHT_POOL).filter(isVisibleCatalogCard);
     const picks = shuffle(pool).slice(0, 4);
     container._spotlightPicks = picks;
     container.innerHTML = picks.map(renderSpotlightCard).join('');
@@ -448,6 +448,11 @@
     return list.map(catalogGameToCard);
   }
 
+  function isVisibleCatalogCard(game) {
+    return [game.jar, game.playArgs?.[0], game.playArgs?.[3]]
+      .every(jar => !window.JarcadePublished?.isJarHidden?.(jar));
+  }
+
   function isGamePlayable(game) {
     if (!game?.playArgs?.length) return false;
     if (window.JarcadePublished?.find?.(game.playArgs[0]) || window.JarcadePublished?.find?.(game.jar)) {
@@ -520,7 +525,7 @@
   function fillGameScroll(scrollId, games) {
     const track = document.getElementById(scrollId);
     if (!track) return;
-    const list = games.slice(0, 16);
+    const list = games.filter(isVisibleCatalogCard).slice(0, 16);
     track.querySelectorAll('.game').forEach((node) => node.remove());
     const seeMore = track.querySelector('.see-more-card');
     const html = list.map(renderGameCard).join('');
