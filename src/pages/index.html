@@ -8,7 +8,7 @@
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <link rel="preload" href="images/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="arcade-tokens.css">
-  <link rel="stylesheet" href="landing.css?v=arcade">
+  <link rel="stylesheet" href="landing.css?v=landing-perf">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Jarcade">
   <meta property="og:url" content="https://jarcade.vercel.app/">
@@ -25,18 +25,12 @@
   <meta name="twitter:image" content="https://jarcade.vercel.app/images/social-preview.jpg">
   <meta name="twitter:image:alt" content="Jarcade: Java games. Play again. A retro gamepad against the arcade backdrop.">
 </head>
-<body class="landing-boot">
+<body>
   <div class="landing-frame" aria-hidden="true"></div>
   <div class="side-rail" aria-hidden="true"><span class="side-rail-glow"></span></div>
-  <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
 
   <div class="landing" id="landing">
-    <div class="landing-bg" id="landingBg" aria-hidden="true"></div>
-    <div class="landing-vignette" aria-hidden="true"></div>
-    <div class="landing-glow" aria-hidden="true"></div>
-    <div class="landing-bloom" aria-hidden="true"></div>
- 
-    <header class="landing-header anim-el" data-anim="header">
+    <header class="landing-header">
       <div class="header-left">
         <a href="index.html" class="brand" aria-label="JARCADE home">
           <img src="images/icon.webp" alt="" class="brand-icon" width="28" height="28">
@@ -60,15 +54,11 @@
     <main class="landing-hero">
       <div class="hero-copy">
         <h1 class="hero-title">
-          <span class="title-line anim-el" data-anim="title1">Relive the Golden Age</span>
-          <span class="title-line anim-el" data-anim="title2">of Java Gaming</span>
+          <span class="title-line">Relive the Golden Age</span>
+          <span class="title-line">of Java Gaming</span>
         </h1>
 
-        <div class="typing-dots anim-el" data-anim="dots" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </div>
-
-        <div class="hero-actions anim-el" data-anim="actions">
+        <div class="hero-actions">
           <a href="dashboard.html" class="btn-cta">
             <span class="btn-cta-glow" aria-hidden="true"></span>
             <span class="btn-cta-label">Enter Arcade</span>
@@ -80,11 +70,11 @@
         </div>
       </div>
 
-      <div class="deck-stage anim-el" data-anim="deck" aria-label="Featured games">
+      <div class="deck-stage" aria-label="Featured games">
         <div class="deck" id="cardDeck" role="group" aria-label="Game artwork">
-          <button type="button" class="deck-card" data-id="0" aria-label="N.O.V.A.">
+          <button type="button" class="deck-card" data-stack="0" aria-pressed="true" aria-label="N.O.V.A.">
             <div class="deck-card-media">
-              <img src="images/nova.webp" alt="N.O.V.A." loading="lazy">
+              <img src="images/nova.webp" alt="N.O.V.A." fetchpriority="high" decoding="async">
             </div>
             <div class="deck-card-body">
               <span class="deck-card-tag">Sci-Fi Shooter</span>
@@ -93,9 +83,9 @@
             </div>
           </button>
 
-          <button type="button" class="deck-card" data-id="1" aria-label="Spider-Man">
+          <button type="button" class="deck-card" data-stack="1" aria-pressed="false" aria-label="Spider-Man">
             <div class="deck-card-media">
-              <img src="images/spider-man.webp" alt="Spider-Man" loading="lazy">
+              <img src="images/spider-man.webp" alt="Spider-Man" loading="lazy" decoding="async">
             </div>
             <div class="deck-card-body">
               <span class="deck-card-tag">Action</span>
@@ -104,9 +94,9 @@
             </div>
           </button>
 
-          <button type="button" class="deck-card" data-id="2" aria-label="Asphalt Nitro">
+          <button type="button" class="deck-card" data-stack="2" aria-pressed="false" aria-label="Asphalt Nitro">
             <div class="deck-card-media">
-              <img src="images/asphalt-nitro.webp" alt="Asphalt Nitro" loading="lazy">
+              <img src="images/asphalt-nitro.webp" alt="Asphalt Nitro" loading="lazy" decoding="async">
             </div>
             <div class="deck-card-body">
               <span class="deck-card-tag">Racing</span>
@@ -115,9 +105,9 @@
             </div>
           </button>
 
-          <button type="button" class="deck-card" data-id="3" aria-label="Real Football">
+          <button type="button" class="deck-card" data-stack="3" aria-pressed="false" aria-label="Real Football">
             <div class="deck-card-media">
-              <img src="images/real-football.webp" alt="Real Football" loading="lazy">
+              <img src="images/real-football.webp" alt="Real Football" loading="lazy" decoding="async">
             </div>
             <div class="deck-card-body">
               <span class="deck-card-tag">Sports</span>
@@ -126,9 +116,9 @@
             </div>
           </button>
 
-          <button type="button" class="deck-card" data-id="4" aria-label="The Sims">
+          <button type="button" class="deck-card" data-stack="4" aria-pressed="false" aria-label="The Sims">
             <div class="deck-card-media">
-              <img src="images/thesims.webp" alt="The Sims" loading="lazy">
+              <img src="images/thesims.webp" alt="The Sims" loading="lazy" decoding="async">
             </div>
             <div class="deck-card-body">
               <span class="deck-card-tag">Simulation</span>
@@ -142,7 +132,7 @@
     </main>
 
     <div class="landing-footer">
-      <a href="#more" class="scroll-ring anim-el" data-anim="scroll" aria-label="Scroll for more">
+      <a href="#more" class="scroll-ring" aria-label="Scroll for more">
         <svg viewBox="0 0 120 120" class="scroll-svg" aria-hidden="true">
           <defs>
             <path id="scrollCircle" d="M 60,60 m -42,0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" />
@@ -154,7 +144,7 @@
         <span class="scroll-arrow" aria-hidden="true"></span>
       </a>
 
-      <div class="store-badges anim-el" data-anim="stores" aria-label="Platforms">
+      <div class="store-badges" aria-label="Platforms">
         <span class="store-badge store-web">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
@@ -256,6 +246,6 @@
 
   <link rel="manifest" href="manifest.json">
   <script src="sw-register.js" defer></script>
-  <script src="landing.js?v=arcade" defer></script>
+  <script src="landing.js?v=landing-perf" defer></script>
 </body>
 </html>

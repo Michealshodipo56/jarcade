@@ -24,7 +24,7 @@ const PRECACHE_ASSETS = [
   // Stylesheets
   './index.css',
   './dashboard.css?v=desktop-only',
-  './landing.css?v=arcade',
+  './landing.css?v=landing-perf',
   './arcade-tokens.css',
   './games.css',
   './favourite.css',
@@ -43,7 +43,7 @@ const PRECACHE_ASSETS = [
   './main.js?v=desktop-only',
   './dashboard.js?v=player-pages',
   './dashboard-input.js?v=player-pages',
-  './landing.js?v=arcade',
+  './landing.js?v=landing-perf',
   './arcade-cards.js',
   './games-page.js',
   './notifications-page.js',
