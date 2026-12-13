@@ -133,32 +133,12 @@
     const signature = JSON.stringify([game.name, game.userId, game.category, game.thumbnail, game.thumb, game.playArgs]);
     const previous = cards.get(game.key);
     if (previous?.signature === signature) return previous.card;
-    const card = byId('arc-game-card').content.firstElementChild.cloneNode(true);
-    const play = card.querySelector('.play-overlay');
-    const image = play.querySelector('img');
-    const art = featuredArt.get(game.id);
-    card.dataset.category = game.category;
-    card.dataset.userId = game.userId || 'jarcade';
-    card.style.setProperty('--arc-card-color', genreColors[game.category] || '#25476c');
-    coverImage(image, game, art?.src);
-    if (art) {
-      play.dataset.landscape = '';
-      play.style.setProperty('--arc-art-position', art.position);
-    }
-    if (game.uploadId) card.dataset.uploadId = game.uploadId;
-    else play.dataset.playArgs = JSON.stringify(game.playArgs);
-    play.setAttribute('aria-label', `Play ${game.name}`);
-    play.addEventListener('click', () => launchGame(game, play));
-    card.querySelector('.name').textContent = game.name;
-    card.querySelector('.arc-game-genre').textContent = genreLabel(game.category) + (game.uploadId ? ' · Community' : '');
-    card.querySelector('.card-uploader').href = `profile.html?user=${encodeURIComponent(card.dataset.userId)}`;
-    const star = card.querySelector('.card-rating');
-    const heart = card.querySelector('.favourite-icon');
-    star.setAttribute('aria-label', `Star ${game.name}`);
-    heart.setAttribute('aria-label', `Save ${game.name} to favourites`);
-    card.querySelector('.card-report').setAttribute('aria-label', `Report ${game.name}`);
-    star.addEventListener('click', () => window.incrementVote(star));
-    heart.addEventListener('click', () => window.toggleFavourite(heart));
+    const card = window.JarcadeCards.create(game, {
+      subtitle: genreLabel(game.category) + (game.uploadId ? ' · Community' : ''),
+      artwork: featuredArt.get(game.id),
+      color: genreColors[game.category],
+      onPlay: launchGame,
+    });
     cards.set(game.key, { signature, card });
     return card;
   }
@@ -294,8 +274,7 @@
         key: `catalog:${game.id || game.jar}`,
         category: game.category || 'general',
         description: game.desc,
-        playArgs: [game.jar, game.className, game.canvasSize, ...(game.devices?.includes('mobile')
-          ? [game.jar, game.className, game.canvasSize] : [])],
+        playArgs: window.JarcadeCards.catalogArgs(game),
       }));
     const community = (window.JarcadeUploads?.getAll() || []).map((game) => ({
       ...game,

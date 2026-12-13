@@ -16,7 +16,9 @@
     privatePlayHistory: false,
   };
 
-  let saveTimer = null;
+  let pending = null;
+  let saving = false;
+  let currentSettings = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -43,7 +45,7 @@
   }
 
   function loadSettings() {
-    return window.JarcadeAuth?.getClientSettings?.() || window.JarcadeSettings?.get?.() || { ...DEFAULTS };
+    return { ...(currentSettings || window.JarcadeAuth.getClientSettings()) };
   }
 
   async function syncFromServer() {
@@ -56,16 +58,35 @@
     return loadSettings();
   }
 
-  function saveSettings(next) {
-    const merged = { ...DEFAULTS, ...next };
-    window.dispatchEvent(new CustomEvent('jarcade:settings-changed', { detail: merged }));
-    if (!isLoggedIn()) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      window.JarcadeAuth.saveSettings(merged).catch(() => {
-        notify('Could not sync settings — please try again', 'error');
-      });
-    }, 250);
+  async function saveSettings(next) {
+    currentSettings = { ...DEFAULTS, ...next };
+    pending = currentSettings;
+    $('settingsSaveHint').textContent = 'Saving…';
+    if (saving || !isLoggedIn()) return;
+    saving = true;
+    while (pending && isLoggedIn()) {
+      const update = pending;
+      pending = null;
+      try {
+        const stored = await window.JarcadeAuth.saveSettings(update);
+        if (!pending) {
+          currentSettings = stored;
+          syncToggles(stored);
+          applyExperience(stored);
+          window.JarcadeNotifInbox?.syncBadge?.();
+          flashSaved();
+        }
+      } catch {
+        if (!pending) {
+          currentSettings = window.JarcadeAuth.getClientSettings();
+          syncToggles(currentSettings);
+          applyExperience(currentSettings);
+          $('settingsSaveHint').textContent = 'Changes could not be saved';
+          notify('Could not sync settings. Try again.', 'error');
+        }
+      }
+    }
+    saving = false;
   }
 
   function flashSaved() {
@@ -82,19 +103,7 @@
 
   function applyExperience(settings) {
     document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
-    const canvas = $('dashParticleCanvas');
-    const vignette = document.querySelector('.dash-vignette');
-    if (!settings.particles) {
-      if (canvas) canvas.style.display = 'none';
-      if (vignette) vignette.style.display = 'none';
-      return;
-    }
-    if (canvas) canvas.style.display = '';
-    if (vignette) vignette.style.display = '';
-    if (window.JarcadeDashParticles && canvas && !canvas.dataset.particlesOn) {
-      window.JarcadeDashParticles.init('dashParticleCanvas');
-      canvas.dataset.particlesOn = '1';
-    }
+    document.body.classList.toggle('arc-ambient', !!settings.particles);
   }
 
   function syncToggles(settings) {
@@ -116,13 +125,7 @@
         settings[input.dataset.key] = input.checked;
         saveSettings(settings);
         applyExperience(settings);
-        if (input.dataset.key === 'privateUploads') {
-          window.dispatchEvent(new CustomEvent('jarcade:uploads-changed'));
-        }
-        if (input.dataset.key === 'activityAlerts') {
-          window.JarcadeNotifInbox?.syncBadge?.();
-        }
-        flashSaved();
+
       });
     });
   }
@@ -405,8 +408,7 @@
       saveSettings({ ...DEFAULTS });
       syncToggles(DEFAULTS);
       applyExperience(DEFAULTS);
-      flashSaved();
-      notify('Preferences reset.', 'success');
+
     });
 
     $('deleteAccountBtn')?.addEventListener('click', async () => {
@@ -447,44 +449,25 @@
     });
   }
 
-  function wireSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    document.getElementById('menuBtn')?.addEventListener('click', () => sidebar?.classList.add('visible'));
-    document.getElementById('removeBtn')?.addEventListener('click', () => sidebar?.classList.remove('visible'));
-  }
+
 
   ready(async () => {
-    wireSidebar();
     wireToggles();
     wireDataActions();
     wireProfileForm();
-    syncAccount();
 
-    const apply = (settings) => {
-      syncToggles(settings);
-      applyExperience(settings);
-      if (settings.particles && window.JarcadeDashParticles) {
-        window.JarcadeDashParticles.init('dashParticleCanvas');
-        const canvas = $('dashParticleCanvas');
-        if (canvas) canvas.dataset.particlesOn = '1';
-      }
-    };
-
-    const bootSettings = async () => {
-      const settings = await syncFromServer();
-      apply(settings);
-    };
-
-    if (window.JarcadeAuth?.whenReady) {
-      await window.JarcadeAuth.whenReady().catch(() => {});
-    }
-    await bootSettings();
-    syncAccount();
-
-    document.addEventListener('jarcade:auth-changed', () => {
+    const displaySettings = () => {
+      currentSettings = window.JarcadeAuth.getClientSettings();
+      syncToggles(currentSettings);
+      applyExperience(currentSettings);
       syncAccount();
-      bootSettings();
-    });
+      document.querySelectorAll('.settings-toggle').forEach((input) => { input.disabled = false; });
+      $('settingsSaveHint').textContent = isLoggedIn() ? 'Changes save automatically' : 'Sign in to save preferences';
+    };
+
+    await window.JarcadeAuth.whenReady().catch(() => {});
+    displaySettings();
+    document.addEventListener('jarcade:auth-changed', displaySettings);
     document.body.classList.add('is-ready');
   });
 

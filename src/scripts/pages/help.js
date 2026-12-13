@@ -16,11 +16,7 @@
   }
 
   /* Sidebar mobile toggle */
-  function wireSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    document.getElementById('menuBtn')?.addEventListener('click', () => sidebar?.classList.add('visible'));
-    document.getElementById('removeBtn')?.addEventListener('click', () => sidebar?.classList.remove('visible'));
-  }
+
 
   /* Scroll-reveal with stagger inside each section */
   function wireReveals() {
@@ -52,12 +48,15 @@
     document.querySelectorAll('#faqList .faq-item').forEach((item) => {
       const btn = item.querySelector('.faq-q');
       const ans = item.querySelector('.faq-a');
+      btn?.setAttribute('aria-expanded', String(item.classList.contains('open')));
       btn?.addEventListener('click', () => {
         const isOpen = item.classList.contains('open');
+        btn.setAttribute('aria-expanded', String(!isOpen));
         // close siblings for a cleaner accordion feel
         document.querySelectorAll('#faqList .faq-item.open').forEach((other) => {
           if (other !== item) {
             other.classList.remove('open');
+            other.querySelector('.faq-q')?.setAttribute('aria-expanded', 'false');
             const a = other.querySelector('.faq-a');
             if (a) a.style.maxHeight = '';
           }
@@ -125,7 +124,6 @@
   }
 
   ready(() => {
-    wireSidebar();
     wireReveals();
     wireFaq();
     wireTabs();

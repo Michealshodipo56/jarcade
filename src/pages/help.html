@@ -7,98 +7,32 @@
   <meta name="description" content="Everything you need to discover, play and upload Java (.jar) mobile games on JARCADE — guides, FAQs, device support and troubleshooting.">
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="arcade-tokens.css">
+  <link rel="stylesheet" href="dashboard.css?v=player-pages">
   <link rel="stylesheet" href="help.css">
   <link rel="manifest" href="manifest.json">
   <script src="config.js"></script>
   <script src="sw-register.js" defer></script>
   <script src="notifications.js" defer></script>
-  <script src="notif-inbox.js" defer></script>
+  <script src="notif-inbox.js?v=player-pages" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=player-pages" defer></script>
   <script src="display-profiles.js" defer></script>
   <script src="game-cache.js" defer></script>
   <script src="game-launcher.js" defer></script>
-  <script src="main.js" defer></script>
-  <script src="help.js" defer></script>
+  <script src="main.js?v=player-pages" defer></script>
+  <script src="dashboard-input.js?v=player-pages" defer></script>
+  <script src="help.js?v=player-pages" defer></script>
+  <link rel="stylesheet" href="player-pages.css">
 </head>
 
-<body class="dashboard-page help-page">
-
-  <div class="dash-frame" aria-hidden="true"></div>
-
-  <!-- ===== SITE HEADER ===== -->
-  <header id="site-header" class="help-header-nosearch">
-    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
-
-    <div class="header-actions">
-      <!-- Notification bell -->
-      <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
-
-      <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
-        <i class="fa-solid fa-right-to-bracket"></i>
-        <span>Login</span>
-      </button>
-      <a href="favourite.html" class="header-fav-btn" id="headerFavBtn" aria-label="Favourites" title="Favourites" aria-hidden="true">
-        <i class="fa-solid fa-heart"></i>
-      </a>
-      <a href="profile.html" class="header-profile" id="headerProfile" aria-label="Account" title="Account">
-        <span class="header-avatar" id="headerAvatar"><span>JA</span></span>
-        <span class="header-profile-text">
-          <span class="header-profile-name" id="headerProfileName">Player</span>
-          <span class="header-profile-role" id="headerProfileRole">Player</span>
-        </span>
-        <i class="fa-solid fa-chevron-down header-profile-caret" aria-hidden="true"></i>
-      </a>
-    </div>
-  </header>
-
-  <div id="notification" class="notification"></div>
-
-  <div class="container">
-    <!-- ===== SIDEBAR ===== -->
-    <div class="side-div">
-      <div class="side-bar" id="sidebar">
-        <div class="line"></div>
-        <div class="line2"></div>
-        <div class="line3"></div>
-        <div class="remove" id="removeBtn">&times;</div>
-
-        <div class="logo">
-          <a href="index.html"><img src="images/logo.webp" alt="Jarcade Logo" class="logo-img"></a>
-        </div>
-
-        <nav class="section">
-          <a href="dashboard.html" class="sc"><i class="fa-solid fa-house"></i><span>Home</span></a>
-          <a href="games.html" class="sc"><i class="fa-solid fa-gamepad"></i><span>Games</span></a>
-          <a href="help.html" class="sc active"><i class="fa-solid fa-circle-question"></i><span>Help</span></a>
-          <a href="settings.html" class="sc"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
-          <a href="upload.html" class="sc upload-link"><i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Game</span></a>
-        </nav>
-
-        <hr class="hr hr-bottom">
-        <nav class="section section-secondary">
-          <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc"><i class="fa-solid fa-users"></i><span>Community</span></a>
-          <a href="notifications.html" class="sc"><i class="fa-solid fa-rss"></i><span>News</span></a>
-          <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
-            <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
-          </button>
-          <button class="sidebar-login-btn sidebar-logout-btn sc" onclick="toggleLogin()" type="button" aria-label="Logout">
-            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
-          </button>
-        </nav>
-      </div>
-    </div>
-
-    <!-- ===== MAIN ===== -->
-    <main class="main main-with-header help-main">
+<body class="dashboard-page arcade-interior help-page">
+  <!-- arcade-start -->
+    <main id="arc-main" class="arc-main help-main">
 
       <!-- HERO -->
       <section class="help-hero" id="top">
@@ -107,7 +41,7 @@
             <p class="help-hero-kicker">Help Center</p>
             <h1 class="help-hero-title">Guides, FAQs &amp; fixes</h1>
             <p class="help-hero-sub">
-              How to play, upload, and sort out common issues — without the marketing fluff.
+              Learn the controls, submit a game, or troubleshoot playback.
             </p>
           </div>
           <div class="help-cta-row">
@@ -134,7 +68,7 @@
       <section class="help-section" id="how">
         <span class="help-eyebrow reveal"><i class="fa-solid fa-bolt"></i> How JARCADE Works</span>
         <h2 class="help-h2 reveal">From zero to <span>playing</span> in four steps</h2>
-        <p class="help-lead reveal">No accounts required to play — though signing in saves your progress and favourites across devices.</p>
+        <p class="help-lead reveal">Start a game as a guest, or sign in to sync your favourites and play history.</p>
 
         <div class="help-timeline">
           <div class="help-step reveal">
@@ -148,7 +82,7 @@
             <div class="help-step-num">2</div>
             <div class="help-step-body">
               <h3><i class="fa-solid fa-magnifying-glass"></i> Search instantly</h3>
-              <p>Use the search bar in the header to filter games live by name — results update as you type.</p>
+              <p>Search from any page. In the catalog, results update as you type.</p>
             </div>
           </div>
           <div class="help-step reveal">
@@ -162,7 +96,7 @@
             <div class="help-step-num">4</div>
             <div class="help-step-body">
               <h3><i class="fa-solid fa-circle-play"></i> Play in your browser</h3>
-              <p>Hit play and the game launches in an emulator right on the page — on phone or desktop.</p>
+              <p>Select Play now to open the browser player. The game details show which devices and controls are supported.</p>
             </div>
           </div>
         </div>
@@ -403,8 +337,11 @@
         </div>
       </section>
 
+      <!-- arcade-footer -->
     </main>
   </div>
+  <!-- arcade-drawer -->
+  <div id="notification" class="notification" aria-live="polite"></div>
 
   <!-- Game loader overlay -->
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading game…" aria-hidden="true" aria-live="polite"></div>

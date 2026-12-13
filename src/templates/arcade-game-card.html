@@ -1,0 +1,17 @@
+  <template id="arc-game-card">
+    <article class="game arc-game">
+      <button type="button" class="play-overlay arc-artwork">
+        <img alt="" width="288" height="162" loading="lazy" decoding="async">
+        <span class="arc-game-play" aria-hidden="true"><svg class="arc-icon"><use href="#arc-play"/></svg></span>
+      </button>
+      <div class="game-text arc-game-text">
+        <div><h3 class="name"></h3><p class="arc-game-genre"></p><p class="arc-game-description" hidden></p></div>
+        <div class="arc-game-actions">
+          <button type="button" class="card-rating arc-icon-button" aria-label="Star game"><svg class="arc-icon" aria-hidden="true"><use href="#arc-star"/></svg><span class="count"></span></button>
+          <button type="button" class="favourite-icon arc-icon-button" aria-label="Save to favourites" aria-pressed="false"><svg class="arc-icon" aria-hidden="true"><use href="#arc-heart"/></svg></button>
+          <a class="card-uploader arc-icon-button" aria-label="Uploader profile" title="Uploader profile"><svg class="arc-icon" aria-hidden="true"><use href="#arc-user"/></svg></a>
+          <button type="button" class="card-report arc-icon-button" aria-label="Report game" title="Report game"><svg class="arc-icon" aria-hidden="true"><use href="#arc-flag"/></svg></button>
+        </div>
+      </div>
+    </article>
+  </template>

@@ -12,87 +12,29 @@
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
   <link rel="stylesheet" href="arcade-tokens.css">
-  <link rel="stylesheet" href="dashboard.css?v=arcade">
+  <link rel="stylesheet" href="dashboard.css?v=player-pages">
   <link rel="manifest" href="manifest.json">
   <script src="config.js"></script>
   <script src="storage.js"></script>
   <script src="sw-register.js" defer></script>
   <script src="notifications.js" defer></script>
-  <script src="notif-inbox.js" defer></script>
+  <script src="notif-inbox.js?v=player-pages" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=player-pages" defer></script>
   <script src="display-profiles.js" defer></script>
   <script src="game-cache.js" defer></script>
   <script src="game-launcher.js" defer></script>
-  <script src="main.js?v=arcade" defer></script>
-  <script src="uploads.js" defer></script>
+  <script src="main.js?v=player-pages" defer></script>
+  <script src="uploads.js?v=player-pages" defer></script>
   <script src="social.js" defer></script>
-  <script src="dashboard.js?v=arcade" defer></script>
-  <script src="dashboard-input.js" defer></script>
+  <script src="arcade-cards.js" defer></script>
+  <script src="dashboard.js?v=player-pages" defer></script>
+  <script src="dashboard-input.js?v=player-pages" defer></script>
 </head>
 
 <body class="dashboard-page">
-  <svg class="arc-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="arc-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9H3zM9 20v-6h6v6"/></symbol>
-    <symbol id="arc-pad" viewBox="0 0 24 24"><path d="M7 7h10c2 0 3 1 3.5 3l1 5c.5 3-2 4-4 2l-2-2h-7l-2 2c-2 2-4.5 1-4-2l1-5C4 8 5 7 7 7zM8 9v5m-2.5-2.5h5m5-.5h.01m2 2h.01"/></symbol>
-    <symbol id="arc-heart" viewBox="0 0 24 24"><path d="M20.7 5.5a5 5 0 0 0-7.1 0L12 7.1l-1.6-1.6a5 5 0 0 0-7.1 7.1l1.6 1.6 7.1 7.1 8.7-8.7a5 5 0 0 0 0-7.1z"/></symbol>
-    <symbol id="arc-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></symbol>
-    <symbol id="arc-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
-    <symbol id="arc-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></symbol>
-    <symbol id="arc-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1.5.9-1.5 1.4-1.5 2.4m0 3h.01"/></symbol>
-    <symbol id="arc-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9m8 0v5H5V6h5"/></symbol>
-    <symbol id="arc-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-4V9A5 5 0 0 0 7 9v4zm5 3a2 2 0 0 0 4 0"/></symbol>
-    <symbol id="arc-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
-    <symbol id="arc-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
-    <symbol id="arc-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-    <symbol id="arc-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-    <symbol id="arc-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" fill="currentColor"/></symbol>
-    <symbol id="arc-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></symbol>
-    <symbol id="arc-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></symbol>
-    <symbol id="arc-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
-  </svg>
-
-  <a class="arc-skip" href="#arc-main">Skip to arcade</a>
-  <aside class="arc-sidebar">
-    <a class="arc-brand" href="index.html"><img src="images/icon.webp" width="37" height="37" alt=""><span>Jarcade</span></a>
-    <nav class="arc-nav" aria-label="Arcade">
-      <a href="dashboard.html" aria-current="page"><svg class="arc-icon" aria-hidden="true"><use href="#arc-home"/></svg>Arcade</a>
-      <a href="games.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-pad"/></svg>All games</a>
-      <a href="favourite.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-heart"/></svg>Favourites</a>
-      <a href="profile.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-user"/></svg>My profile</a>
-      <a href="upload.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-upload"/></svg>Upload a game</a>
-</nav>
-    <nav class="arc-nav arc-nav-secondary" aria-label="Support">
-      <a href="notifications.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-bell"/></svg>Notifications</a>
-      <a href="settings.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-settings"/></svg>Settings</a>
-      <a href="help.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-help"/></svg>Help &amp; controls</a>
-      <a href="https://www.facebook.com/profile.php?id=61577225696695" target="_blank" rel="noopener noreferrer"><svg class="arc-icon" aria-hidden="true"><use href="#arc-external"/></svg>Community</a>
-      <button type="button" class="sidebar-logout-btn" onclick="toggleLogin()"><svg class="arc-icon" aria-hidden="true"><use href="#arc-external"/></svg>Sign out</button>
-</nav>
-    <div class="arc-input-hint" id="arc-input-hint" aria-live="polite">
-      <kbd>↑ ↓ ← →</kbd> Navigate <kbd>↵</kbd> Select
-    </div>
-  </aside>
-
-  <div class="arc-frame">
-    <header class="arc-topbar">
-      <button type="button" class="arc-icon-button arc-menu" id="arc-menu-button" aria-label="Open navigation" aria-haspopup="dialog"><svg class="arc-icon" aria-hidden="true"><use href="#arc-menu"/></svg></button>
-      <a class="arc-mobile-brand" href="index.html"><img src="images/icon.webp" width="36" height="36" alt="Jarcade home"></a>
-      <div class="arc-search" id="headerSearchWrap">
-        <svg class="arc-icon" aria-hidden="true"><use href="#arc-search"/></svg>
-        <input id="headerSearchInput" type="search" aria-label="Search games" placeholder="Search games" autocomplete="off" spellcheck="false">
-        <kbd aria-hidden="true">/</kbd>
-      </div>
-      <a href="notifications.html" class="header-notif-btn arc-icon-button" id="headerNotifBtn" aria-label="Notifications">
-        <svg class="arc-icon" aria-hidden="true"><use href="#arc-bell"/></svg><span class="notif-badge"></span>
-      </a>
-      <a href="login.html" class="arc-button header-login-btn" id="headerLoginBtn">Sign in</a>
-      <a href="profile.html" class="header-profile" id="headerProfile" aria-label="My profile">
-        <span class="header-avatar" id="headerAvatar"><span>JA</span></span>
-        <span id="headerProfileName">Player</span>
-      </a>
-    </header>
+  <!-- arcade-start -->
 
     <main id="arc-main" class="arc-main">
       <div id="arc-home-content">
@@ -131,135 +73,16 @@
         <div class="arc-more"><button type="button" class="arc-button arc-secondary" id="arc-more" hidden>Show more games</button></div>
       </section>
 
-      <footer class="arc-footer">
-        <a class="arc-brand" href="index.html"><img src="images/icon.webp" width="28" height="28" alt=""><span>Jarcade</span></a>
-        <nav aria-label="Footer">
-          <a href="help.html">Help</a><a href="upload.html">Upload</a>
-          <a href="mailto:support@jarcade.app">Contact</a>
-          <a href="https://discord.com/users/micheal018668" target="_blank" rel="noopener noreferrer">Discord</a>
-        </nav>
-      </footer>
+      <!-- arcade-footer -->
     </main>
   </div>
 
-  <dialog class="arc-drawer" id="arc-drawer" aria-labelledby="arc-drawer-title">
-    <div class="arc-drawer-head"><span class="arc-brand" id="arc-drawer-title">Jarcade</span>
-      <form method="dialog"><button class="arc-icon-button" aria-label="Close navigation"><svg class="arc-icon" aria-hidden="true"><use href="#arc-close"/></svg></button></form>
-    </div>
-    <nav class="arc-nav" aria-label="Arcade">
-      <a href="dashboard.html" aria-current="page"><svg class="arc-icon" aria-hidden="true"><use href="#arc-home"/></svg>Arcade</a>
-      <a href="games.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-pad"/></svg>All games</a>
-      <a href="favourite.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-heart"/></svg>Favourites</a>
-      <a href="profile.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-user"/></svg>My profile</a>
-      <a href="upload.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-upload"/></svg>Upload a game</a>
-</nav>
-    <nav class="arc-nav arc-nav-secondary" aria-label="Support">
-      <a href="notifications.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-bell"/></svg>Notifications</a>
-      <a href="settings.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-settings"/></svg>Settings</a>
-      <a href="help.html"><svg class="arc-icon" aria-hidden="true"><use href="#arc-help"/></svg>Help &amp; controls</a>
-      <a href="https://www.facebook.com/profile.php?id=61577225696695" target="_blank" rel="noopener noreferrer"><svg class="arc-icon" aria-hidden="true"><use href="#arc-external"/></svg>Community</a>
-      <button type="button" class="sidebar-logout-btn" id="arc-drawer-signout"><svg class="arc-icon" aria-hidden="true"><use href="#arc-external"/></svg>Sign out</button>
-</nav>
-  </dialog>
+  <!-- arcade-drawer -->
 
-  <template id="arc-game-card">
-    <article class="game arc-game">
-      <button type="button" class="play-overlay arc-artwork">
-        <img alt="" width="288" height="162" loading="lazy" decoding="async">
-        <span class="arc-game-play" aria-hidden="true"><svg class="arc-icon"><use href="#arc-play"/></svg></span>
-      </button>
-      <div class="game-text arc-game-text">
-        <div><h3 class="name"></h3><p class="arc-game-genre"></p></div>
-        <div class="arc-game-actions">
-          <button type="button" class="card-rating arc-icon-button" aria-label="Star game"><svg class="arc-icon" aria-hidden="true"><use href="#arc-star"/></svg><span class="count"></span></button>
-          <button type="button" class="favourite-icon arc-icon-button" aria-label="Save to favourites" aria-pressed="false"><svg class="arc-icon" aria-hidden="true"><use href="#arc-heart"/></svg></button>
-          <a class="card-uploader arc-icon-button" aria-label="Uploader profile" title="Uploader profile"><svg class="arc-icon" aria-hidden="true"><use href="#arc-user"/></svg></a>
-          <button type="button" class="card-report arc-icon-button" aria-label="Report game" title="Report game"><svg class="arc-icon" aria-hidden="true"><use href="#arc-flag"/></svg></button>
-        </div>
-      </div>
-    </article>
-  </template>
+  <!-- arcade-game-card -->
   <div id="notification" class="notification"></div>
   <p class="arc-visually-hidden" id="arc-launch-status" role="status"></p>
-  <!-- Platform Selection Modal -->
-  <div id="choiceModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="choice-title">
-    <div class="modal-content">
-      <div class="modal-title" id="choice-title">Choose how to play</div>
-      <div class="platform-options">
-        <button type="button" class="platform-card" onclick="selectPlatform('mobile')">
-          <i class="fa-solid fa-mobile-screen-button"></i>
-          <span>Mobile</span>
-        </button>
-        <button type="button" class="platform-card" onclick="selectPlatform('desktop')">
-          <i class="fa-solid fa-laptop"></i>
-          <span>Desktop</span>
-        </button>
-      </div>
-      <button class="modal-close-btn" onclick="closeChoiceModal()">Back to arcade</button>
-    </div>
-  </div>
-
-  <!-- Game information and launch -->
-  <div id="infoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-    <div class="modal-content info-modal-content">
-      <button class="info-close-btn" onclick="closeInfoModal()" aria-label="Close">&#x2715;</button>
-
-      <div class="info-body">
-        <!-- LEFT COLUMN -->
-        <div class="info-left-col">
-          <div class="info-game-img-wrap">
-            <img loading="lazy" id="infoThumb" alt="" class="info-game-img">
-          </div>
-          <div class="info-sysreqs">
-            <div class="info-sysreqs-label">
-              <i class="fa-solid fa-microchip"></i> Game details
-            </div>
-            <div class="info-sysreqs-row">
-              <span class="info-sysreqs-key">Language</span>
-              <span class="info-sysreqs-val" id="infoLangLabel">English</span>
-            </div>
-            <div class="info-sysreqs-row">
-              <span class="info-sysreqs-key">Developer</span>
-              <span class="info-sysreqs-val" id="infoCompanyLabel">Unknown</span>
-            </div>
-            <div class="info-sysreqs-row info-sysreqs-row--compat" id="infoPlatformBadge">
-              <span class="info-sysreqs-key">Compatibility</span>
-              <span class="info-sysreqs-val" id="infoPlatformLabel">Desktop Only</span>
-            </div>
-            <div class="info-sysreqs-row" id="infoTouchBadge">
-              <span class="info-sysreqs-key">Touch Support</span>
-              <span class="info-sysreqs-val info-touch-val" id="infoTouchVal">
-                <i id="infoTouchIcon" class="fa-solid fa-keyboard"></i>
-                <span id="infoTouchLabel">No (KB/M Req.)</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- RIGHT COLUMN -->
-        <div class="info-right-col">
-          <div class="info-top-badges">
-            <span class="info-genre-badge" id="infoGenreBadge">ACTION</span>
-            <span class="info-platform-pill" id="infoVersionBadge">DESKTOP</span>
-          </div>
-          <h2 class="info-title" id="infoTitle">Game Title</h2>
-          <p class="info-desc" id="infoText">Description...</p>
-          <div class="info-controls-section">
-            <div class="info-controls-header">
-              <i class="fa-solid fa-gamepad"></i>
-              <span id="infoControlsTitle">Controls</span>
-            </div>
-            <div id="infoKeyGrid" class="info-key-grid"></div>
-            <p id="infoControlsNote" class="info-controls-note"></p>
-          </div>
-          <button class="info-play-btn" onclick="startActualGame()">
-            <i class="fa-solid fa-play"></i> Play now
-          </button>
-        </div>
-      </div>
-
-    </div>
-  </div>
+  <!-- game-dialogs -->
 
 
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading game…" aria-hidden="true" aria-live="polite"></div>

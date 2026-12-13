@@ -408,3 +408,7 @@
 }
 .arc-history-empty > .arc-icon { color: #86a4c3; width: 16px; height: 16px; }
 .arc-history-empty .arc-text-link { margin-left: auto; }
+
+.dashboard-page.arc-ambient:not(.reduce-motion) .arc-showcase {
+  box-shadow: 0 9px 34px #1d6ca620;
+}

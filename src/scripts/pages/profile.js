@@ -24,8 +24,6 @@
 
   function readRecentPlays() {
     try {
-      const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
-      if (settings.privatePlayHistory) return [];
       if (typeof window.getRecentPlays === 'function') {
         return window.getRecentPlays() || [];
       }
@@ -66,7 +64,7 @@
 
   function cardHTML(game) {
     const name = esc(game.name || game.n || 'Game');
-    const img = esc(game.img || 'images/images (7).jfif');
+    const img = esc(window.JarcadeStorage?.thumbSrc?.(game) || 'images/icon.webp');
     const jar = esc(game.jar || '');
     const className = esc(game.className || '');
     const canvasSize = esc(game.canvasSize || 'size-240x320');
@@ -111,8 +109,6 @@
     const jar = card.getAttribute('data-jar') || '';
     const className = card.getAttribute('data-class-name') || '';
     const canvasSize = card.getAttribute('data-canvas-size') || 'size-240x320';
-    const name = card.getAttribute('data-name') || 'Game';
-    const img = card.querySelector('img')?.src || '';
     const play = card.getAttribute('data-play') || '';
 
     if (uploadId && window.JarcadeUploads?.play) {
@@ -120,36 +116,10 @@
       return;
     }
 
-    if (jar && typeof window.openChoiceModal === 'function') {
-      window.openChoiceModal(jar, className, canvasSize);
-      try {
-        if (currentPendingGame) {
-          currentPendingGame.title = name;
-          currentPendingGame.img = img || currentPendingGame.img;
-        }
-      } catch {
-        /* ignore */
-      }
+    const { playArgs } = window.JarcadeCards.storedLaunch({ jar, className, canvasSize, play });
+    if (playArgs?.length) {
+      window.requestPlayGame(...playArgs);
       return;
-    }
-
-    if (play && /openChoiceModal\s*\(/.test(play)) {
-      try {
-        // Trusted strings saved by our own recent-play recorder.
-        // eslint-disable-next-line no-new-func
-        Function(`"use strict"; ${play}`)();
-        try {
-          if (currentPendingGame) {
-            currentPendingGame.title = name;
-            currentPendingGame.img = img || currentPendingGame.img;
-          }
-        } catch {
-          /* ignore */
-        }
-        return;
-      } catch {
-        /* fall through */
-      }
     }
 
     if (typeof window.showNotification === 'function') {
@@ -248,19 +218,20 @@
     setText('profileBio', bio || (isOwn ? 'No bio yet — tell the arcade a little about you.' : `${name} has not added a bio yet.`));
     setText('profileStatPlayed', isOwn ? String(recent.length || 0) : String(uploads));
     setText('profileStatUploads', String(uploads));
-    setText('profileStatRank', isOwn ? (favs.length ? `${favs.length} saved` : 'New player') : (user?.official ? 'Official' : 'Uploader'));
+    setText('profileLibraryLabel', isOwn ? 'Favourites' : 'Role');
+    setText('profileStatRank', isOwn ? String(favs.length) : (user?.official ? 'Official' : 'Player'));
     setText('profileEmail', isOwn ? (email || '—') : 'Hidden');
     setText('profileRoleAbout', role);
     setText('profileAboutText', bio || (isOwn ? `${name} is playing classic J2ME games on JARCADE.` : `${name} shares classic J2ME games on JARCADE.`));
     setText('profileJoined', formatJoinDate(user?.joinedAt || user?.createdAt));
 
     setText('profileStatSessions', isOwn ? String(recent.length || 0) : String(uploads));
-    setText('profileStatHours', isOwn ? (recent.length ? (recent.length * 0.4).toFixed(1) : '0') : '—');
     setText('profileStatHighScores', String(favs.length || 0));
     setText('profileStatUploadsPanel', String(uploads));
 
     const playedLabel = document.querySelector('#profileStatPlayed')?.closest('.profile-stat')?.querySelector('.profile-stat-label');
-    if (playedLabel) playedLabel.textContent = isOwn ? 'Games Played' : 'Games Shared';
+    if (playedLabel) playedLabel.textContent = isOwn ? 'Recently played' : 'Games shared';
+    document.getElementById('profileStatPlayed').closest('.profile-stat').hidden = !isOwn;
 
     const theirUploads = isOwn
       ? []
@@ -288,8 +259,7 @@
         gamesEmpty.hidden = theirUploads.length > 0;
       } else {
         try {
-          const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
-          if (settings.privatePlayHistory) {
+              if (settings.privatePlayHistory) {
             gamesEmpty.textContent = 'Play history is private — change this in Settings.';
             gamesEmpty.hidden = false;
           } else {
@@ -311,8 +281,7 @@
         uploadsCard.textContent = `${name} shares games with the arcade from this profile.`;
       } else {
         try {
-          const settings = window.JarcadeSettings?.get?.() || window.JarcadeAuth?.getClientSettings?.() || {};
-          uploadsCard.textContent = settings.privateUploads
+              uploadsCard.textContent = settings.privateUploads
             ? 'Your uploads are private — they stay off the public arcade feed. Manage this in Settings.'
             : 'Upload your favourite J2ME jars and grow the arcade.';
         } catch {
@@ -553,35 +522,7 @@
     });
   }
 
-  function initSidebar() {
-    const menuBtn = document.getElementById('menuBtn');
-    const sidebar = document.getElementById('sidebar');
-    const removeBtn = document.getElementById('removeBtn');
-    if (menuBtn && sidebar) {
-      menuBtn.addEventListener('click', () => sidebar.classList.add('visible'));
-    }
-    if (removeBtn && sidebar) {
-      removeBtn.addEventListener('click', () => sidebar.classList.remove('visible'));
-    }
-  }
-
-  function applyRandomHeroBg() {
-    const img = document.getElementById('profileHeroImg')
-      || document.querySelector('.profile-hero-bg img');
-    if (!img) return;
-    const options = [
-      'images/back.webp',
-      'images/back2.webp',
-      'images/back3.webp',
-      'images/back4.webp',
-    ];
-    const pick = options[Math.floor(Math.random() * options.length)];
-    img.src = pick;
-  }
-
   async function boot() {
-    applyRandomHeroBg();
-
     if (window.JarcadeAuth?.whenReady) {
       await window.JarcadeAuth.whenReady().catch(() => {});
     }
@@ -608,6 +549,7 @@
       return;
     }
 
+    await window.JarcadePublished.load();
     if (window.JarcadeUploads?.syncFromServer) {
       await window.JarcadeUploads.syncFromServer().catch(() => {});
     }
@@ -634,16 +576,12 @@
     fillProfile(user, { isOwn });
     initTabs();
     initActions();
-    initSidebar();
 
     document.addEventListener('jarcade:auth-changed', (event) => {
       if (!isOwn) return;
       if (event.detail?.user) fillProfile(event.detail.user, { isOwn: true });
     });
 
-    if (window.JarcadeDashParticles) {
-      window.JarcadeDashParticles.init('dashParticleCanvas');
-    }
     document.body.classList.add('is-ready');
   }
 

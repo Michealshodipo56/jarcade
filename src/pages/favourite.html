@@ -6,263 +6,55 @@
   <title>JARCADE — Favourites</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
   <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css">
-  <link rel="stylesheet" href="dashboard.css">
-  <link rel="stylesheet" href="favourite.css">
+  <link rel="stylesheet" href="arcade-tokens.css">
+  <link rel="stylesheet" href="dashboard.css?v=player-pages">
   <link rel="manifest" href="manifest.json">
   <script src="config.js"></script>
   <script src="storage.js"></script>
   <script src="sw-register.js" defer></script>
   <script src="notifications.js" defer></script>
-  <script src="notif-inbox.js" defer></script>
+  <script src="notif-inbox.js?v=player-pages" defer></script>
   <script src="ghost-loader.js" defer></script>
   <script src="ui-shell.js" defer></script>
   <script src="animations.js" defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=player-pages" defer></script>
   <script src="display-profiles.js" defer></script>
   <script src="game-cache.js" defer></script>
   <script src="game-launcher.js" defer></script>
-  <script src="main.js" defer></script>
-  <script src="uploads.js" defer></script>
+  <script src="main.js?v=player-pages" defer></script>
+  <script src="dashboard-input.js?v=player-pages" defer></script>
+  <script src="arcade-cards.js" defer></script>
+  <script src="uploads.js?v=player-pages" defer></script>
   <script src="social.js" defer></script>
-  <script src="dash-particles.js" defer></script>
-  <script src="favourite.js" defer></script>
+  <script src="favourite.js?v=player-pages" defer></script>
+  <link rel="stylesheet" href="player-pages.css">
 </head>
 
-<body class="dashboard-page favourites-page">
-
-  <canvas id="dashParticleCanvas" class="dash-particle-canvas" aria-hidden="true"></canvas>
-  <div class="dash-vignette" aria-hidden="true"></div>
-  <div class="dash-frame" aria-hidden="true"></div>
-
-  <div id="notification" class="notification"></div>
-
-  <!-- ===== SITE HEADER ===== -->
-  <header id="site-header">
-    <div class="menu" id="menuBtn"><i class="fa-solid fa-bars"></i></div>
-
-    <div class="header-search-wrap" id="headerSearchWrap">
-      <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-      <input
-        id="headerSearchInput"
-        class="header-search-input home-search-input"
-        type="search"
-        placeholder="Search games..."
-        aria-label="Search games"
-        autocomplete="off"
-      >
-    </div>
-
-    <div class="header-actions">
-      <button class="header-search-toggle" id="headerSearchToggle" aria-label="Toggle search" type="button">
-        <i class="fa-solid fa-magnifying-glass"></i>
-      </button>
-
-      <a href="notifications.html" class="header-notif-btn" id="headerNotifBtn" aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge"></span></a>
-
-      <button class="header-login-btn" id="headerLoginBtn" onclick="window.location.href='login.html'" type="button" aria-label="Login">
-        <i class="fa-solid fa-right-to-bracket"></i>
-        <span>Login</span>
-      </button>
-
-      <a href="favourite.html" class="header-fav-btn" id="headerFavBtn" aria-label="Favourites" title="Favourites" aria-hidden="true">
-        <i class="fa-solid fa-heart"></i>
-      </a>
-
-      <a href="profile.html" class="header-profile" id="headerProfile" aria-label="Account" title="Account">
-        <span class="header-avatar" id="headerAvatar"><span>JA</span></span>
-        <span class="header-profile-text">
-          <span class="header-profile-name" id="headerProfileName">Player</span>
-          <span class="header-profile-role" id="headerProfileRole">Player</span>
-        </span>
-        <i class="fa-solid fa-chevron-down header-profile-caret" aria-hidden="true"></i>
-      </a>
-    </div>
-  </header>
-
-  <div class="container">
-    <!-- ===== SIDEBAR ===== -->
-    <div class="side-div">
-      <div class="side-bar" id="sidebar">
-        <div class="line"></div>
-        <div class="line2"></div>
-        <div class="line3"></div>
-        <div class="remove" id="removeBtn">&times;</div>
-
-        <div class="logo">
-          <a href="index.html">
-            <img src="images/logo.webp" alt="Jarcade Logo" class="logo-img">
-          </a>
-        </div>
-
-        <nav class="section">
-          <a href="dashboard.html" class="sc home-link">
-            <i class="fa-solid fa-house"></i><span>Home</span>
-          </a>
-          <a href="games.html" class="sc games-link">
-            <i class="fa-solid fa-gamepad"></i><span>Games</span>
-          </a>
-          <a href="help.html" class="sc">
-            <i class="fa-solid fa-circle-question"></i><span>Help</span>
-          </a>
-          <a href="settings.html" class="sc">
-            <i class="fa-solid fa-gear"></i><span>Settings</span>
-          </a>
-          <a href="upload.html" class="sc upload-link">
-            <i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Game</span>
-          </a>
-        </nav>
-
-        <hr class="hr hr-bottom">
-
-        <nav class="section section-secondary">
-          <a target="_blank" href="https://www.facebook.com/profile.php?id=61577225696695" class="sc">
-            <i class="fa-solid fa-users"></i><span>Community</span>
-          </a>
-          <a href="notifications.html" class="sc">
-            <i class="fa-solid fa-rss"></i><span>News</span>
-          </a>
-          <button class="sidebar-login-btn sidebar-login-link sc" onclick="window.location.href='login.html'" type="button" aria-label="Login">
-            <i class="fa-solid fa-right-to-bracket"></i><span>Login</span>
-          </button>
-          <button class="sidebar-login-btn sidebar-logout-btn sc" onclick="toggleLogin()" type="button" aria-label="Logout">
-            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
-          </button>
-        </nav>
-
-        <aside class="dash-promo" aria-label="Upload promo">
-          <h3>Share a Classic</h3>
-          <p>Upload your favourite J2ME jars and grow the arcade.</p>
-          <a href="upload.html" class="dash-promo-btn">Upload Now</a>
-        </aside>
-      </div>
-    </div>
-
-    <main class="main favourites-main main-with-header">
-      <header class="favourites-page-head reveal-up">
+<body class="dashboard-page arcade-interior favourites-page">
+  <!-- arcade-start -->
+    <main id="arc-main" class="arc-main favourites-main">
+      <header class="favourites-page-head">
         <h1 class="favourites-page-title">Favourites</h1>
-        <p class="favourites-page-sub">Your saved games — heart a title from the arcade to add it here.</p>
-        <span class="favourites-count" id="favouritesCount" hidden></span>
+        <p class="favourites-page-sub">Keep the games you love within reach.</p>
+        <span class="favourites-count" id="favouritesCount" role="status"></span>
       </header>
 
-      <div id="favourite-list" class="favourites-grid" aria-live="polite"></div>
+      <label class="arc-local-search" hidden><span>Find a saved game</span><input type="search" id="favouritesSearch" placeholder="Search favourites"></label>
+      <div id="favouritesState" class="arc-empty" role="status"></div>
+      <div id="favourite-list" class="arc-game-grid"></div>
 
-      <footer class="site-footer">
-        <div class="footer-inner">
-          <div class="footer-brand">
-            <a href="index.html" class="footer-logo" aria-label="JARCADE Home">
-              <img src="images/logo.webp" alt="JARCADE Logo" class="footer-logo-img">
-            </a>
-            <p class="footer-tagline">Classic Java games, reborn in your browser.</p>
-            <div class="footer-socials">
-              <a href="https://github.com/michealshodipo56" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
-              <a href="https://www.linkedin.com/in/micheal-shodipo-6664623b1" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
-              <a href="https://discord.com/users/micheal018668" target="_blank" rel="noopener noreferrer" aria-label="Discord" title="Discord: micheal018668"><i class="fa-brands fa-discord"></i></a>
-              <a href="https://www.instagram.com/michealsho_art" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-            </div>
-          </div>
-          <nav class="footer-nav" aria-label="Footer navigation">
-            <a href="games.html">All Games</a>
-            <a href="favourite.html">Favourites</a>
-            <a href="help.html">Help</a>
-            <a href="help.html#contact">Support</a>
-            <a href="upload.html">Upload</a>
-            <a href="settings.html">Settings</a>
-            <a href="">Privacy Policy</a>
-          </nav>
-          <p class="footer-desc">
-            JARCADE is home to classic J2ME mobile games playable directly in your browser — no downloads, no installs required. From action and adventure to racing and strategy, rediscover the golden era of mobile gaming.
-          </p>
-          <div class="footer-bottom">
-            <span>&copy; 2026 JARCADE. All rights reserved.</span>
-          </div>
-        </div>
-      </footer>
+      <!-- arcade-footer -->
     </main>
   </div>
+  <!-- arcade-drawer -->
+  <!-- arcade-game-card -->
+  <div id="notification" class="notification" aria-live="polite"></div>
 
-  <!-- Platform Selection Modal -->
-  <div id="choiceModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-title">READY TO PLAY?</div>
-      <div class="modal-subtitle">CHOOSE YOUR PLATFORM</div>
-      <div class="platform-options">
-        <div class="platform-card" onclick="selectPlatform('mobile')">
-          <i class="fa-solid fa-mobile-screen-button"></i>
-          <span>MOBILE</span>
-        </div>
-        <div class="platform-card" onclick="selectPlatform('desktop')">
-          <i class="fa-solid fa-laptop"></i>
-          <span>DESKTOP</span>
-        </div>
-      </div>
-      <button class="modal-close-btn" onclick="closeChoiceModal()">MAYBE LATER</button>
-    </div>
-  </div>
+  <!-- game-dialogs -->
 
-  <!-- Info Modal -->
-  <div id="infoModal" class="modal">
-    <div class="modal-content info-modal-content">
-      <button class="info-close-btn" onclick="closeInfoModal()" aria-label="Close">&#x2715;</button>
-
-      <div class="info-body">
-        <div class="info-left-col">
-          <div class="info-game-img-wrap">
-            <img loading="lazy" id="infoThumb" src="" alt="" class="info-game-img">
-          </div>
-          <div class="info-sysreqs">
-            <div class="info-sysreqs-label">
-              <i class="fa-solid fa-microchip"></i> SYS_REQS
-            </div>
-            <div class="info-sysreqs-row">
-              <span class="info-sysreqs-key">Language</span>
-              <span class="info-sysreqs-val" id="infoLangLabel">English</span>
-            </div>
-            <div class="info-sysreqs-row">
-              <span class="info-sysreqs-key">Developer</span>
-              <span class="info-sysreqs-val" id="infoCompanyLabel">Unknown</span>
-            </div>
-            <div class="info-sysreqs-row info-sysreqs-row--compat" id="infoPlatformBadge">
-              <span class="info-sysreqs-key">Compatibility</span>
-              <span class="info-sysreqs-val" id="infoPlatformLabel">Desktop Only</span>
-            </div>
-            <div class="info-sysreqs-row" id="infoTouchBadge">
-              <span class="info-sysreqs-key">Touch Support</span>
-              <span class="info-sysreqs-val info-touch-val" id="infoTouchVal">
-                <i id="infoTouchIcon" class="fa-solid fa-keyboard"></i>
-                <span id="infoTouchLabel">No (KB/M Req.)</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-right-col">
-          <div class="info-top-badges">
-            <span class="info-genre-badge" id="infoGenreBadge">ACTION</span>
-            <span class="info-platform-pill" id="infoVersionBadge">DESKTOP</span>
-          </div>
-          <h2 class="info-title" id="infoTitle">Game Title</h2>
-          <p class="info-desc" id="infoText">Description...</p>
-          <div class="info-controls-section">
-            <div class="info-controls-header">
-              <i class="fa-solid fa-gamepad"></i>
-              <span id="infoControlsTitle">INPUT_MATRIX</span>
-            </div>
-            <div id="infoKeyGrid" class="info-key-grid"></div>
-            <p id="infoControlsNote" class="info-controls-note"></p>
-          </div>
-          <button class="info-play-btn" onclick="startActualGame()">
-            <i class="fa-solid fa-play"></i> PLAY NOW
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div id="game-loader-overlay" data-jarcade-ghost-loader data-label="Loading game…" aria-hidden="true" aria-live="polite"></div>
 

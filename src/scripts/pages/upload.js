@@ -31,13 +31,7 @@
   }
 
   /* ── Sidebar mobile toggle (self-contained) ───────────────── */
-  function wireSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const menuBtn = document.getElementById('menuBtn');
-    const removeBtn = document.getElementById('removeBtn');
-    menuBtn?.addEventListener('click', () => sidebar?.classList.add('visible'));
-    removeBtn?.addEventListener('click', () => sidebar?.classList.remove('visible'));
-  }
+
 
   /* ── Populate category dropdown ───────────────────────────── */
   function populateCategories() {
@@ -53,17 +47,19 @@
 
   /* ── .jar file selection ──────────────────────────────────── */
   async function setFile(file) {
-    if (!file) return;
+    if (!file || $('dropZone').hasAttribute('aria-busy')) return;
 
     // Show scanning state
     const dropZone = $('dropZone');
     dropZone?.classList.add('is-scanning');
-    const prev = $('dropDefault');
-    if (prev) prev.innerHTML = '<i class="fa-solid fa-shield-halved fa-spin" style="font-size:2rem;color:#38bdf8;"></i><div style="margin-top:8px;font-size:0.85rem;color:#94a3b8;">Scanning file…</div>';
+    const status = $('uploadFileStatus');
+    status.textContent = 'Scanning file…';
+    dropZone.setAttribute('aria-busy', 'true');
 
     const done = () => {
       dropZone?.classList.remove('is-scanning');
-      if (prev) prev.innerHTML = prev.dataset.original || prev.innerHTML;
+      status.textContent = '';
+      dropZone.removeAttribute('aria-busy');
     };
 
     try {
@@ -127,11 +123,11 @@
     const browse = (e) => { e?.stopPropagation(); input.click(); };
     importBtn?.addEventListener('click', browse);
     dropZone.addEventListener('click', (e) => {
-      if (e.target.closest('.file-remove') || e.target.closest('#dropFile')) return;
+      if (e.target === input || e.target.closest('.file-remove') || e.target.closest('#dropFile')) return;
       input.click();
     });
     dropZone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
     });
 
     input.addEventListener('change', () => setFile(input.files[0]));
@@ -214,7 +210,7 @@
     thumbnailDataUrl = '';
     $('thumbFile').value = '';
     $('thumbPreview').classList.add('hidden');
-    $('thumbPreview').src = '';
+    $('thumbPreview').removeAttribute('src');
     $('thumbPlaceholder').classList.remove('hidden');
     $('thumbRemove').classList.add('hidden');
   }
@@ -224,11 +220,11 @@
     const input = $('thumbFile');
     if (!zone || !input) return;
     zone.addEventListener('click', (e) => {
-      if (e.target.closest('.thumb-remove')) return;
+      if (e.target === input || e.target.closest('.thumb-remove')) return;
       input.click();
     });
     zone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
     });
     input.addEventListener('change', () => setThumb(input.files[0]));
     $('thumbRemove')?.addEventListener('click', (e) => { e.stopPropagation(); clearThumb(); });
@@ -271,7 +267,7 @@
 
       const thumbSrc = window.JarcadeStorage?.resolveUrl?.(g.thumbnail) || g.thumbnail;
       const thumb = g.thumbnail
-        ? `<img loading="lazy" src="${esc(thumbSrc)}" alt="${esc(g.name)}" onerror="window.JarcadeStorage?.onThumbError(this, '${esc(g.name)}')">`
+        ? `<img loading="lazy" src="${esc(thumbSrc)}" alt="${esc(g.name)}">`
         : `<div class="my-upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
       card.innerHTML = `
         <div class="my-upload-thumb">
@@ -284,17 +280,20 @@
             ${statusBadge}
           </div>
           <p class="my-upload-date"><i class="fa-regular fa-calendar"></i> ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
-          <p class="my-upload-desc">${esc(g.description || 'Submitted for approval — our team will review your game shortly.')}</p>
+          ${g.description ? `<p class="my-upload-desc">${esc(g.description)}</p>` : ''}
           ${status === 'Rejected' && g.rejectionReason ? `<p style="color:#ef4444; font-size:0.8rem; margin-top:4px;"><strong>Rejection reason:</strong> ${esc(g.rejectionReason)}</p>` : ''}
           <div class="my-upload-actions" style="margin-top:10px;">
             ${status !== 'Rejected' ? `<button type="button" class="my-upload-play" data-id="${esc(g.id)}">
               <i class="fa-solid fa-play"></i> Play
             </button>` : ''}
-            <button type="button" class="my-upload-delete" data-id="${g.id}">
+            <button type="button" class="my-upload-delete" data-id="${esc(g.id)}">
               <i class="fa-solid fa-trash"></i> Remove
             </button>
           </div>
         </div>`;
+      card.querySelector('.my-upload-thumb img')?.addEventListener('error', (event) => {
+        window.JarcadeStorage?.onThumbError(event.currentTarget, g.name);
+      });
       grid.appendChild(card);
     });
 
@@ -310,16 +309,22 @@
         const confirmed = window.JarcadeUI?.showConfirm
           ? await window.JarcadeUI.showConfirm({
               title: 'Remove this game?',
-              message: 'It will be taken down from your uploads and the New section.',
+              message: 'This removes your submission and its public listing if it was published.',
               confirmText: 'Remove',
               cancelText: 'Keep',
               danger: true,
             })
           : window.confirm('Remove this game?');
         if (!confirmed) return;
-        await window.JarcadeUploads.removeUpload(id);
-        renderMyUploads();
-        notify('Game removed.', 'success');
+        btn.disabled = true;
+        try {
+          await window.JarcadeUploads.removeUpload(id);
+          renderMyUploads();
+          notify('Game removed.', 'success');
+        } catch (error) {
+          notify(error.message || 'Could not remove the game. Try again.', 'error');
+          btn.disabled = false;
+        }
       });
     });
 
@@ -332,6 +337,12 @@
     if (!form) return;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!window.JarcadeAuth.isLoggedIn()) {
+        $('uploadSignIn').hidden = false;
+        $('uploadSignIn').querySelector('a').focus();
+        return;
+      }
+      if ($('dropZone').hasAttribute('aria-busy') || $('uploadSubmit').disabled) return;
       const name = $('gameName').value.trim();
       const category = $('gameCategory').value;
       const description = $('gameDescription').value.trim();
@@ -371,8 +382,13 @@
   }
 
   ready(() => {
-    wireSidebar();
     populateCategories();
+    const showLimit = () => {
+      const max = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
+      $('uploadSizeLimit').textContent = `${Math.round(max / (1024 * 1024))} MB`;
+    };
+    showLimit();
+    window.addEventListener('jarcade:storage-config', showLimit);
     wireDropzone();
     wireThumb();
     wireDescCount();
@@ -384,47 +400,18 @@
       const form = $('uploadForm');
       if (!form) return;
 
-      let overlay = $('uploadAuthNotice');
-      if (!loggedIn) {
-        form.querySelectorAll('input, select, textarea, button').forEach(el => {
-          el.disabled = true;
-        });
-        form.style.opacity = '0.25';
-        form.style.pointerEvents = 'none';
-
-        if (!overlay) {
-          overlay = document.createElement('div');
-          overlay.id = 'uploadAuthNotice';
-          overlay.style.cssText = 'background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(46, 230, 166, 0.2); border-radius: 16px; padding: 40px 24px; text-align: center; max-width: 500px; margin: 30px auto; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); position: relative; z-index: 10;';
-          overlay.innerHTML = `
-            <div style="width: 70px; height: 70px; background: rgba(46, 230, 166, 0.1); border: 2px solid var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--accent); font-size: 1.8rem; box-shadow: 0 0 15px rgba(46, 230, 166, 0.2);">
-              <i class="fa-solid fa-lock"></i>
-            </div>
-            <h2 style="font-family: \'Outfit\', sans-serif; font-weight: 800; font-size: 1.5rem; color: #fff; margin-bottom: 8px;">Uploads Restricted</h2>
-            <p style="color: var(--text-dim); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">Guest uploads are disabled. Please sign in or register to upload your JAR files to the library.</p>
-            <a href="login.html" class="btn-cta" style="display: inline-block; padding: 12px 28px; border-radius: 30px; text-decoration: none; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; box-shadow: 0 0 15px rgba(46, 230, 166, 0.4);"><i class="fa-solid fa-right-to-bracket"></i> Sign In / Register</a>
-          `;
-          form.parentNode.insertBefore(overlay, form);
-        } else {
-          overlay.style.display = 'block';
-        }
-      } else {
-        form.querySelectorAll('input, select, textarea, button').forEach(el => {
-          el.disabled = false;
-        });
-        form.style.opacity = '';
-        form.style.pointerEvents = '';
-        if (overlay) overlay.style.display = 'none';
-      }
+      form.inert = !loggedIn;
+      form.hidden = !loggedIn;
+      $('uploadSignIn').hidden = loggedIn;
+      $('uploadWorkspace').hidden = !loggedIn;
+      $('myUploadsSection').hidden = !loggedIn;
     };
 
     checkAuth();
-    window.addEventListener('jarcade:auth-changed', checkAuth);
+    document.addEventListener('jarcade:auth-changed', checkAuth);
+    window.JarcadeAuth.whenReady().then(checkAuth).catch(checkAuth);
 
     window.addEventListener('jarcade:uploads-changed', renderMyUploads);
-    if (window.JarcadeDashParticles) {
-      window.JarcadeDashParticles.init('dashParticleCanvas');
-    }
     document.body.classList.add('is-ready');
   });
 })();
