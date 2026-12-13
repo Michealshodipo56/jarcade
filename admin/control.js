@@ -192,9 +192,9 @@
               await changeCatalogReview(form.dataset.reviewId, status, categories, notes);
             } else {
               const { game } = await api('/uploads/' + encodeURIComponent(form.dataset.reviewId) + '/review', {
-              method: 'PATCH',
-              body: JSON.stringify({ result: status, issues: categories, notes }),
-            });
+                method: 'PATCH',
+                body: JSON.stringify({ result: status, issues: categories, notes }),
+              });
               state.uploads = state.uploads.map(item => item.id === game.id ? game : item);
             }
             navigate(status);
