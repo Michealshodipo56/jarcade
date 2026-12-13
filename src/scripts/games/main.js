@@ -130,7 +130,14 @@ const JarcadeJars = {
 window.JarcadeJars = JarcadeJars;
 
 const PUBLISHED_CATALOG_STORAGE_KEY = 'jarcade_published_catalog_records';
-const publishedState = { games: [], byJar: new Map(), policies: {}, loading: null };
+const publishedState = { games: [], byJar: new Map(), hiddenJars: new Set(), policies: {}, loading: null };
+
+function isCatalogJarHidden(jar) {
+  if (!jar) return false;
+  const filename = String(jar).toLowerCase().replace(/^.*[/\\]/, '');
+  const alias = JAR_ALIASES[filename]?.toLowerCase();
+  return publishedState.hiddenJars.has(filename) || publishedState.hiddenJars.has(alias);
+}
 function catalogEntryId(category, name) {
   return 'catalog-' + String(category).toLowerCase().replace(/[^a-z0-9]+/g, '-')
     + '-' + String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -160,7 +167,7 @@ function loadPublishedGames() {
       const base = String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
       return Promise.all([
       fetch('games/published.json').then(response => response.ok ? response.json() : { games: [] }),
-      fetch(base + '/catalog-policy').then(response => response.ok ? response.json() : { policies: {} }).catch(() => ({ policies: {} })),
+      fetch(base + '/catalog-policy', { cache: 'no-store' }).then(response => response.ok ? response.json() : { policies: {} }).catch(() => ({ policies: {} })),
       ]);
     })().then(([data, policy]) => {
         publishedState.policies = policy.policies || {};
@@ -169,9 +176,11 @@ function loadPublishedGames() {
           const key = String(game.jar || game.id || '').toLowerCase();
           if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
         });
-        publishedState.games = Array.from(merged.values()).filter(game =>
-          !['paused', 'blocked'].includes(policy.policies?.[game.id]?.status)
-        );
+        const hidden = game => ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
+        publishedState.hiddenJars = new Set([...data.games || [], ...merged.values()].filter(hidden)
+          .map(game => String(game.jar || '').toLowerCase()).filter(Boolean));
+        publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
+          !publishedState.hiddenJars.has(String(game.jar || '').toLowerCase()));
         publishedState.byJar.clear();
         publishedState.games.forEach((game) => {
           publishedState.byJar.set(String(game.jar || '').toLowerCase(), game);
@@ -210,12 +219,14 @@ window.JarcadePublished = {
   find: findPublishedGame,
   all: () => publishedState.games,
   policy: id => publishedState.policies[id] || null,
+  isJarHidden: isCatalogJarHidden,
   catalogEntryId,
 };
 
 async function requestPlayGame(jar, className, canvasSize, mobileJar = null, mobileClassName = null, mobileCanvasSize = null) {
   await Promise.allSettled([window.JarcadeJars.load(), loadPublishedGames()]);
-  if (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize)) {
+  if (isCatalogJarHidden(jar) || isCatalogJarHidden(mobileJar) ||
+      (window.JarcadeJars.isLoaded() && !window.JarcadeJars.canPlay(jar, className, canvasSize, mobileJar, mobileClassName, mobileCanvasSize))) {
     if (typeof showNotification === 'function') {
       showNotification('This game is not available yet.', 'info');
     }
