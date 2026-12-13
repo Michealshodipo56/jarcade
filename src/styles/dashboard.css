@@ -149,7 +149,14 @@
 .arc-search input::placeholder { color: var(--arc-muted); opacity: 1; }
 .arc-topbar .header-profile, .arc-topbar .header-notif-btn { margin: 0; position: relative; }
 .arc-topbar .header-profile { min-height: var(--arc-control); min-width: var(--arc-control); padding: 4px 9px 4px 4px; gap: 8px; width: auto; border-radius: 8px; border: 1px solid var(--arc-line); background: var(--arc-panel); }
-.arc-topbar .header-avatar { width: 31px; height: 31px; flex: none; border-radius: 6px; border: 0; background: #166491; }
+.arc-topbar .header-avatar {
+  width: 31px;
+  height: 31px;
+  flex: none;
+  border-radius: 6px;
+  border: 0;
+  background: #166491 center / contain no-repeat;
+}
 .arc-topbar #headerProfileName { max-width: 13ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .arc-menu, .arc-mobile-brand { display: none; }
 .arc-drawer { width: min(82vw, 330px); max-height: 100dvh; height: 100%; max-width: none; margin: 0; padding: 18px; background: var(--arc-chrome); color: var(--arc-text); border: 0; border-right: 1px solid var(--arc-line); }

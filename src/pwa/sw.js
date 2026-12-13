@@ -23,7 +23,7 @@ const PRECACHE_ASSETS = [
 
   // Stylesheets
   './index.css',
-  './dashboard.css?v=desktop-only',
+  './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
   './games.css',
