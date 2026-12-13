@@ -6,6 +6,9 @@
 
   const OFFICIAL_ID = 'jarcade';
   const SEEN_UPLOADS_KEY = 'jarcadeFriendUploadSeen';
+  const REPORT_KEY_PREFIX = 'jarcadeReportedGame:';
+  const CARD_SELECTOR = '.game, .catalog-card, .upload-game';
+  const sessionReports = new Set();
 
   // In-memory friends from GET /api/friends (not localStorage)
   let friendsCache = [];
@@ -204,17 +207,45 @@
     if (!card) return { name: 'this game', id: '', userId: OFFICIAL_ID };
     const name = card.querySelector('.name')?.textContent?.trim() || 'this game';
     const userId = card.dataset.userId || card.dataset.uploaderId || OFFICIAL_ID;
-    const id = card.dataset.uploadId || card.dataset.gameId || card.dataset.gameName || name;
-    return { name, id, userId };
+    const uploadId = card.dataset.uploadId;
+    const id = uploadId || card.dataset.gameId || card.dataset.gameName || name;
+    const key = uploadId ? `upload:${uploadId}` : `catalog:${card.dataset.reportJar || id}`;
+    return { name, id, userId, key };
   }
 
-  async function submitReport({ gameId, gameName, uploaderId, reason, details }) {
+  function reportStorageKey(userId, gameKey) {
+    return REPORT_KEY_PREFIX + JSON.stringify([String(userId), gameKey]);
+  }
+
+  function hasReported(userId, gameKey) {
+    const key = reportStorageKey(userId, gameKey);
+    try {
+      return sessionReports.has(key) || localStorage.getItem(key) === '1';
+    } catch {
+      return sessionReports.has(key);
+    }
+  }
+
+  function updateReportFlags(root = document) {
+    const userId = isLoggedIn() ? currentUserId() : '';
+    root.querySelectorAll('.card-report').forEach((button) => {
+      const { key } = gameFromCard(button.closest(CARD_SELECTOR));
+      const reported = !!userId && !!key && hasReported(userId, key);
+      button.classList.toggle('is-reported', reported);
+      button.title = reported ? 'Already reported. Report another issue' : 'Report this game';
+      if (reported) button.setAttribute('aria-description', 'You already reported this game.');
+      else button.removeAttribute('aria-description');
+    });
+  }
+
+  async function submitReport({ gameId, gameName, reportKey, uploaderId, reason, details }) {
     const reasonMeta = REPORT_REASONS.find((r) => r.id === reason) || REPORT_REASONS[4];
     if (!isLoggedIn()) {
       notify('Sign in to report a game', 'info');
       window.location.href = 'login.html';
-      return;
+      return false;
     }
+    const key = reportStorageKey(currentUserId(), reportKey);
     await api('/reports', {
       method: 'POST',
       body: JSON.stringify({
@@ -225,6 +256,13 @@
         details,
       }),
     });
+    try {
+      localStorage.setItem(key, '1');
+    } catch {
+      sessionReports.add(key);
+    }
+    updateReportFlags();
+    return true;
   }
 
   function ensureReportModal() {
@@ -282,13 +320,15 @@
       const submitBtn = modal.querySelector('#reportGameSubmit');
       window.JarcadeAuth?.setButtonLoading?.(submitBtn, true, 'Sending…');
       try {
-        await submitReport({
+        const sent = await submitReport({
           gameId: modal.dataset.gameId || '',
           gameName: modal.dataset.gameName || 'Unknown game',
+          reportKey: modal.dataset.reportKey,
           uploaderId: modal.dataset.uploaderId || '',
           reason,
           details,
         });
+        if (!sent) return;
         notify('Report sent. Thanks for helping keep the arcade working.', 'success');
         close();
         modal.querySelector('#reportGameDetails').value = '';
@@ -306,6 +346,7 @@
     const modal = ensureReportModal();
     modal.dataset.gameId = game.id || '';
     modal.dataset.gameName = game.name || 'this game';
+    modal.dataset.reportKey = game.key || `catalog:${game.id || game.name || ''}`;
     modal.dataset.uploaderId = game.userId || '';
     const nameEl = modal.querySelector('#reportGameName');
     if (nameEl) nameEl.textContent = game.name || 'this game';
@@ -322,7 +363,7 @@
       if (reportBtn) {
         event.preventDefault();
         event.stopPropagation();
-        const card = reportBtn.closest('.game, .catalog-card, .upload-game');
+        const card = reportBtn.closest(CARD_SELECTOR);
         openReportModal(gameFromCard(card));
         return;
       }
@@ -406,6 +447,14 @@
   function boot() {
     bindCardActions();
     ensureReportModal();
+    updateReportFlags();
+    document.addEventListener('jarcade:auth-changed', () => updateReportFlags());
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) updateReportFlags();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key.startsWith(REPORT_KEY_PREFIX)) updateReportFlags();
+    });
     const run = () => {
       syncFriendUploadNotifications().catch(() => {});
     };
@@ -436,6 +485,7 @@
     removeFriend,
     clearFriendsCache,
     openReportModal,
+    updateReportFlags,
     notifyFriendsOfUpload,
     officialProfile,
   };

@@ -617,6 +617,7 @@
           <i class="fa-regular fa-heart favourite-icon" onclick="toggleFavourite(this); event.stopPropagation();"></i>
         </div>
       </div>`;
+    window.JarcadeSocial?.updateReportFlags?.(card);
     return card;
   }
 

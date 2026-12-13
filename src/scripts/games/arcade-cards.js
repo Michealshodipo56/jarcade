@@ -62,7 +62,10 @@
     }
 
     if (game.uploadId) card.dataset.uploadId = game.uploadId;
-    else if (game.playArgs?.length) play.dataset.playArgs = JSON.stringify(game.playArgs);
+    else {
+      card.dataset.reportJar = game.jar || game.playArgs?.[0] || '';
+      if (game.playArgs?.length) play.dataset.playArgs = JSON.stringify(game.playArgs);
+    }
     if (options.savedId) card.dataset.starKey = options.savedId;
     const playable = !options.unavailable && !!(game.uploadId || game.playArgs?.length);
     play.disabled = !playable;
@@ -96,6 +99,7 @@
       options.afterFavourite?.(card);
     });
 
+    window.JarcadeSocial?.updateReportFlags?.(card);
     return card;
   }
 

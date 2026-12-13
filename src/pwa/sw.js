@@ -22,7 +22,7 @@ const PRECACHE_ASSETS = [
   './reset-password.html',
 
   // Stylesheets
-  './index.css',
+  './index.css?v=report-flags',
   './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
@@ -41,10 +41,10 @@ const PRECACHE_ASSETS = [
   // Scripts
   './main.js',
   './main.js?v=desktop-only',
-  './dashboard.js?v=player-pages',
+  './dashboard.js?v=report-flags',
   './dashboard-input.js?v=player-pages',
   './landing.js?v=hero-motion',
-  './arcade-cards.js',
+  './arcade-cards.js?v=report-flags',
   './games-page.js',
   './notifications-page.js',
   './favourite.js?v=player-pages',
@@ -58,7 +58,8 @@ const PRECACHE_ASSETS = [
   './ui-shell.js',
   './notif-inbox.js?v=player-pages',
   './auth.js?v=player-pages',
-  './uploads.js?v=player-pages',
+  './uploads.js?v=report-flags',
+  './social.js?v=report-flags',
   './storage.js',
   './jar-validator.js',
   './display-profiles.js',

@@ -156,6 +156,7 @@
     if (nodes.length !== current.length || nodes.some((node, index) => node !== current[index])) {
       const focused = document.activeElement;
       grid.replaceChildren(...nodes);
+      window.JarcadeSocial?.updateReportFlags?.(grid);
       if (grid.contains(focused)) focused.focus({ preventScroll: true });
       window.initializeGameVotes(grid);
     }

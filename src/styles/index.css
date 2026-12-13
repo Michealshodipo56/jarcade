@@ -1260,6 +1260,14 @@ html {
   background: rgba(248, 113, 113, 0.12);
 }
 
+.card-report.is-reported :is(svg, i) {
+  color: #f87171;
+}
+
+.card-report.is-reported svg {
+  fill: currentColor;
+}
+
 .report-modal {
   position: fixed;
   inset: 0;
