@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
 const output = 'public';
@@ -36,6 +36,12 @@ for (const directory of assetDirectories) {
       return (await stat(path)).isDirectory() || assetTypes.has(extname(path));
     },
   });
+}
+
+// The Oracle API allows the production browser origin. Preview builds read
+// the public feed through the Vercel rewrites without changing that allowlist.
+if (process.env.VERCEL_ENV === 'preview') {
+  await appendFile(join(output, 'config.js'), "\nwindow.JARCADE_API_URL = '/api/preview';\n");
 }
 
 console.log('Staged static site in public/');

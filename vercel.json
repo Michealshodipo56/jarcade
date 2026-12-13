@@ -4,5 +4,17 @@
     "api/admin/delete-bundled.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/preview/:endpoint(health|catalog-policy|uploads|stars|storage/config)",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
+      "has": [
+        {
+          "type": "host",
+          "value": "jarcade-[a-z0-9-]+-michealshodipo56s-projects\\.vercel\\.app"
+        }
+      ]
+    }
+  ]
 }
