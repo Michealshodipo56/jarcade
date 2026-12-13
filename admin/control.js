@@ -76,7 +76,7 @@
     document.querySelector('.rail').classList.remove('open');
   }
   const labels={overview:'Overview',catalog:'Game catalog',inbox:'Upload inbox',test:'Test lab',issues:'Game issues',ready:'Ready to publish',people:'People & roles',storage:'Storage',activity:'Activity',reports:'Player reports',settings:'Platform settings'};
-  const subtitles={overview:'A live view of games, uploads and the community.',catalog:'Manage published games and their visibility.',inbox:'Review new submissions before testing.',test:'Play, inspect and record a result for each JAR.',issues:'Games that need another pass.',ready:'Tested games awaiting your final approval.',people:'Manage access to the control room.',storage:'Storage usage and largest files.',activity:'Recent platform events.',reports:'Play the game first, then confirm the issue or let the player know it’s working.',settings:'Current platform configuration.'};
+  const subtitles={overview:'A live view of games, uploads and the community.',catalog:'Manage published games and their visibility.',inbox:'Review new submissions before testing.',test:'Play, inspect and record a result for each JAR.',issues:'Games that need another pass.',ready:'Tested games awaiting your final approval.',people:'Manage access to the control room.',storage:'Storage usage and largest files.',activity:'Recent platform events.',reports:'Send reports straight to Test Lab, or play the game to review it here.',settings:'Current platform configuration.'};
   function render() { const view=state.view; $('content').innerHTML=({overview, catalog, inbox, test, issues, ready, people, storage, activity, reports, settings})[view](); bind(); }
   function overview() {
     const published=state.catalog.filter(g=>g.source==='Registry' && state.policies[g.id]?.status!=='paused' && state.policies[g.id]?.status!=='blocked').length+state.uploads.filter(g=>g.status==='approved' && !['paused','blocked'].includes(state.policies[g.id]?.status)).length;
@@ -365,6 +365,7 @@
   function setReports(payload) {
     state.reports = payload?.reports || [];
     state.reportReviewAvailable = payload?.reviewAvailable === true;
+    state.directReportTesting = payload?.directTestAvailable === true;
     state.reportsUnavailable = !payload;
   }
 
@@ -405,6 +406,7 @@
     const name = game?.name || report.gameName || report.gameId;
     const active = reportGroups.active.includes(report.status);
     const playable = canPlayReport(game);
+    const canSend = active && playable && state.reportReviewAvailable;
     const reviewLink = `?view=reports&playReport=${encodeURIComponent(report.id)}`;
     const stage = game && catalogReview(game.id)?.stage;
     return `<article class="report-card">
@@ -417,8 +419,8 @@
           ${active && playable ? `<a class="btn" href="${escape(reviewLink)}" target="_blank" rel="noopener">Play to review</a>` : ''}
           ${active && !playable ? '<span class="muted">Playable game unavailable</span>' : ''}
           ${report.status === 'under review' && state.reportReviewAvailable
-            ? `<button class="btn" data-report-action="dismiss" data-report-id="${escape(report.id)}">Working as expected</button>
-               ${playable ? `<button class="btn primary" data-report-action="test" data-report-id="${escape(report.id)}">Confirm issue &amp; send to Test Lab</button>` : ''}` : ''}
+            ? `<button class="btn" data-report-action="dismiss" data-report-id="${escape(report.id)}">Working as expected</button>` : ''}
+          ${canSend ? `<button class="btn primary" data-report-action="test" data-report-id="${escape(report.id)}">Send to Test Lab</button>` : ''}
           ${report.status === 'testing' && stage ? `<button class="btn" data-report-action="view-test" data-report-id="${escape(report.id)}">View ${stage === 'issues' ? 'game issues' : stage === 'ready' ? 'ready to publish' : 'Test Lab'}</button>` : ''}
         </div>
       </footer>
@@ -493,14 +495,18 @@
       run(async () => {
         button.disabled = true;
         try {
-          const result = await api('/admin/reports/' + encodeURIComponent(report.id) + '/review', {
+          const reviewPath = '/admin/reports/' + encodeURIComponent(report.id) + '/review';
+          if (action === 'test' && report.status === 'open' && !state.directReportTesting) {
+            await api(reviewPath, { method: 'POST', body: JSON.stringify({ action: 'start' }) });
+          }
+          const result = await api(reviewPath, {
             method: 'POST',
             body: JSON.stringify({ action, gameId: game?.id }),
           });
           if (action === 'test') {
             await refresh();
             openReportTest(game);
-            message('Issue confirmed. This game is hidden from the public catalog while it’s in Test Lab.');
+            message('Sent to Test Lab. The game is hidden from the public catalog while it’s being tested.');
           } else {
             await refreshReports();
             message(emailOutcome('Report closed. The player was notified in their inbox.', result.emailFailed), Boolean(result.emailFailed));
