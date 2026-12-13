@@ -22,7 +22,9 @@ const PRECACHE_ASSETS = [
 
   // Stylesheets
   './index.css',
-  './dashboard.css',
+  './dashboard.css?v=arcade',
+  './landing.css?v=arcade',
+  './arcade-tokens.css',
   './games.css',
   './favourite.css',
   './help.css',
@@ -35,6 +37,10 @@ const PRECACHE_ASSETS = [
 
   // Scripts
   './main.js',
+  './main.js?v=arcade',
+  './dashboard.js?v=arcade',
+  './dashboard-input.js',
+  './landing.js?v=arcade',
   './ui-shell.js',
   './auth.js',
   './uploads.js',
@@ -59,6 +65,8 @@ const PRECACHE_ASSETS = [
 
   // Media
   './images/icon.webp',
+  './images/fonts/bebas-neue-latin.woff2',
+  './images/fonts/outfit-latin.woff2',
   './manifest.json',
 ];
 

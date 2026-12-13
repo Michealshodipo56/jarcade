@@ -29,21 +29,21 @@
     });
 
     const timeline = [
-      { at: 550,  sel: '[data-anim="header"]' },
-      { at: 900,  sel: '[data-anim="title1"]' },
-      { at: 1180, sel: '[data-anim="title2"]' },
-      { at: 1450, sel: '[data-anim="dots"]' },
+      { at: 90,   sel: '[data-anim="header"]' },
+      { at: 220,  sel: '[data-anim="title1"]' },
+      { at: 380,  sel: '[data-anim="title2"]' },
+      { at: 440,  sel: '[data-anim="dots"]' },
       {
-        at: 2100,
+        at: 900,
         run() {
           const dots = document.querySelector('[data-anim="dots"]');
           if (dots) dots.classList.add('is-out');
         },
       },
-      { at: 2300, sel: '[data-anim="actions"]' },
-      { at: 2450, sel: '[data-anim="deck"]' },
-      { at: 2750, sel: '[data-anim="scroll"]' },
-      { at: 2900, sel: '[data-anim="stores"]' },
+      { at: 570,  sel: '[data-anim="actions"]' },
+      { at: 680,  sel: '[data-anim="deck"]' },
+      { at: 830,  sel: '[data-anim="scroll"]' },
+      { at: 900,  sel: '[data-anim="stores"]' },
     ];
 
     timeline.forEach((step) => {
@@ -198,10 +198,23 @@
       4: 'translate3d(100px, 34px, -80px) rotate(17deg) scale(0.88)',
     };
 
+    const controls = document.getElementById('deckControls');
+    const picks = cards.map((card) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', card.getAttribute('aria-label'));
+      button.addEventListener('click', () => bringToFront(card));
+      return button;
+    });
+    controls.append(...picks);
+    controls.hidden = false;
+
     function applyStack() {
       order.forEach((card, stackIndex) => {
         card.dataset.stack = String(stackIndex);
         card.style.zIndex = String(5 - stackIndex);
+        card.setAttribute('aria-pressed', String(stackIndex === 0));
+        picks[cards.indexOf(card)].setAttribute('aria-pressed', String(stackIndex === 0));
       });
     }
 
@@ -281,22 +294,12 @@
     });
   }
 
-  function initLangPill() {
-    const pill = document.querySelector('.lang-pill');
-    if (!pill) return;
-    pill.addEventListener('click', () => {
-      // Language switcher placeholder - not yet implemented
-      console.log('Language switcher clicked');
-    });
-  }
-
   function init() {
     runIntro();
     initParticles();
     initParallax();
     initScrollRing();
     initDeck();
-    initLangPill();
   }
 
   if (document.readyState === 'loading') {

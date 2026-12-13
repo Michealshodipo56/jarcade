@@ -1274,3 +1274,63 @@ body.is-ready .more-about {
     display: none !important;
   }
 }
+
+/* Keep the original stack and give each card a separate touch target. */
+.landing :is(a, button):focus-visible, .landing-more a:focus-visible, .footer-nav a:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 4px;
+}
+
+.landing .lang-pill { cursor: default; }
+.hero-title { text-wrap: balance; }
+.hero-sub { color: #c0cde1; }
+.deck-controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.deck-controls[hidden] { display: none; }
+.deck-controls button {
+  display: grid;
+  place-items: center;
+  flex: 0 1 44px;
+  min-width: 32px;
+  min-height: var(--arc-control);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a9b9cf;
+  cursor: pointer;
+}
+.deck-controls button::before {
+  width: 10px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+  content: "";
+  transition: width var(--arc-fast), background var(--arc-fast);
+}
+.deck-controls button:hover { color: var(--arc-text); }
+.deck-controls button[aria-pressed="true"] { color: var(--arc-accent); }
+.deck-controls button[aria-pressed="true"]::before { width: 22px; box-shadow: 0 0 10px #3dd4ff75; }
+.credits-kicker { color: var(--arc-accent); }
+
+@media (max-width: 900px) {
+  .landing-hero { gap: 19px; padding-bottom: 118px; align-items: center; }
+  .hero-title { margin-bottom: 15px; }
+  .hero-actions { gap: 9px; }
+  .typing-dots { margin-bottom: 12px; }
+  .header-nav { align-items: center; }
+  .header-nav a { min-height: 40px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 560px) {
+  .hero-title { font-size: clamp(2.9rem, 11vw, 3.7rem); }
+  .hero-sub { max-width: 28ch; }
+  .landing-header { row-gap: 7px; }
+  .deck-card-body { padding-inline: 11px; }
+  .deck-controls { margin-top: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-controls button::before { transition: none; }
+}
