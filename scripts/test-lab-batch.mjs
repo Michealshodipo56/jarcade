@@ -84,12 +84,11 @@ function launchUrl(job) {
 }
 
 await mkdir(args.out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const results = [];
 let next = 0;
 async function runJob(job) {
   const { url, jar } = launchUrl(job);
-  const signature = digest(JSON.stringify([origin.origin, job, seconds, 1]));
+  const signature = digest(JSON.stringify([origin.origin, job, seconds, 2]));
   const record = join(args.out, signature + '.json');
   const screenshot = signature + '.png';
   const bundled = jar.origin === origin.origin && jar.pathname.startsWith('/java/jar/');
@@ -102,6 +101,35 @@ async function runJob(job) {
       }
     } catch { /* Missing evidence means run the job again. */ }
   }
+  const server = await chromium.launchServer({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    host: '127.0.0.1',
+    timeout: 15000,
+  });
+  let timer;
+  let result;
+  try {
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => resolve({
+        ...job, signature, status: 'timeout',
+        errors: ['The isolated browser exceeded the job deadline.'],
+      }), (seconds + 5) * 1000);
+    });
+    result = await Promise.race([
+      deadline,
+      chromium.connect(server.wsEndpoint()).then(browser => inspectGame(browser, job, url, jar, signature, screenshot)),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    // Force termination outside the game renderer, including when its event loop is blocked.
+    await server.kill();
+  }
+  await writeFile(record + '.tmp', JSON.stringify(result));
+  await rename(record + '.tmp', record);
+  return result;
+}
+
+async function inspectGame(browser, job, url, jar, signature, screenshot) {
   const context = await browser.newContext(job.platform === 'mobile'
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }
     : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
@@ -130,6 +158,8 @@ async function runJob(job) {
   const errors = [];
   page.on('pageerror', error => { if (errors.length < 10) errors.push(error.message); });
   page.on('console', event => { if (event.type() === 'error' && errors.length < 10) errors.push(event.text().slice(0, 500)); });
+  let crashed = false;
+  page.on('crash', () => { crashed = true; });
   let jarStatus;
   page.on('response', response => {
     if (response.url() === requestUrl) jarStatus = response.status();
@@ -141,6 +171,10 @@ async function runJob(job) {
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: seconds * 1000 });
     if (!response?.ok() || new URL(page.url()).origin !== origin.origin) {
       throw new Error('Player page could not be opened (HTTP ' + (response?.status() ?? 'unknown') + ')');
+    }
+    if (new URL(page.url()).pathname === '/game-unavailable.html') {
+      status = 'unavailable';
+      throw new Error('This build is on hold.');
     }
     const frame = await page.waitForFunction(() => {
       const source = document.querySelector('#canvas');
@@ -170,6 +204,7 @@ async function runJob(job) {
     evidence = await frame.jsonValue();
     if (evidence.visibleWidth > 0 && evidence.visibleHeight > 0) status = 'rendering';
   } catch (error) {
+    if (error.name === 'TimeoutError') status = 'timeout';
     errors.push(error.message.slice(0, 500));
   }
   if (jarStatus >= 400) status = 'unavailable';
@@ -178,27 +213,20 @@ async function runJob(job) {
     await page.screenshot({ path: join(args.out, screenshot), timeout: 4000 });
     image = screenshot;
   } catch { status = status === 'rendering' ? 'review' : status; }
-  await context.close();
-  const result = { ...job, signature, status, evidence, screenshot: image, jarStatus, errors, elapsedMs: Date.now() - started };
-  await writeFile(record + '.tmp', JSON.stringify(result));
-  await rename(record + '.tmp', record);
-  return result;
+  if (crashed) status = 'crash';
+  return { ...job, signature, status, evidence, screenshot: image, jarStatus, errors, elapsedMs: Date.now() - started };
 }
 
-try {
-  await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
-    while (next < queue.length) {
-      const job = queue[next++];
-      let result;
-      try { result = await runJob(job); }
-      catch (error) { result = { ...job, status: 'review', errors: [error.message] }; }
-      results.push(result);
-      console.log(result.status, job.platform, job.name ?? job.key);
-    }
-  }));
-} finally {
-  await browser.close();
-}
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+  while (next < queue.length) {
+    const job = queue[next++];
+    let result;
+    try { result = await runJob(job); }
+    catch (error) { result = { ...job, status: 'review', errors: [error.message] }; }
+    results.push(result);
+    console.log(result.status, job.platform, job.name ?? job.key);
+  }
+}));
 results.sort((a, b) => a.key.localeCompare(b.key));
 const report = { origin: origin.origin, shard, shards, inventory: digest(JSON.stringify(jobs)), results };
 const output = join(args.out, `report-${shard}-of-${shards}.json`);

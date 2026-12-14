@@ -62,8 +62,8 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 
 - Post-deployment verification: on `a62e14b`, a fresh deployment origin opened its cache successfully and advanced through logos, sound selection, the main menu, Instant Play loading, and the first level. Clicked Skip, moved Shrek right with the on-screen pad, and collected an item. Initial loading remained noticeable; this repair removes the cache startup failure rather than claiming instant loading. Verification used the desktop browser, not a physical phone.
 
-## Browser-wide freeze report — Call of Duty 4: Modern Warfare
+## Browser-wide freeze report — Art of War 2: Global Confederation
 
-The build `call_of_duty_4_mode_352x416_189148.jar` is on hold after a report of a browser-wide freeze. The cause remains unconfirmed. The release excludes the JAR, hides the catalog entry and blocks old links in the player before game startup. The ROM remains in source for diagnosis. Reproduce this class of issue in a disposable browser process with host resource limits before considering re-enabling it. A separate browser tab alone cannot cap memory or CPU usage.
+The reported build was `art_of_war_2_global_260793.jar`. A previous release mistakenly held Call of Duty 4: Modern Warfare. That release's hold was removed from Call of Duty 4 and applied to Art of War 2. The cause is unconfirmed, and similar freezes have been reported across the catalog. The build and player apply the hold before startup. Automated batch tests launch each game in a disposable Chromium process and terminate that process at the deadline, so a hung renderer does not stop the queue. This is test containment. Public playback still needs a fault boundary with resource limits to address browser-wide freezes.
 
 When a build passes Test Lab, record Desktop only for key controls or Mobile + desktop after verifying touch. The selected support is carried into the public catalog when published. The device selector activates when the API advertises support.

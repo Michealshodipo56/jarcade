@@ -155,7 +155,8 @@ self.addEventListener('fetch', (event) => {
   // 2. HTML, catalog data and launch profiles (Network-First, fallback to Cache)
   const artworkManifest = url.origin === self.location.origin && url.pathname.endsWith('/game-art-data.js');
   // A stale profile can rotate a game incorrectly even after its fix is deployed.
-  const launchProfile = url.origin === self.location.origin && url.pathname === '/display-profiles.js';
+  const launchProfile = url.origin === self.location.origin &&
+    ['/display-profiles.js', '/game-quarantine.js'].includes(url.pathname);
   const catalogData = url.origin === self.location.origin &&
     /^(?:\/games\/(?:published\.json|r2_index\.json|categories\/[^/]+\.json)|\/java\/jar\/manifest\.json)$/.test(url.pathname);
   if (artworkManifest || launchProfile || catalogData || request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
