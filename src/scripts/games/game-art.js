@@ -23,7 +23,11 @@
     const compactIcon = compactIcons.get(id);
     if (treatment === 'modal' && compactIcon) return compactIcon;
     if (!optIns[treatment].has(id)) return null;
-    const revision = treatment === 'card' && compactIcon ? '?v=art-refinement-1' : '';
+    let revision = '';
+    if (treatment === 'card') {
+      if (id === 'shrek_forever_after_258802') revision = '?v=java-title-1';
+      else if (compactIcon) revision = '?v=art-refinement-1';
+    }
     return {
       src: `images/game-art/${id}-${treatment}.webp${revision}`,
       position: '50% 50%',
