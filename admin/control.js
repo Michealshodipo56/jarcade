@@ -108,24 +108,58 @@
       ? `<input class="publish-check" type="checkbox" value="${escape(game.id)}" data-publish-source="${source}" aria-label="Select ${escape(game.name)}" ${publishing ? 'disabled' : ''}>` : '';
   }
 
-  function readyPlayButton(game, source) {
-    return `<button class="text-btn" data-play-ready="${escape(game.id)}" data-ready-source="${source}">Play</button>`;
+  function readyArtwork(game, treatment) {
+    return window.JarcadeReadyPreview.artwork(game, treatment,
+      window.JarcadeGameArt?.get, window.JarcadeStorage?.resolveUrl);
+  }
+
+  function readyImage({ src, fallback = '', custom = false }, attrs = '') {
+    return `<img src="${escape(src)}" alt="" decoding="async" referrerpolicy="no-referrer"
+      data-ready-fallback="${escape(fallback)}"${custom ? ' data-ready-custom' : ''}${attrs}>`;
+  }
+
+  const readyPlayIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+
+  function readyCard(game, source, notes) {
+    const category = game.category || 'General';
+    const description = game.description || game.desc;
+    const artwork = readyArtwork(game, 'card');
+    return `<article class="ready-game-card">
+      <button type="button" class="ready-game-art" data-play-ready="${escape(game.id)}" data-ready-source="${source}"
+        aria-label="Play ${escape(game.name)}">
+        ${readyImage(artwork, ' width="288" height="162" loading="lazy"')}
+        <span class="ready-play-badge">${readyPlayIcon}</span>
+      </button>
+      <div class="ready-game-copy">
+        <h3>${escape(game.name)}</h3>
+        <p class="ready-game-genre">${escape(category)}</p>
+        ${description ? `<p class="ready-game-description">${escape(description)}</p>` : ''}
+      </div>
+      <footer class="ready-game-admin">
+        <p class="ready-game-note"><strong>Test notes:</strong> ${escape(notes || 'Passed')}</p>
+        ${(game.fileSize || game.fileSizeBytes) ? `<small>${size(game.fileSize || game.fileSizeBytes)}</small>` : ''}
+        ${state.role === 'super_admin' ? `<label>${publishCheckbox(game, source)} Select to publish</label>` : ''}
+        ${source === 'catalog' ? `<button type="button" class="text-btn" data-catalog-review="testing" data-catalog-id="${escape(game.id)}">Move to Test Lab</button>` : ''}
+      </footer>
+    </article>`;
   }
 
   function ready() {
-    const games = state.uploads.filter(game => game.status === 'ready');
+    const uploads = state.uploads.filter(game => game.status === 'ready');
+    const catalog = catalogGames().filter(game => catalogReview(game.id)?.stage === 'ready');
     $('headingAction').innerHTML = state.role === 'super_admin'
       ? `<button class="btn primary" id="publishSelected" ${publishing ? 'disabled' : ''}>Publish selected</button>` : '';
     return `${state.role === 'super_admin'
       ? '<p class="muted">Play a game to check it, then select the games you want to publish to the main platform.</p>'
       : '<p class="muted">Only the super admin can publish games.</p>'}
-      ${games.length ? table(['Select','Game','Category','Size','Test notes','Actions'], games.map(game => `<tr>
-        <td>${publishCheckbox(game, 'upload')}</td><td>${gameName(game)}</td>
-        <td>${escape(game.category)}</td><td>${size(game.fileSize)}</td>
-        <td>${escape(game.rejectionReason || 'Passed')}</td>
-        <td>${readyPlayButton(game, 'upload')}</td></tr>`)) : ''}
-      ${catalogReviewList('ready')}
-      ${!games.length && !catalogGames().some(game => catalogReview(game.id)?.stage === 'ready') ? '<div class="empty">No games ready to publish.</div>' : ''}`;
+      ${uploads.length ? `<h2 class="section-title">Tested uploads</h2><div class="ready-game-grid">
+        ${uploads.map(game => readyCard(game, 'upload', game.rejectionReason)).join('')}</div>` : ''}
+      ${catalog.length ? `<h2 class="section-title">Catalog retests</h2><div class="ready-game-grid">
+        ${catalog.map(game => { const review = catalogReview(game.id);
+          const notes = [...(review.issues || []).map(issue => testIssues.find(([key]) => key === issue)?.[1]), review.notes].filter(Boolean).join(' · ');
+          return readyCard(game, 'catalog', notes);
+        }).join('')}</div>` : ''}
+      ${!uploads.length && !catalog.length ? '<div class="empty">No games ready to publish.</div>' : ''}`;
   }
 
   function test() {
@@ -324,12 +358,11 @@
   function catalogReviewList(stage) {
     const games = catalogGames().filter(game => catalogReview(game.id)?.stage === stage);
     if (!games.length) return '';
-    return '<h2 class="section-title">Catalog retests</h2>' + table(stage === 'ready' ? ['Select', 'Game', 'Test notes', 'Actions'] : ['Game', 'Test notes', 'Actions'], games.map(game => {
+    return '<h2 class="section-title">Catalog retests</h2>' + table(['Game', 'Test notes', 'Actions'], games.map(game => {
       const review = catalogReview(game.id);
       const notes = [...(review.issues || []).map(issue => testIssues.find(([key]) => key === issue)?.[1]), review.notes].filter(Boolean).join(' · ');
-      return `<tr>${stage === 'ready' ? `<td>${publishCheckbox(game, 'catalog')}</td>` : ''}<td>${gameName(game)}</td><td>${escape(notes || 'Passed')}</td><td><div class="row-actions">
+      return `<tr><td>${gameName(game)}</td><td>${escape(notes || 'Passed')}</td><td><div class="row-actions">
         <button data-catalog-review="testing" data-catalog-id="${escape(game.id)}">Move to Test Lab</button>
-        ${stage === 'ready' ? readyPlayButton(game, 'catalog') : ''}
       </div></td></tr>`;
     }));
   }
@@ -408,6 +441,78 @@
       options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
     }
     await window.JarcadeUploads.play(game.id, options);
+  }
+
+  function readyArtFallbacks(section) {
+    section.querySelectorAll('img[data-ready-fallback]').forEach(image => {
+      const fitOriginalIcon = () => {
+        if (!image.parentElement.classList.contains('ready-preview-visual') || !image.naturalWidth || image.hasAttribute('data-ready-custom')) return;
+        image.style.setProperty('--ready-native-icon-size', Math.min(144, Math.round(image.naturalWidth * 2.25)) + 'px');
+      };
+      image.onload = fitOriginalIcon;
+      image.onerror = () => {
+        image.removeAttribute('data-ready-custom');
+        image.parentElement.removeAttribute('data-compact-icon');
+        const src = image.dataset.readyFallback;
+        if (src && image.getAttribute('src') !== src) image.src = src;
+        else if (image.getAttribute('src') !== window.JarcadeReadyPreview.icon) image.src = window.JarcadeReadyPreview.icon;
+        else image.onerror = null;
+      };
+      if (image.complete) {
+        if (image.naturalWidth) fitOriginalIcon();
+        else image.onerror();
+      }
+    });
+  }
+
+  function openReadyPreview(game, trigger) {
+    const dialog = $('readyPreview');
+    const body = $('readyPreviewBody');
+    const art = readyArtwork(game, 'modal');
+    const platform = testPlatform(game);
+    const platformLabel = platform === 'mobile' ? 'Mobile' : 'Desktop';
+    const touch = typeof game.touch === 'boolean' ? (game.touch ? 'Yes' : 'No') : '';
+    const devices = Array.isArray(game.devices) ? game.devices : [];
+    const compatibility = devices.length === 1 ? platformLabel + ' only' : platformLabel;
+    const languages = Array.isArray(game.languages) ? game.languages.join(', ') : game.languages;
+    const developer = game.publisher || game.developer;
+    const hints = window.JarcadeReadyPreview.controlHints(platform);
+    const guidance = platform === 'mobile'
+      ? 'Long-press and drag L / R to reposition the soft keys. On touch games, tap or swipe the canvas.'
+      : 'The floating L / R buttons act as soft keys. On touch games, click or swipe the canvas.';
+    body.innerHTML = `<div class="ready-preview-left">
+        <div class="ready-preview-visual"${art.theme ? ` data-compact-icon="${escape(art.theme)}"` : ''}>${readyImage(art)}</div>
+        <div class="ready-preview-details">
+          <h3>Game details</h3>
+          <dl>
+            ${languages ? `<div><dt>Language</dt><dd>${escape(languages)}</dd></div>` : ''}
+            ${developer ? `<div><dt>Developer</dt><dd>${escape(developer)}</dd></div>` : ''}
+            <div class="ready-preview-compat"><dt>Compatibility</dt><dd>${escape(compatibility)}</dd></div>
+            ${touch ? `<div><dt>Touch support</dt><dd>${touch}</dd></div>` : ''}
+          </dl>
+        </div>
+      </div>
+      <div class="ready-preview-copy">
+        <div class="ready-preview-tags"><span>${escape(game.category || 'General')}</span><span>${platformLabel}</span></div>
+        <h2 id="readyPreviewTitle">${escape(game.name)}</h2>
+        <p>${escape(game.description || game.desc || 'Preview this tested game before publishing.')}</p>
+        <section class="ready-preview-controls" aria-labelledby="readyPreviewControlsTitle">
+          <h3 id="readyPreviewControlsTitle">Controls · ${platformLabel}</h3>
+          <dl>${hints.map(([key, action]) => `<div><dt>${escape(action)}</dt><dd><kbd>${escape(key)}</kbd></dd></div>`).join('')}</dl>
+          <p>${escape(guidance)}</p>
+        </section>
+        <button type="button" class="ready-preview-play" id="readyPreviewPlay">${readyPlayIcon} Play now</button>
+      </div>`;
+    readyArtFallbacks(body);
+    $('readyPreviewPlay').onclick = () => {
+      dialog.close();
+      trigger.disabled = true;
+      run(async () => {
+        try { await playTestGame(game); }
+        finally { trigger.disabled = false; if (trigger.isConnected) trigger.focus(); }
+      });
+    };
+    dialog.showModal();
   }
 
   function bindTestGames() {
@@ -697,15 +802,14 @@
     if($('peopleSearch')) $('peopleSearch').oninput=e=>{ $('peopleTable').innerHTML=userTable(state.users.filter(u=>[u.email,u.display].join(' ').toLowerCase().includes(e.target.value.toLowerCase()))); document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user)); };
     bindReports();
     if($('settingsForm')) $('settingsForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);await api('/admin/settings',{method:'PUT',body:JSON.stringify({...state.settings,siteName:String(f.get('siteName')||''),siteDesc:String(f.get('siteDesc')||''),maintenanceMode:f.has('maintenanceMode')})});await refresh();message('Settings saved.');});};
+    if (state.view === 'ready') readyArtFallbacks($('content'));
     document.querySelectorAll('[data-play-ready]').forEach(button => {
       button.onclick = () => run(async () => {
         const game = button.dataset.readySource === 'catalog'
           ? catalogGames().find(item => item.id === button.dataset.playReady && catalogReview(item.id)?.stage === 'ready')
           : state.uploads.find(item => item.id === button.dataset.playReady && item.status === 'ready');
         if (!game) throw new Error('This game is no longer ready to publish. Refresh the page.');
-        button.disabled = true;
-        try { await playTestGame(game); }
-        finally { button.disabled = false; }
+        openReadyPreview(game, button);
       });
     });
     if ($('publishSelected')) $('publishSelected').onclick = () => run(async () => {
