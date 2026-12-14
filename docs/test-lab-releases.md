@@ -1,6 +1,6 @@
 # Test Lab and player releases
 
-Jarcade builds its player from one repository. Vercel serves the approved deployment at the public domain. A staged Production deployment has its own URL, browser storage and game assets. In Test Lab, enter that unique deployment URL and use **Play candidate** to open a bundled game with the staged player in a new tab. The regular Play button and the moderation queue keep using the current site. The candidate tab does not carry the admin session or change catalog status.
+Jarcade builds its player from one repository. Vercel serves the approved deployment at the public domain. A staged Production deployment has its own URL, browser storage and game assets. Use the staged URL with the batch runner to check proposed player changes. Use Play on Ready to publish to preview an approved game before publishing it.
 
 ## Fix once, test the matching games
 

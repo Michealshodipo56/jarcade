@@ -20,7 +20,6 @@
   let reportGroup = 'active';
   let reportQuery = '';
   let publishing = false;
-  let candidateDeployment = '';
   let reportTargets = new Map();
   let reportTargetsByName = new Map();
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
@@ -180,12 +179,7 @@
       reports.push(report);
       reportsByGame.set(report.gameId, reports);
     }
-    return `<div class="panel stack">
-      <label>Candidate deployment<input id="candidateDeployment" class="field" type="url"
-        placeholder="https://jarcade-…-michealshodipo56s-projects.vercel.app"
-        value="${escape(candidateDeployment)}"></label>
-      <small class="muted">Use Play candidate on bundled games to launch this build in a separate tab.</small>
-    </div><label class="drop" id="drop">
+    return `<label class="drop" id="drop">
       <strong>Upload a JAR for testing</strong>
       <small>Drag and drop or choose a file. All admins can see the upload.</small>
       <input id="testUpload" type="file" accept=".jar,application/java-archive">
@@ -231,7 +225,6 @@
         <img class="cover" src="${escape(thumbnail)}" alt="" loading="lazy">
         <div><h3>${escape(game.name)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
         <div class="row-actions">${game.quarantined ? '<span class="muted">Playback on hold</span>' : testPlayButton(game)}
-          ${game.source === 'Registry' && game.jar && !game.quarantined ? `<button class="btn" data-play-candidate="${escape(game.id)}">Play candidate</button>` : ''}
         </div>
       </div>
       ${testPlayerReports(reports)}
@@ -545,31 +538,7 @@
   function bindTestGames() {
     const cards = $('testCards');
     if (!cards) return;
-    const candidate = $('candidateDeployment');
-    candidate.oninput = () => { candidateDeployment = candidate.value.trim(); };
     cards.onclick = event => {
-      const previewButton = event.target.closest('[data-play-candidate]');
-      if (previewButton) {
-        try {
-          const origin = new URL(candidateDeployment);
-          if (origin.protocol !== 'https:' || origin.href !== origin.origin + '/' ||
-              !/^jarcade-[a-z0-9]+-michealshodipo56s-projects\.vercel\.app$/.test(origin.hostname)) {
-            throw new Error('Enter the unique URL of a Jarcade deployment.');
-          }
-          const game = state.catalog.find(item => item.id === previewButton.dataset.playCandidate && item.source === 'Registry');
-          if (!game?.jar || game.quarantined) throw new Error('The bundled game is unavailable.');
-          const player = new URL(testPlatform(game) === 'mobile' ? '/java/mobile.html' : '/java/main.html', origin);
-          player.searchParams.set('jars', 'jar/' + encodeURIComponent(game.jar));
-          player.searchParams.set('sourceJar', game.jar);
-          if (game.className) player.searchParams.set('midletClassName', game.className);
-          if (game.canvasSize) player.searchParams.set('canvasSize', game.canvasSize);
-          player.searchParams.set('gamepad', '1');
-          window.open(player.href, '_blank', 'noopener,noreferrer');
-        } catch (error) {
-          message(candidateDeployment ? error.message : 'Enter a candidate deployment URL first.', true);
-        }
-        return;
-      }
       const button = event.target.closest('[data-play-test]');
       if (!button || button.disabled) return;
       const selectedId = new URLSearchParams(location.search).get('test');
