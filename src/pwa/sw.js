@@ -152,11 +152,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. HTML and catalog data (Network-First, fallback to Cache)
+  // 2. HTML, catalog data and launch profiles (Network-First, fallback to Cache)
   const artworkManifest = url.origin === self.location.origin && url.pathname.endsWith('/game-art-data.js');
+  // A stale profile can rotate a game incorrectly even after its fix is deployed.
+  const launchProfile = url.origin === self.location.origin && url.pathname === '/display-profiles.js';
   const catalogData = url.origin === self.location.origin &&
     /^(?:\/games\/(?:published\.json|r2_index\.json|categories\/[^/]+\.json)|\/java\/jar\/manifest\.json)$/.test(url.pathname);
-  if (artworkManifest || catalogData || request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+  if (artworkManifest || launchProfile || catalogData || request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -172,7 +174,7 @@ self.addEventListener('fetch', (event) => {
           if (artworkManifest) return new Response('window.JARCADE_GAME_ART = {};', {
             headers: { 'Content-Type': 'application/javascript' },
           });
-          if (catalogData) return new Response(null, { status: 503 });
+          if (catalogData || launchProfile) return new Response(null, { status: 503 });
           const fallback = await caches.match('./dashboard.html') || await caches.match('./index.html');
           return fallback || new Response('Offline — Jarcade is loading cached assets.', {
             headers: { 'Content-Type': 'text/html' }
