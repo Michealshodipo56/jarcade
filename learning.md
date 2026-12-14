@@ -1,0 +1,48 @@
+# Jarcade game compatibility learning log
+
+This file records diagnosed game problems, the fix applied, and the evidence used to verify it. Match the exact JAR build before reusing a fix: games sharing a title or screen dimensions may render differently.
+
+## Workflow for future fixes
+
+1. Read this log and `src/scripts/games/display-profiles.js` before editing a game profile.
+2. Reproduce the reported issue from Admin → Test lab. Record the JAR filename, player, launch URL and visible symptom.
+3. Let startup finish. Inspect sound prompts, menus and an actual level: splash images alone are insufficient.
+4. Check the live canvas dimensions, declared launch size and display transform. A 480×800 canvas does not prove that the pixels need rotation.
+5. Add a narrow build-specific rule to `GAME_OVERRIDES`. Specify both `desktopRotate` and `mobileRotate`; explicit `null` removes inherited rotation. Do not change the shared dimension profile to fix one game.
+6. Preserve `sourceJar` for blob/cache launches so the same override still matches. `ensureLaunchProfile()` also corrects old direct emulator URLs before runtime configuration loads.
+7. Run `node --test tests/unit/*.test.mjs` and `npm run build`. Deploy, then visually verify the deployed player and controls. Check whether cached profiles are masking a change.
+8. Record the actual verification scope here. After a successful retest, save Passed in Test Lab; this moves the game to Ready to publish while keeping it hidden. Publishing is a separate final action.
+
+## 2026-12-14 — Sideways games caused by inherited display rotation
+
+### Art of War 2: Global Confederation
+
+- Exact build: `art_of_war_2_global_260793.jar`
+- MIDlet: `aow2`
+- Report: Sideways or upside down.
+- Reproduction: desktop Test Lab launch selected `size-480x800` and inherited `rotate=270`. The title, sound prompt and text were sideways.
+- Diagnosis: this build draws upright in the emulator canvas; rotating its container by 270 degrees introduces the error.
+- Applied fix: match `/art[_-]?of[_-]?war[_-]?2[_-]?global.*260793/i`; retain `sizeKey: '480x800'` and `canvasSize: 'size-480x800'`; set `desktopRotate: null` and `mobileRotate: null`.
+- Verification: on deployed commit `6517df4`, the URL's stale `rotate=270` parameter was removed automatically. Confirmed upright title, sound selection, difficulty selection, introduction, Mission 1 Pucallpa map and in-mission terrain/dialogue. Enter advanced the menus and mission setup.
+- Scope: desktop visual verification. Mobile profile resolution is covered by automated tests; physical phone gameplay was not tested. Existing narrow internal artwork/viewport behavior was not changed by this orientation fix.
+- Moderation: saved Passed with notes; confirmed in Ready to publish. Not returned to the public catalog.
+
+### Monsters vs. Aliens
+
+- Exact build: `monsters_vs_aliens_239371.jar`
+- MIDlet: `GluMIDlet_MVA`
+- Report: Sideways or upside down.
+- Reproduction: desktop Test Lab launch inherited `rotate=270` from `size-480x800`; the sound selector and artwork were sideways.
+- Diagnosis: the build already renders upright and needs no container rotation.
+- Applied fix: match `/monsters[_-]?vs[_-]?aliens.*239371/i`; retain `sizeKey: '480x800'` and `canvasSize: 'size-480x800'`; set `desktopRotate: null` and `mobileRotate: null`.
+- Verification: on deployed commit `6517df4`, confirmed upright sound selection, level list, loading text, and the first level (Fight or Flight?) with the character, terrain and dialogue upright. Enter selected the level and started play.
+- Scope: desktop visual verification. Mobile profile resolution is covered by automated tests; physical phone gameplay was not tested. Catalog device support was not expanded.
+- Moderation: saved Passed with notes; confirmed in Ready to publish. Not returned to the public catalog.
+
+### Regression coverage and cache delivery
+
+- `tests/unit/display-profiles.test.mjs` checks both exact builds on desktop and mobile, including blob launches identified by `sourceJar`, and removal of an old `rotate=270` parameter.
+- Different build IDs and N.O.V.A. 3 retain the existing 270-degree landscape profile. Do not copy these overrides to all 480×800 games.
+- All 11 unit tests and the static build passed before the fix was released.
+- Production's service worker could initially return a cached `display-profiles.js`, while the fresh deployment had the correction. `src/pwa/sw.js` now fetches same-origin launch profiles network-first, with the cached version available offline. An uncached offline profile returns 503 rather than HTML.
+- No JAR modification or R2 replacement was needed. The fix is in the shared launch/display layer and the cache delivery policy.
