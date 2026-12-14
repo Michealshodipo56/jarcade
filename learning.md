@@ -59,3 +59,5 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 - Regression checks: delayed database opening, operation completion, database rejection, startup ordering, and startup continuing after a cache failure are covered in `tests/unit/compiled-method-cache.test.mjs`. All 19 unit tests and the static build passed.
 - Do not enable `forceRuntimeCompilation=1` as a Shrek fix: a diagnostic attempt triggered a JVM NullPointerException before the game started. Normal compilation settings remain in use.
 - Cloud storage returned 404 for this desktop build during reproduction; the bundled JAR fallback loaded successfully. No game package or save data was replaced.
+
+- Post-deployment verification: on `a62e14b`, a fresh deployment origin opened its cache successfully and advanced through logos, sound selection, the main menu, Instant Play loading, and the first level. Clicked Skip, moved Shrek right with the on-screen pad, and collected an item. Initial loading remained noticeable; this repair removes the cache startup failure rather than claiming instant loading. Verification used the desktop browser, not a physical phone.
