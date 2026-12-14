@@ -237,7 +237,17 @@
               });
               state.uploads = state.uploads.map(item => item.id === game.id ? game : item);
             }
-            navigate(status);
+            if (status === 'issues') {
+              // A directly opened retest must also leave the testing list after saving.
+              const url = new URL(location.href);
+              if (url.searchParams.get('test') === form.dataset.reviewId) {
+                url.searchParams.delete('test');
+                history.replaceState({}, '', url);
+              }
+              navigate('test');
+            } else {
+              navigate(status);
+            }
             message(status === 'ready' ? 'Game passed and is ready to publish.' : 'Report saved. Game moved to Game Issues.');
           } finally {
             submit.disabled = false;
