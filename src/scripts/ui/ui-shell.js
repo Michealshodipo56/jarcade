@@ -9,14 +9,19 @@
   function injectShell() {
     if (document.getElementById('page-transition-overlay')) return;
 
-    const ghostHtml = window.JarcadeGhostLoader?.withLabel('Loading…', 'page-transition-label')
-      || '<div class="page-transition-ring" role="status" aria-label="Loading"></div><span class="page-transition-label">Loading…</span>';
-
     const overlay = document.createElement('div');
     overlay.id = 'page-transition-overlay';
     overlay.className = 'page-transition-overlay';
     overlay.setAttribute('aria-hidden', 'true');
-    overlay.innerHTML = ghostHtml;
+    overlay.innerHTML = `
+      <div class="page-loader" role="status">
+        <div class="page-loader__mark" aria-hidden="true">
+          <img src="/images/icon.webp" width="32" height="32" alt="">
+        </div>
+        <p class="page-loader__brand" aria-hidden="true">Jarcade</p>
+        <p class="page-loader__message">Loading…</p>
+        <div class="page-loader__track" aria-hidden="true"></div>
+      </div>`;
     document.body.appendChild(overlay);
 
     const confirm = document.createElement('div');
@@ -41,8 +46,8 @@
     injectShell();
     const overlay = document.getElementById('page-transition-overlay');
     if (!overlay) return;
-    const text = overlay.querySelector('.page-transition-label, .jarcade-loader-label');
-    if (text && label) text.textContent = label;
+    const text = overlay.querySelector('.page-loader__message');
+    text.textContent = label || 'Loading…';
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
   }

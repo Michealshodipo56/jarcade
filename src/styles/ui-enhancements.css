@@ -458,36 +458,6 @@ body:not([data-logged-in="true"]) .header-notif-btn { display: none; }
   font-size: 0.95rem;
 }
 
-/* Page transition loader */
-.page-transition-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 30000;
-  background: rgba(0, 0, 0, 0.92);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.page-transition-overlay.active {
-  opacity: 1;
-  pointer-events: all;
-}
-
-.page-transition-label {
-  font-family: 'Bebas Neue', 'Outfit', sans-serif;
-  font-size: 1.45rem;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.5);
-  text-transform: uppercase;
-  animation: jarcadeLoaderPulse 1.2s ease-in-out infinite;
-}
-
 /* Confirm modal */
 .confirm-modal {
   position: fixed;

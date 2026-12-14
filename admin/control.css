@@ -104,3 +104,51 @@
   .report-card-footer { align-items: start; }
   .report-actions { width: 100%; }
 }
+
+.gate.gate--loading {
+  display: grid;
+  place-items: center;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #1b2e2d, #0e161c 70%);
+}
+.gate--loading .page-loader { --loader-accent: #d9edb6; }
+
+.test-player-reports {
+  margin-block-start: 16px;
+  padding: 13px 14px;
+  border: 1px solid #405946;
+  border-inline-start: 3px solid #a5c184;
+  border-radius: 7px;
+  background: #1a2c29;
+}
+.test-player-reports h4 {
+  margin: 0 0 9px;
+  color: #dfedc7;
+  font-size: 14px;
+}
+.test-player-reports ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.test-player-reports li + li {
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid #395148;
+}
+.test-player-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.test-player-report-meta time { color: #afc2bb; font-size: 12px; }
+.test-player-reports p {
+  margin: 5px 0 0;
+  color: #c9d7d0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

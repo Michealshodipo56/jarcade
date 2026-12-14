@@ -37,22 +37,23 @@
   function metric(label,value,detail='') { return `<div class="metric"><span>${label}</span><strong>${escape(value)}</strong><span>${escape(detail)}</span></div>`; }
   async function refresh() {
     clear();
+    const isSuperAdmin = state.role === 'super_admin';
     const tasks = [api('/uploads?status=all', { cache: 'no-store' }), api('/catalog-policy', { cache: 'no-store' }), fetch('../games/published.json').then(r=>r.ok?r.json():{games:[]})];
-    if (state.role==='super_admin') tasks.push(api('/admin/users'), api('/admin/activity'), api('/storage/stats'), api('/admin/reports'), api('/admin/settings', { cache: 'no-store' }));
-    const results = await Promise.allSettled(tasks);
-    if (state.role==='super_admin') {
-      const config=await fetch('/api/admin/delete-bundled').then(r=>r.ok?r.json():{}).catch(()=>({}));
-      state.bundledDeleteConfigured=Boolean(config.configured);
-    }
+    if (isSuperAdmin) tasks.push(api('/admin/users'), api('/admin/activity'), api('/storage/stats'), api('/admin/reports'), api('/admin/settings', { cache: 'no-store' }));
+    const configTask = isSuperAdmin ? fetch('/api/admin/delete-bundled').then(r=>r.ok?r.json():{}).catch(()=>({})) : {};
+    const listingTasks = categories.map(async category => {
+      try { const r=await fetch('../games/categories/'+category+'.json'); const games=await r.json(); return games.map(g=>({id:listingId(category,g.n),name:g.n,category,description:'Catalog listing',source:'Listing',fileName:g.u||''})); }
+      catch { return []; }
+    });
+    const [results, config, listings] = await Promise.all([
+      Promise.allSettled(tasks), configTask, Promise.all(listingTasks),
+    ]);
+    state.bundledDeleteConfigured = Boolean(config.configured);
     state.uploads = results[0].status==='fulfilled' ? results[0].value.games||[] : [];
     state.policies = results[1].status==='fulfilled' ? results[1].value.policies||{} : {};
     const published = results[2].status==='fulfilled' ? results[2].value.games||[] : [];
-    const listings = await Promise.all(categories.map(async category => {
-      try { const r=await fetch('../games/categories/'+category+'.json'); const games=await r.json(); return games.map(g=>({id:listingId(category,g.n),name:g.n,category,description:'Catalog listing',source:'Listing',fileName:g.u||''})); }
-      catch { return []; }
-    }));
     state.catalog = [...published.map(g=>({...g,description:g.description||g.desc,thumbnail:g.thumbnail||g.thumb,source:'Registry'})),...listings.flat()];
-    if (state.role==='super_admin') {
+    if (isSuperAdmin) {
       indexReportGames();
       state.users=results[3].status==='fulfilled' ? results[3].value.users||[] : [];
       state.activity=results[4].status==='fulfilled' ? results[4].value.activity||[] : [];
@@ -60,7 +61,7 @@
       setReports(results[6].status==='fulfilled' ? results[6].value : null);
       state.settings=results[7].status==='fulfilled' ? results[7].value.settings||{} : {};
     }
-    if (results.some((r,i)=>r.status==='rejected' && (i<3 || state.role==='super_admin'))) message('Some live data could not load. Refresh to retry; unavailable figures are not estimates.',true);
+    if (results.some(r => r.status === 'rejected')) message('Some live data could not load. Refresh to retry; unavailable figures are not estimates.',true);
     $('pendingBadge').textContent=state.uploads.filter(g=>g.status==='pending').length || '';
     render();
   }
@@ -104,6 +105,13 @@
   function test() {
     const selectedId = new URLSearchParams(location.search).get('test');
     const testing = gamesToTest(selectedId);
+    const reportsByGame = new Map();
+    for (const report of state.reports) {
+      if (report.status !== 'testing') continue;
+      const reports = reportsByGame.get(report.gameId) || [];
+      reports.push(report);
+      reportsByGame.set(report.gameId, reports);
+    }
     return `<label class="drop" id="drop">
       <strong>Upload a JAR for testing</strong>
       <small>Drag and drop or choose a file. All admins can see the upload.</small>
@@ -112,7 +120,7 @@
     <h2 class="section-title">Games to test · ${testing.length}</h2>
     <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
     <div class="test-cards" id="testCards">
-      ${testing.length ? testing.map(game => testCard(game, game.id === selectedId)).join('') : '<div class="empty">No uploads waiting to be tested.</div>'}
+      ${testing.length ? testing.map(game => testCard(game, game.id === selectedId, reportsByGame.get(game.id))).join('') : '<div class="empty">No uploads waiting to be tested.</div>'}
     </div>`;
   }
 
@@ -124,7 +132,24 @@
     ['game', 'Game does not work'],
   ];
 
-  function testCard(game, expanded) {
+  function testPlayerReports(reports) {
+    if (!reports.length) return '';
+    const heading = reports.length === 1 ? 'Player report' : `Player reports (${fmt(reports.length)})`;
+    return `<section class="test-player-reports" aria-label="Player reports">
+      <h4>${heading}</h4>
+      <ul>
+        ${reports.map(report => `<li>
+          <div class="test-player-report-meta">
+            <strong>${escape(reportReasons[report.reason] || 'Reported issue')}</strong>
+            ${report.createdAt ? `<time datetime="${escape(report.createdAt)}">${escape(date(report.createdAt))}</time>` : ''}
+          </div>
+          <p>${escape(report.details || 'The player didn’t add any notes.')}</p>
+        </li>`).join('')}
+      </ul>
+    </section>`;
+  }
+
+  function testCard(game, expanded, reports = []) {
     const thumbnail = game.thumbnail
       ? (game.source === 'Registry' ? new URL(game.thumbnail, location.origin + '/').href : window.JarcadeStorage.resolveUrl(game.thumbnail))
       : '/images/logo.webp';
@@ -134,6 +159,7 @@
         <div><h3>${escape(game.name)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
         ${testPlayButton(game)}
       </div>
+      ${testPlayerReports(reports)}
       <details ${expanded ? 'open' : ''}>
         <summary>Report test result</summary>
         <form class="stack" data-review-id="${escape(game.id)}" data-review-source="${escape(testSource(game))}">
@@ -631,5 +657,29 @@
   window.addEventListener('focus', () => {
     if (state.role === 'super_admin' && state.view === 'reports') run(refreshReports);
   });
-  (async()=>{try{if(!token())throw new Error('Sign in to Jarcade before opening the control room.');await window.JarcadeAuth?.selectHealthyApi?.();const info=await api('/admin/me');state.role=info.role;$('roleLabel').textContent=info.role==='super_admin'?'SUPER ADMIN':'ADMIN · TESTING';document.querySelectorAll('.super-only').forEach(x=>x.hidden=info.role!=='super_admin');$('gate').hidden=true;$('app').hidden=false;await refresh();const params=new URLSearchParams(location.search);const initial=params.get('view');if(initial&&labels[initial])navigate(initial);if(params.has('playReport')&&state.role==='super_admin')await run(()=>playReport(params.get('playReport')));}catch(e){$('gate').innerHTML='<h1>Control room unavailable</h1><p>'+escape(e.message)+'</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';}})();
+  async function boot() {
+    const gate = $('gate');
+    try {
+      if (!token()) throw new Error('Sign in to Jarcade before opening the control room.');
+      await window.JarcadeAuth?.selectHealthyApi?.();
+      const info = await api('/admin/me');
+      state.role = info.role;
+      $('roleLabel').textContent = info.role === 'super_admin' ? 'SUPER ADMIN' : 'ADMIN · TESTING';
+      document.querySelectorAll('.super-only').forEach(node => node.hidden = info.role !== 'super_admin');
+
+      const params = new URLSearchParams(location.search);
+      const initial = params.get('view');
+      $('gateStatus').textContent = initial === 'test' ? 'Loading Test Lab…' : 'Loading the control room…';
+      await refresh();
+      if (initial && Object.hasOwn(labels, initial)) navigate(initial);
+      gate.hidden = true;
+      $('app').hidden = false;
+      if (params.has('playReport') && state.role === 'super_admin') await run(() => playReport(params.get('playReport')));
+    } catch (error) {
+      gate.classList.remove('gate--loading');
+      gate.innerHTML = '<h1>Control room unavailable</h1><p>' + escape(error.message) +
+        '</p><a class="btn" href="../login.html?redirect=admin">Sign in to Jarcade</a>';
+    }
+  }
+  boot();
 })();

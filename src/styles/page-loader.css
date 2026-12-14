@@ -1,0 +1,99 @@
+.page-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #132538, #080f18 70%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease, visibility 160ms ease;
+}
+
+.page-transition-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.page-loader {
+  --loader-accent: #87dbff;
+  display: grid;
+  justify-items: center;
+  inline-size: min(100%, 280px);
+  gap: 8px;
+  padding: 28px 20px 24px;
+  border: 1px solid #2b3e50;
+  border-radius: 14px;
+  background: #101b27;
+  box-shadow: 0 18px 45px #0004;
+  text-align: center;
+}
+
+.page-loader__mark {
+  display: grid;
+  place-items: center;
+  inline-size: 54px;
+  block-size: 54px;
+  margin-block-end: 4px;
+  border: 1px solid #40566c;
+  border-radius: 12px;
+  background: #192a3b;
+}
+
+.page-loader__mark img { display: block; }
+
+.page-loader__brand {
+  margin: 0;
+  color: #f5f9ff;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.page-loader__message {
+  margin: 0;
+  color: #becdd9;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.page-loader__track {
+  position: relative;
+  overflow: hidden;
+  inline-size: 112px;
+  block-size: 3px;
+  margin-block-start: 9px;
+  border-radius: 2px;
+  background: #354859;
+}
+
+.page-loader__track::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -38%;
+  inline-size: 38%;
+  border-radius: inherit;
+  background: var(--loader-accent);
+  animation: page-loader-scan 1s ease-in-out infinite;
+}
+
+.page-transition-overlay:not(.active) .page-loader__track::after {
+  animation-play-state: paused;
+}
+
+@keyframes page-loader-scan {
+  from { transform: translateX(0); }
+  to { transform: translateX(365%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-overlay { transition: none; }
+  .page-loader__track::after {
+    inset-inline-start: 31%;
+    animation: none;
+  }
+}

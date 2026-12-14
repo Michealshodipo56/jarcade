@@ -3,14 +3,25 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Control room · Jarcade</title>
-  <link rel="icon" href="/images/icon.webp"><link rel="stylesheet" href="/admin/control.css?v=report-review">
+  <link rel="icon" href="/images/icon.webp">
+  <link rel="stylesheet" href="/page-loader.css?v=1">
+  <link rel="stylesheet" href="/admin/control.css?v=test-reports">
   <script src="../config.js"></script><script src="../auth.js" defer></script><script src="../storage.js" defer></script>
   <script src="../display-profiles.js" defer></script><script src="../jar-validator.js" defer></script><script src="../uploads.js" defer></script>
   <script src="/game-cache.js" defer></script><script src="/game-launcher.js" defer></script>
-  <script src="/admin/control.js?v=direct-report-test" defer></script>
+  <script src="/admin/control.js?v=test-reports" defer></script>
 </head>
 <body>
-  <div id="gate" class="gate" role="status">Checking your Jarcade access…</div>
+  <div id="gate" class="gate gate--loading">
+    <div class="page-loader" role="status">
+      <div class="page-loader__mark" aria-hidden="true">
+        <img src="/images/icon.webp" width="32" height="32" alt="">
+      </div>
+      <p class="page-loader__brand" aria-hidden="true">Jarcade</p>
+      <p class="page-loader__message" id="gateStatus">Checking your access…</p>
+      <div class="page-loader__track" aria-hidden="true"></div>
+    </div>
+  </div>
   <div id="app" class="layout" hidden>
     <aside class="rail">
       <a class="brand" href="/admin/"><span class="brand-mark">J</span><span>Jarcade<small>CONTROL ROOM</small></span></a>
