@@ -90,6 +90,22 @@
   /** Per-game overrides — matched against jar filename hints (case-insensitive). */
   const GAME_OVERRIDES = [
     {
+      // This Art of War 2 build paints upright; the shared 480x800 rotation turns it sideways.
+      test: /art[_-]?of[_-]?war[_-]?2[_-]?global.*260793/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: null,
+      mobileRotate: null,
+    },
+    {
+      // This Monsters vs. Aliens build also paints upright in its native LCD coordinates.
+      test: /monsters[_-]?vs[_-]?aliens.*239371/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: null,
+      mobileRotate: null,
+    },
+    {
       // Asphalt Nitro uses the standard 480x800 landscape framebuffer.
       test: /asphalt[_-]?nitro.*259440/i,
       sizeKey: '480x800',
