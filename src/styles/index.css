@@ -263,6 +263,19 @@ button {
   display: block;
 }
 
+.info-game-img.has-modal-art { object-fit: contain; object-position: center; }
+.choice-art:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 11rem;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  object-position: center;
+  background: #0a0a0f;
+  border-radius: .75rem;
+  margin-block-end: .9rem;
+}
+
 /* SYS_REQS panel */
 .info-sysreqs {
   flex-shrink: 0;

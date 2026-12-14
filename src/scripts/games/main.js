@@ -1213,6 +1213,7 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     title: catalog?.name || 'Awesome Game',
     desc: catalog?.desc || 'Get ready to play this classic game!',
     img: catalog?.thumb || 'images/logo.webp',
+    modalArt: window.JarcadeGameArt?.get(catalog, 'modal'),
     platform: 'desktop',
     devices: catalog?.devices ? catalog.devices.slice() : null,
     touch: typeof catalog?.touch === 'boolean' ? catalog.touch : null,
@@ -1285,6 +1286,14 @@ function syncPlatformCards(modal, devices) {
   const title = modal.querySelector('#choice-title');
   const description = modal.querySelector('#choice-description');
   const options = modal.querySelector('.platform-options');
+  const artwork = modal.querySelector('#choiceArt');
+  if (artwork) {
+    const src = currentPendingGame?.modalArt?.src;
+    artwork.hidden = !src;
+    artwork.onerror = () => { artwork.hidden = true; };
+    if (src) artwork.src = src;
+    else artwork.removeAttribute('src');
+  }
 
   if (title) title.textContent = desktopOnly ? 'Desktop only' : 'Choose how to play';
   if (description) {
@@ -1398,8 +1407,18 @@ function selectPlatform(platform) {
   const textEl = document.getElementById('infoText');
 
   if (titleEl) titleEl.innerText = currentPendingGame.title;
-  if (heroImgEl) heroImgEl.src = currentPendingGame.img;
-  if (thumbEl) thumbEl.src = currentPendingGame.img;
+  const fallbackImage = currentPendingGame.img;
+  const modalArtwork = currentPendingGame.modalArt;
+  for (const image of [heroImgEl, thumbEl]) {
+    if (!image) continue;
+    image.classList.toggle('has-modal-art', !!modalArtwork);
+    image.onerror = modalArtwork ? () => {
+      image.onerror = null;
+      image.classList.remove('has-modal-art');
+      image.src = fallbackImage;
+    } : null;
+    image.src = modalArtwork?.src || fallbackImage;
+  }
   if (textEl) textEl.innerText = desc;
 
   // --- Genre & platform pills ---

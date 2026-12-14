@@ -1,5 +1,6 @@
 import { appendFile, cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { buildGameArtManifest } from './game-art-manifest.mjs';
 
 const output = 'public';
 const assetTypes = new Set([
@@ -15,8 +16,18 @@ const rootAssetSources = [
   'src/config', 'src/pwa', 'tests/browser',
 ];
 
+// Card art and modal icons can be released independently.
+const gameArtFiles = await readdir('images/game-art').catch((err) => {
+  if (err.code === 'ENOENT') return [];
+  throw err;
+});
+const { games: publishedGames } = JSON.parse(await readFile('games/published.json', 'utf8'));
+const gameArtManifest = buildGameArtManifest(gameArtFiles, publishedGames);
+
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
+await writeFile(join(output, 'game-art-data.js'),
+  'window.JARCADE_GAME_ART = ' + JSON.stringify(gameArtManifest) + ';\n');
 
 const templates = new Map(await Promise.all(
   ['arcade-start', 'arcade-nav', 'arcade-footer', 'arcade-drawer', 'game-dialogs', 'arcade-game-card']

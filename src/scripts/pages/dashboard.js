@@ -119,7 +119,7 @@
       image.alt = '';
       image.loading = 'lazy';
       image.decoding = 'async';
-      coverImage(image, game, featuredArt.get(game.id)?.src);
+      coverImage(image, game, window.JarcadeGameArt?.get(game, 'card')?.src || featuredArt.get(game.id)?.src);
       const name = document.createElement('span');
       name.textContent = game.name;
       button.append(image, name);
@@ -239,7 +239,7 @@
         image.alt = '';
         image.loading = 'lazy';
         image.decoding = 'async';
-        coverImage(image, game);
+        coverImage(image, game, window.JarcadeGameArt?.get(game, 'card')?.src);
         const name = document.createElement('span');
         name.textContent = game.name;
         button.innerHTML = '<svg class="arc-icon" aria-hidden="true"><use href="#arc-play"/></svg>';

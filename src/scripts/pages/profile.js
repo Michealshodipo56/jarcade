@@ -64,7 +64,9 @@
 
   function cardHTML(game) {
     const name = esc(game.name || game.n || 'Game');
-    const img = esc(window.JarcadeStorage?.thumbSrc?.(game) || 'images/icon.webp');
+    const fallbackImg = window.JarcadeStorage?.thumbSrc?.(game) || 'images/icon.webp';
+    const art = window.JarcadeGameArt?.get(extractUploadId(game) ? null : game, 'card');
+    const img = esc(art?.src || fallbackImg);
     const jar = esc(game.jar || '');
     const className = esc(game.className || '');
     const canvasSize = esc(game.canvasSize || 'size-240x320');
@@ -87,7 +89,7 @@
          data-upload-id="${uploadId}"
          data-play="${esc(game.play || game.onclick || '')}">
         <div class="profile-card-thumb">
-          <img loading="lazy" src="${img}" alt="${name}">
+          <img loading="lazy" src="${img}" alt="${name}"${art ? ` data-art-fallback="${esc(fallbackImg)}"` : ''}>
           ${playBadge}
         </div>
         <h3 class="profile-card-title">${name}</h3>
@@ -131,6 +133,9 @@
     const grid = document.getElementById(id);
     if (!grid) return;
     grid.innerHTML = games.map(cardHTML).join('');
+    grid.querySelectorAll('img[data-art-fallback]').forEach((image) => {
+      image.addEventListener('error', () => { image.src = image.dataset.artFallback; }, { once: true });
+    });
   }
 
   function resolveAvatar(url) {

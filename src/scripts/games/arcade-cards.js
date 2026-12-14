@@ -46,14 +46,17 @@
     const play = card.querySelector('.play-overlay');
     const image = play.querySelector('img');
     const thumb = window.JarcadeStorage.thumbSrc(game);
-    const art = options.artwork;
+    const custom = !game.archived && window.JarcadeGameArt?.get(game, 'card');
+    const art = custom || options.artwork;
     card.dataset.category = game.category || 'general';
     card.dataset.userId = game.userId || 'jarcade';
     card.style.setProperty('--arc-card-color', options.color || '#25476c');
 
     image.addEventListener('error', () => {
-      if (art && image.getAttribute('src') === art.src && thumb !== art.src) image.src = thumb;
-      else window.JarcadeStorage.onThumbError(image, game.name);
+      if (art && image.getAttribute('src') === art.src && thumb !== art.src) {
+        if (custom) play.removeAttribute('data-landscape');
+        image.src = thumb;
+      } else window.JarcadeStorage.onThumbError(image, game.name);
     });
     image.src = art?.src || thumb;
     if (art) {

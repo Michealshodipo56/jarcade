@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-v1-cache';
+const CACHE_NAME = 'jarcade-game-art-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Shell assets to pre-cache on install
@@ -23,6 +23,7 @@ const PRECACHE_ASSETS = [
 
   // Stylesheets
   './index.css?v=report-flags',
+  './index.css?v=game-art',
   './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
@@ -41,15 +42,17 @@ const PRECACHE_ASSETS = [
 
   // Scripts
   './main.js',
-  './main.js?v=desktop-only',
-  './dashboard.js?v=report-flags',
+  './main.js?v=game-art',
+  './game-art-data.js',
+  './game-art.js?v=1',
+  './dashboard.js?v=game-art',
   './dashboard-input.js?v=player-pages',
   './landing.js?v=hero-motion',
-  './arcade-cards.js?v=report-review',
+  './arcade-cards.js?v=game-art',
   './games-page.js',
   './notifications-page.js',
   './favourite.js?v=player-pages',
-  './profile.js?v=player-pages',
+  './profile.js?v=game-art',
   './upload.js?v=player-pages',
   './settings.js?v=player-pages',
   './help.js?v=player-pages',
@@ -149,8 +152,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. HTML Page Navigations (Network-First, fallback to Cache)
-  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+  // 2. HTML and the artwork manifest (Network-First, fallback to Cache)
+  const artworkManifest = url.origin === self.location.origin && url.pathname.endsWith('/game-art-data.js');
+  if (artworkManifest || request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -163,6 +167,9 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cachedPage = await caches.match(request);
           if (cachedPage) return cachedPage;
+          if (artworkManifest) return new Response('window.JARCADE_GAME_ART = {};', {
+            headers: { 'Content-Type': 'application/javascript' },
+          });
           const fallback = await caches.match('./dashboard.html') || await caches.match('./index.html');
           return fallback || new Response('Offline — Jarcade is loading cached assets.', {
             headers: { 'Content-Type': 'text/html' }
