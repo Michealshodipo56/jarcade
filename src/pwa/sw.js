@@ -23,7 +23,7 @@ const PRECACHE_ASSETS = [
 
   // Stylesheets
   './index.css?v=report-flags',
-  './index.css?v=game-art',
+  './index.css?v=game-art-icons',
   './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
@@ -42,9 +42,9 @@ const PRECACHE_ASSETS = [
 
   // Scripts
   './main.js',
-  './main.js?v=game-art',
+  './main.js?v=game-art-icons',
   './game-art-data.js',
-  './game-art.js?v=1',
+  './game-art.js?v=2',
   './dashboard.js?v=game-art',
   './dashboard-input.js?v=player-pages',
   './landing.js?v=hero-motion',

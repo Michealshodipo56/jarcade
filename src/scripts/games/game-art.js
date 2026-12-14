@@ -7,13 +7,25 @@
     modal: new Set(window.JARCADE_GAME_ART?.modal || []),
   };
 
+  // These originals have no higher-fidelity source. Show their actual bytes
+  // as compact icons rather than enlarging them to cover the whole panel.
+  const compactIcons = new Map([
+    ['god_of_war_betraya_360x640_139543', { src: 'thumbnails/god_of_war_betraya_360x640_139543.png', theme: 'ember' }],
+    ['iron_man_3_258791', { src: 'thumbnails/iron_man_3_258791.png', theme: 'alloy' }],
+    ['the_amazing_spider_m_261162', { src: 'thumbnails/the_amazing_spider-m_261162.png', theme: 'midnight' }],
+  ]);
+
   function get(game, treatment) {
     if (!game || game.uploadId || game.archived || !['card', 'modal'].includes(treatment)) return null;
     const jar = game.jar || (Array.isArray(game.playArgs) ? game.playArgs[0] : '');
     const id = window.JarcadePublished?.find?.(jar)?.id || game.id;
-    if (typeof id !== 'string' || id.toLowerCase() === 'nova_3_261193' || !optIns[treatment].has(id)) return null;
+    if (typeof id !== 'string' || id.toLowerCase() === 'nova_3_261193') return null;
+    const compactIcon = compactIcons.get(id);
+    if (treatment === 'modal' && compactIcon) return compactIcon;
+    if (!optIns[treatment].has(id)) return null;
+    const revision = treatment === 'card' && compactIcon ? '?v=art-refinement-1' : '';
     return {
-      src: `images/game-art/${id}-${treatment}.webp`,
+      src: `images/game-art/${id}-${treatment}.webp${revision}`,
       position: '50% 50%',
     };
   }

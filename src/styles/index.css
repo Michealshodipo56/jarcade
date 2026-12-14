@@ -264,16 +264,40 @@ button {
 }
 
 .info-game-img.has-modal-art { object-fit: contain; object-position: center; }
-.choice-art:not([hidden]) {
+.choice-art-frame:not([hidden]) {
   display: block;
   width: 100%;
   max-height: 11rem;
   aspect-ratio: 16 / 9;
-  object-fit: contain;
-  object-position: center;
+  overflow: hidden;
   background: #0a0a0f;
   border-radius: .75rem;
   margin-block-end: .9rem;
+}
+.choice-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.info-game-img-wrap[data-compact-icon],
+.choice-art-frame[data-compact-icon]:not([hidden]) {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 44%, var(--arc-icon-halo), var(--arc-icon-background) 78%);
+}
+[data-compact-icon="ember"] { --arc-icon-size: 124px; --arc-icon-halo: #5b352f; --arc-icon-background: #261a20; }
+[data-compact-icon="alloy"] { --arc-icon-size: 144px; --arc-icon-halo: #544039; --arc-icon-background: #271f22; }
+[data-compact-icon="midnight"] { --arc-icon-size: 72px; --arc-icon-halo: #343c64; --arc-icon-background: #1e213b; }
+[data-compact-icon] > :is(.info-game-img, .choice-art) {
+  width: min(var(--arc-icon-size), 100%);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1;
+  border-radius: .65rem;
+  filter: drop-shadow(0 8px 11px #0809189c);
 }
 
 /* SYS_REQS panel */

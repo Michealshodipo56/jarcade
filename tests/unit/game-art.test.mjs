@@ -56,3 +56,24 @@ test('build only registers known published IDs, with exact casing, and protects 
   assert.equal(get({ id: 'nova_3_261193' }, 'card'), null);
   assert.equal(get({ id: 'nova_3_261193' }, 'modal'), null);
 });
+
+test('three titles use unchanged original thumbnails and revised card URLs', () => {
+  const originals = {
+    god_of_war_betraya_360x640_139543: 'god_of_war_betraya_360x640_139543',
+    iron_man_3_258791: 'iron_man_3_258791',
+    the_amazing_spider_m_261162: 'the_amazing_spider-m_261162',
+  };
+  const titles = Object.keys(originals);
+  const get = getLookup({ card: [...titles, 'Diamond_Rush'], modal: [] });
+  for (const [id, filename] of Object.entries(originals)) {
+    const art = get({ id }, 'modal');
+    assert.equal(art.src, `thumbnails/${filename}.png`);
+    assert.ok(art.theme);
+    assert.equal(get({ id }, 'card').src, `images/game-art/${id}-card.webp?v=art-refinement-1`);
+  }
+  assert.equal(get({ id: 'Diamond_Rush' }, 'card').src, 'images/game-art/Diamond_Rush-card.webp');
+  assert.equal(get({ id: 'Diamond_Rush' }, 'modal'), null);
+  assert.equal(get({ id: 'nova_3_261193' }, 'modal'), null);
+  const stale = getLookup({ modal: titles });
+  assert.equal(stale({ id: titles[0] }, 'modal').src, `thumbnails/${originals[titles[0]]}.png`);
+});

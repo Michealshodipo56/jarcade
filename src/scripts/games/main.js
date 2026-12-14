@@ -1280,6 +1280,13 @@ function availablePlayPlatforms(game) {
   return devices.filter((platform) => game.localJar || window.JarcadeJars.platformAvailable(platform, game));
 }
 
+function applyCompactIconTheme(image, theme) {
+  const frame = image.parentElement;
+  if (!frame?.matches('.choice-art-frame, .info-game-img-wrap')) return;
+  if (theme) frame.dataset.compactIcon = theme;
+  else delete frame.dataset.compactIcon;
+}
+
 function syncPlatformCards(modal, devices) {
   const desktopOnly = devices.length === 1 && devices[0] === 'desktop';
   const requiresDesktop = desktopOnly && isMobilePlayDevice();
@@ -1287,11 +1294,13 @@ function syncPlatformCards(modal, devices) {
   const description = modal.querySelector('#choice-description');
   const options = modal.querySelector('.platform-options');
   const artwork = modal.querySelector('#choiceArt');
-  if (artwork) {
-    const src = currentPendingGame?.modalArt?.src;
-    artwork.hidden = !src;
-    artwork.onerror = () => { artwork.hidden = true; };
-    if (src) artwork.src = src;
+  const frame = modal.querySelector('#choiceArtFrame');
+  if (artwork && frame) {
+    const art = currentPendingGame?.modalArt;
+    frame.hidden = !art?.src;
+    applyCompactIconTheme(artwork, art?.theme);
+    artwork.onerror = () => { frame.hidden = true; };
+    if (art?.src) artwork.src = art.src;
     else artwork.removeAttribute('src');
   }
 
@@ -1412,10 +1421,12 @@ function selectPlatform(platform) {
   for (const image of [heroImgEl, thumbEl]) {
     if (!image) continue;
     image.classList.toggle('has-modal-art', !!modalArtwork);
+    applyCompactIconTheme(image, modalArtwork?.theme);
     image.onerror = modalArtwork ? () => {
       image.onerror = null;
       image.classList.remove('has-modal-art');
-      image.src = fallbackImage;
+      applyCompactIconTheme(image);
+      if (image.getAttribute('src') !== fallbackImage) image.src = fallbackImage;
     } : null;
     image.src = modalArtwork?.src || fallbackImage;
   }
