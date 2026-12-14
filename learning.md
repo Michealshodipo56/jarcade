@@ -67,3 +67,9 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 The reported build was `art_of_war_2_global_260793.jar`. A previous release mistakenly held Call of Duty 4: Modern Warfare. That release's hold was removed from Call of Duty 4 and applied to Art of War 2. The cause is unconfirmed, and similar freezes have been reported across the catalog. The build and player apply the hold before startup. Automated batch tests launch each game in a disposable Chromium process and terminate that process at the deadline, so a hung renderer does not stop the queue. This is test containment. Public playback still needs a fault boundary with resource limits to address browser-wide freezes.
 
 When a build passes Test Lab, record Desktop only for key controls or Mobile + desktop after verifying touch. The selected support is carried into the public catalog when published. The device selector activates when the API advertises support.
+
+## 2026-12-15 — Blank screen launching cached registry games
+
+- The Test Lab reproduced this on Asphalt 6: Adrenaline. The player split a downloaded JAR's `blob:https://…` value on colons, issued requests for URL fragments, then failed while reading `META-INF/MANIFEST.MF`. Keeping the URL intact still failed when the launcher page was unloaded and its blob URL disappeared.
+- Keep the downloaded JAR in the existing IndexedDB game cache and wait for the write transaction to commit. Pass its cache key to the player so it can open the same bytes after navigation. Use the bundled package if the registry launch allows it and the cache is unavailable. Leave legacy relative JAR lists and uploaded JARs supported.
+- To retest this symptom, start from the launcher and inspect the request after navigation. A direct link to a bundled JAR skips the failing handoff. Test both a downloaded JAR and the bundled fallback. Changing a display profile cannot fix a missing JAR.
