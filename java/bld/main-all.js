@@ -14431,11 +14431,13 @@ if (typeof Benchmark !== "undefined") {
   Benchmark.initUI("benchmark");
 }
 window.onload = function() {
-  CompiledMethodCache.clear().then(function() {
+  var cacheCleared = CompiledMethodCache.clear().then(function() {
     console.log("cleared compiled method cache");
+  }).catch(function(error) {
+    console.warn("Could not clear compiled method cache:", error);
   });
   
-  Promise.all(loadingPromises).then(start, function(reason) {
+  Promise.all(loadingPromises.concat(cacheCleared)).then(start, function(reason) {
     console.error('Loading failed: "' + reason + '"');
   });
 

@@ -25,7 +25,7 @@ var CompiledMethodCache = (function() {
   };
 
   function restore() {
-    return openDatabase.then(new Promise(function(resolve, reject) {
+    return openDatabase.then(function() { return new Promise(function(resolve, reject) {
       DEBUG && debug("restore");
 
       var then = performance.now();
@@ -46,11 +46,11 @@ var CompiledMethodCache = (function() {
         DEBUG && debug("restore complete: " + count + " methods in " + (performance.now() - then) + "ms");
         resolve();
       };
-    }));
+    }); });
   }
 
   function clear() {
-    return openDatabase.then(new Promise(function(resolve, reject) {
+    return openDatabase.then(function() { return new Promise(function(resolve, reject) {
       DEBUG && debug("clear");
 
       // First clear the in-memory cache, in case we've already restored it
@@ -71,7 +71,7 @@ var CompiledMethodCache = (function() {
         DEBUG && debug("clear complete in " + (performance.now() - then) + "ms");
         resolve();
       };
-    }));
+    }); });
   }
 
   var openDatabase = new Promise(function(resolve, reject) {
