@@ -46,3 +46,16 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 - All 11 unit tests and the static build passed before the fix was released.
 - Production's service worker could initially return a cached `display-profiles.js`, while the fresh deployment had the correction. `src/pwa/sw.js` now fetches same-origin launch profiles network-first, with the cached version available offline. An uncached offline profile returns 503 rather than HTML.
 - No JAR modification or R2 replacement was needed. The fix is in the shared launch/display layer and the cache delivery policy.
+
+
+## 2026-12-14 — Shrek Forever After startup stall
+
+- Build: `shrek_forever_after_258802.jar`, MIDlet `GloftSHFA` (1.0.4).
+- Report: the Gameloft loading logo remains on screen and appears frozen.
+- Observed behavior: the standard desktop launch eventually reached sound selection, the main menu, and Instant Play gameplay. Startup work and timed splash screens can be slow; a splash alone does not establish a deadlock.
+- Confirmed runtime defect: `CompiledMethodCache.clear()` and `restore()` constructed a Promise immediately and passed that Promise to `.then()`, instead of passing a callback. A fresh launch could access `database.transaction` before IndexedDB opened. The uncaught `window.onload` exception prevented the startup chain from running. This was reproduced in a fresh browser tab.
+- Fix: defer both transactions until `openDatabase` resolves; make each returned Promise wait for its IndexedDB request. Await the launch-time cache clear alongside the other game resources before starting the VM, and allow a cache failure to fall back to startup. Keep per-launch clearing because obfuscated class names overlap across games.
+- Files: `java/libs/compiled-method-cache.js`, `java/bld/main-all.js`, and versioned script references in both `java/main.html` and `java/mobile.html`.
+- Regression checks: delayed database opening, operation completion, database rejection, startup ordering, and startup continuing after a cache failure are covered in `tests/unit/compiled-method-cache.test.mjs`. All 19 unit tests and the static build passed.
+- Do not enable `forceRuntimeCompilation=1` as a Shrek fix: a diagnostic attempt triggered a JVM NullPointerException before the game started. Normal compilation settings remain in use.
+- Cloud storage returned 404 for this desktop build during reproduction; the bundled JAR fallback loaded successfully. No game package or save data was replaced.
