@@ -19,6 +19,7 @@
   const reportGroups = { active: ['open', 'under review'], testing: ['testing'], closed: ['dismissed', 'resolved'] };
   let reportGroup = 'active';
   let reportQuery = '';
+  let publishing = false;
   let reportTargets = new Map();
   let reportTargetsByName = new Map();
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
@@ -101,7 +102,31 @@
       <h2 class="section-title">Rejected submissions · ${rejected.length}</h2>${gameTable(rejected)}`;
   }
   function issues() { return `<h2 class="section-title">Needs attention</h2>${gameTable(state.uploads.filter(g=>g.status==='issues'))}${catalogReviewList('issues')}`; }
-  function ready() { const games=state.uploads.filter(g=>g.status==='ready'); $('headingAction').innerHTML=state.role==='super_admin'?'<button class="btn primary" id="publishSelected">Publish selected</button>':''; return `${state.role==='super_admin'?'<p class="muted">Select tested games to publish together. Each uploader receives an account notification and an email when mail is configured.</p>':'<p class="muted">Only the super admin can publish games.</p>'}${table(['Select','Game','Category','Size','Test notes','Actions'],games.map(g=>`<tr><td>${state.role==='super_admin'?`<input class="publish-check" type="checkbox" value="${escape(g.id)}" aria-label="Select ${escape(g.name)}">`:''}</td><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${escape(g.rejectionReason||'Passed')}</td><td><button class="text-btn" data-test="${escape(g.id)}">Retest</button></td></tr>`))}${catalogReviewList('ready')}`; }
+  function publishCheckbox(game, source) {
+    return state.role === 'super_admin'
+      ? `<input class="publish-check" type="checkbox" value="${escape(game.id)}" data-publish-source="${source}" aria-label="Select ${escape(game.name)}" ${publishing ? 'disabled' : ''}>` : '';
+  }
+
+  function readyPlayButton(game, source) {
+    return `<button class="text-btn" data-play-ready="${escape(game.id)}" data-ready-source="${source}">Play</button>`;
+  }
+
+  function ready() {
+    const games = state.uploads.filter(game => game.status === 'ready');
+    $('headingAction').innerHTML = state.role === 'super_admin'
+      ? `<button class="btn primary" id="publishSelected" ${publishing ? 'disabled' : ''}>Publish selected</button>` : '';
+    return `${state.role === 'super_admin'
+      ? '<p class="muted">Play a game to check it, then select the games you want to publish to the main platform.</p>'
+      : '<p class="muted">Only the super admin can publish games.</p>'}
+      ${games.length ? table(['Select','Game','Category','Size','Test notes','Actions'], games.map(game => `<tr>
+        <td>${publishCheckbox(game, 'upload')}</td><td>${gameName(game)}</td>
+        <td>${escape(game.category)}</td><td>${size(game.fileSize)}</td>
+        <td>${escape(game.rejectionReason || 'Passed')}</td>
+        <td>${readyPlayButton(game, 'upload')}</td></tr>`)) : ''}
+      ${catalogReviewList('ready')}
+      ${!games.length && !catalogGames().some(game => catalogReview(game.id)?.stage === 'ready') ? '<div class="empty">No games ready to publish.</div>' : ''}`;
+  }
+
   function test() {
     const selectedId = new URLSearchParams(location.search).get('test');
     const testing = gamesToTest(selectedId);
@@ -291,12 +316,12 @@
   function catalogReviewList(stage) {
     const games = catalogGames().filter(game => catalogReview(game.id)?.stage === stage);
     if (!games.length) return '';
-    return '<h2 class="section-title">Catalog retests</h2>' + table(['Game', 'Test notes', 'Actions'], games.map(game => {
+    return '<h2 class="section-title">Catalog retests</h2>' + table(stage === 'ready' ? ['Select', 'Game', 'Test notes', 'Actions'] : ['Game', 'Test notes', 'Actions'], games.map(game => {
       const review = catalogReview(game.id);
       const notes = [...(review.issues || []).map(issue => testIssues.find(([key]) => key === issue)?.[1]), review.notes].filter(Boolean).join(' · ');
-      return `<tr><td>${gameName(game)}</td><td>${escape(notes || 'Passed')}</td><td><div class="row-actions">
+      return `<tr>${stage === 'ready' ? `<td>${publishCheckbox(game, 'catalog')}</td>` : ''}<td>${gameName(game)}</td><td>${escape(notes || 'Passed')}</td><td><div class="row-actions">
         <button data-catalog-review="testing" data-catalog-id="${escape(game.id)}">Move to Test Lab</button>
-        ${stage === 'ready' ? `<button data-catalog-review="publish" data-catalog-id="${escape(game.id)}">Return to public catalog</button>` : ''}
+        ${stage === 'ready' ? readyPlayButton(game, 'catalog') : ''}
       </div></td></tr>`;
     }));
   }
@@ -640,23 +665,51 @@
     if($('peopleSearch')) $('peopleSearch').oninput=e=>{ $('peopleTable').innerHTML=userTable(state.users.filter(u=>[u.email,u.display].join(' ').toLowerCase().includes(e.target.value.toLowerCase()))); document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>user(b.dataset.user)); };
     bindReports();
     if($('settingsForm')) $('settingsForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);await api('/admin/settings',{method:'PUT',body:JSON.stringify({...state.settings,siteName:String(f.get('siteName')||''),siteDesc:String(f.get('siteDesc')||''),maintenanceMode:f.has('maintenanceMode')})});await refresh();message('Settings saved.');});};
+    document.querySelectorAll('[data-play-ready]').forEach(button => {
+      button.onclick = () => run(async () => {
+        const game = button.dataset.readySource === 'catalog'
+          ? catalogGames().find(item => item.id === button.dataset.playReady && catalogReview(item.id)?.stage === 'ready')
+          : state.uploads.find(item => item.id === button.dataset.playReady && item.status === 'ready');
+        if (!game) throw new Error('This game is no longer ready to publish. Refresh the page.');
+        button.disabled = true;
+        try { await playTestGame(game); }
+        finally { button.disabled = false; }
+      });
+    });
     if ($('publishSelected')) $('publishSelected').onclick = () => run(async () => {
-      const ids = [...document.querySelectorAll('.publish-check:checked')].map(input => input.value);
-      if (!ids.length || ids.length > 100) throw new Error('Select between 1 and 100 games.');
-      if (!confirm('Publish ' + ids.length + ' tested games to Jarcade?')) return;
+      if (publishing) return;
+      const selected = [...document.querySelectorAll('.publish-check:checked')]
+        .map(input => ({ id: input.value, source: input.dataset.publishSource }));
+      if (!selected.length || selected.length > 100) throw new Error('Select between 1 and 100 games.');
       const button = $('publishSelected');
+      publishing = true;
       button.disabled = true;
+      document.querySelectorAll('.publish-check').forEach(input => { input.disabled = true; });
       try {
-        const result = await api('/uploads/publish', { method: 'POST', body: JSON.stringify({ ids }) });
+        const result = await window.JarcadePublishing.publishSelection({
+          selected,
+          publishUploads: ids => api('/uploads/publish', { method: 'POST', body: JSON.stringify({ ids }) }),
+          publishCatalog: id => changeCatalogReview(id, 'publish'),
+        });
+        publishing = false;
         await refresh();
-        const failed = result.failed?.length || 0;
-        const missed = result.notificationFailed?.length || 0;
-        const summary = [`Published ${result.published?.length || 0} games.`];
-        if (failed) summary.push(`${failed} could not be published and can be retried.`);
-        if (missed) summary.push(`${missed} uploader inbox notifications could not be sent.`);
-        message(summary.join(' '), Boolean(failed || missed));
+        const summary = [`Published ${result.published.length} games to the main platform.`];
+        if (result.failed.length) {
+          summary.push(`${result.failed.length} could not be published and can be retried.`);
+          const firstError = result.failed.find(item => item.error)?.error;
+          if (firstError) summary.push(firstError);
+          document.querySelectorAll('.publish-check').forEach(input => {
+            input.checked = result.failed.some(item => item.id === input.value && item.source === input.dataset.publishSource);
+          });
+        }
+        if (result.notificationFailed) summary.push(`${result.notificationFailed} email or inbox notifications could not be sent.`);
+        message(summary.join(' '), Boolean(result.failed.length || result.notificationFailed));
       } finally {
+        publishing = false;
         button.disabled = false;
+        const current = $('publishSelected');
+        if (current) current.disabled = false;
+        document.querySelectorAll('.publish-check').forEach(input => { input.disabled = false; });
       }
     });
     bindTestGames();
