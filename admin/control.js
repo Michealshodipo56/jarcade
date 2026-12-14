@@ -52,9 +52,11 @@
     ]);
     state.bundledDeleteConfigured = Boolean(config.configured);
     state.uploads = results[0].status==='fulfilled' ? results[0].value.games||[] : [];
+    state.deviceReviewAvailable = results[1].value?.deviceReviewAvailable === true;
     state.policies = results[1].status==='fulfilled' ? results[1].value.policies||{} : {};
     const published = results[2].status==='fulfilled' ? results[2].value.games||[] : [];
-    state.catalog = [...published.map(g=>({...g,description:g.description||g.desc,thumbnail:g.thumbnail||g.thumb,source:'Registry'})),...listings.flat()];
+    const quarantined = new Set(results[2].value?.quarantinedJars || []);
+    state.catalog = [...published.map(g=>({...g,description:g.description||g.desc,thumbnail:g.thumbnail||g.thumb,source:'Registry',quarantined:quarantined.has(g.jar)})),...listings.flat()];
     if (isSuperAdmin) {
       indexReportGames();
       state.users=results[3].status==='fulfilled' ? results[3].value.users||[] : [];
@@ -120,25 +122,31 @@
 
   const readyPlayIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
+  function compatibilityLabel(platform) {
+    if (platform === 'desktop') return ' · Desktop only';
+    if (platform === 'both') return ' · Mobile + desktop';
+    return '';
+  }
+
   function readyCard(game, source, notes) {
     const category = game.category || 'General';
     const description = game.description || game.desc;
     const artwork = readyArtwork(game, 'card');
     return `<article class="ready-game-card">
       <button type="button" class="ready-game-art" data-play-ready="${escape(game.id)}" data-ready-source="${source}"
-        aria-label="Play ${escape(game.name)}">
+        aria-label="Play ${escape(game.name)}" ${game.quarantined ? 'disabled' : ''}>
         ${readyImage(artwork, ' width="288" height="162" loading="lazy"')}
         <span class="ready-play-badge">${readyPlayIcon}</span>
       </button>
       <div class="ready-game-copy">
         <h3>${escape(game.name)}</h3>
-        <p class="ready-game-genre">${escape(category)}</p>
+        <p class="ready-game-genre">${escape(category)}${compatibilityLabel(source === 'catalog' ? catalogReview(game.id)?.platform : game.platform)}</p>
         ${description ? `<p class="ready-game-description">${escape(description)}</p>` : ''}
       </div>
       <footer class="ready-game-admin">
         <p class="ready-game-note"><strong>Test notes:</strong> ${escape(notes || 'Passed')}</p>
         ${(game.fileSize || game.fileSizeBytes) ? `<small>${size(game.fileSize || game.fileSizeBytes)}</small>` : ''}
-        ${state.role === 'super_admin' ? `<label>${publishCheckbox(game, source)} Select to publish</label>` : ''}
+        ${game.quarantined ? '<small>Playback on hold</small>' : state.role === 'super_admin' ? `<label>${publishCheckbox(game, source)} Select to publish</label>` : ''}
         ${source === 'catalog' ? `<button type="button" class="text-btn" data-catalog-review="testing" data-catalog-id="${escape(game.id)}">Move to Test Lab</button>` : ''}
       </footer>
     </article>`;
@@ -222,15 +230,22 @@
       <div class="test-card-header">
         <img class="cover" src="${escape(thumbnail)}" alt="" loading="lazy">
         <div><h3>${escape(game.name)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
-        <div class="row-actions">${testPlayButton(game)}
-          ${game.source === 'Registry' && game.jar ? `<button class="btn" data-play-candidate="${escape(game.id)}">Play candidate</button>` : ''}
+        <div class="row-actions">${game.quarantined ? '<span class="muted">Playback on hold</span>' : testPlayButton(game)}
+          ${game.source === 'Registry' && game.jar && !game.quarantined ? `<button class="btn" data-play-candidate="${escape(game.id)}">Play candidate</button>` : ''}
         </div>
       </div>
       ${testPlayerReports(reports)}
       <details ${expanded ? 'open' : ''}>
         <summary>Report test result</summary>
         <form class="stack" data-review-id="${escape(game.id)}" data-review-source="${escape(testSource(game))}">
-          <label>Result<select class="field" name="result" required><option value="">Choose a result</option><option value="issues">Found issues</option><option value="ready">Passed</option></select></label>
+          <label>Result<select class="field" name="result" required><option value="">Choose a result</option><option value="issues">Found issues</option><option value="ready" ${game.quarantined ? 'disabled' : ''}>Passed</option></select></label>
+          ${state.deviceReviewAvailable ? `<label hidden>Supported devices
+            <select class="field" name="platform" disabled>
+              <option value="">Choose after testing</option>
+              <option value="desktop">Desktop only · key controls</option>
+              <option value="both">Mobile + desktop · touch supported</option>
+            </select>
+          </label>` : '<small class="muted">Device selection requires the updated game API.</small>'}
           <fieldset class="test-issues" hidden disabled>
             <legend>What went wrong?</legend>
             <div class="checklist">${testIssues.map(([value, label]) => `<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div>
@@ -279,9 +294,15 @@
     document.querySelectorAll('[data-review-id]').forEach(form => {
       const result = form.elements.namedItem('result');
       const issues = form.querySelector('fieldset');
+      const platform = form.elements.namedItem('platform');
       result.onchange = () => {
         issues.hidden = result.value !== 'issues';
         issues.disabled = issues.hidden;
+        if (platform) {
+          platform.disabled = result.value !== 'ready';
+          platform.required = !platform.disabled;
+          platform.closest('label').hidden = platform.disabled;
+        }
       };
       form.onsubmit = event => {
         event.preventDefault();
@@ -290,17 +311,19 @@
           const status = values.get('result');
           const categories = values.getAll('issue');
           const notes = values.get('notes').trim();
+          const supported = values.get('platform');
           if (!['issues', 'ready'].includes(status)) throw new Error('Choose a test result.');
           if (status === 'issues' && !categories.length && !notes) throw new Error('Select a problem or describe what happened.');
+          if (status === 'ready' && platform && !['desktop', 'both'].includes(supported)) throw new Error('Choose supported devices after testing.');
           const submit = form.querySelector('button[type="submit"]');
           submit.disabled = true;
           try {
             if (form.dataset.reviewSource !== 'upload') {
-              await changeCatalogReview(form.dataset.reviewId, status, categories, notes);
+              await changeCatalogReview(form.dataset.reviewId, status, categories, notes, supported);
             } else {
               const { game } = await api('/uploads/' + encodeURIComponent(form.dataset.reviewId) + '/review', {
                 method: 'PATCH',
-                body: JSON.stringify({ result: status, issues: categories, notes }),
+                body: JSON.stringify({ result: status, issues: categories, notes, platform: supported || undefined }),
               });
               state.uploads = state.uploads.map(item => item.id === game.id ? game : item);
             }
@@ -367,21 +390,24 @@
     }));
   }
 
-  async function changeCatalogReview(id, stage, issues = [], notes = '') {
+  async function changeCatalogReview(id, stage, issues = [], notes = '', supported = '') {
     if (state.role !== 'super_admin') throw new Error('Super Admin access is required.');
     const { settings } = await api('/admin/settings', { cache: 'no-store' });
     state.settings = settings;
+    if (['ready', 'publish'].includes(stage) && state.catalog.some(game => game.id === id && game.quarantined)) {
+      throw new Error('Playback is on hold for this build.');
+    }
     const current = settings.catalogPolicies?.[id] || { status: 'active', ageRating: 0 };
     const previous = catalogReview(id);
     const allowed = stage === 'testing' ? (current.status === 'active' || ['issues', 'ready'].includes(previous?.stage))
       : stage === 'publish' ? previous?.stage === 'ready'
       : previous?.stage === 'testing' && ['issues', 'ready'].includes(stage);
     if (!allowed) throw new Error('This game’s status has changed. Refresh and try again.');
-    const reason = stage === 'publish' ? '' : reviewPrefix + JSON.stringify({ stage, issues, notes });
+    const reason = stage === 'publish' ? '' : reviewPrefix + JSON.stringify({ stage, issues, notes, platform: supported || previous?.platform || undefined });
     if (new TextEncoder().encode(reason).length > 500) throw new Error('Shorten the test notes and try again.');
     const { policy, reportersNotified, emailFailed } = await api('/admin/catalog/' + encodeURIComponent(id), {
       method: 'PUT',
-      body: JSON.stringify({ status: stage === 'publish' ? 'active' : 'paused', ageRating: current.ageRating || 0, reason }),
+      body: JSON.stringify({ status: stage === 'publish' ? 'active' : 'paused', ageRating: current.ageRating || 0, reason, platform: stage === 'publish' ? (previous?.platform || current.platform) : current.platform }),
     });
     state.policies[id] = policy;
     (state.settings.catalogPolicies ||= {})[id] = policy;
@@ -427,6 +453,7 @@
   }
 
   async function playTestGame(game) {
+    if (game.quarantined) throw new Error('Playback is on hold for this build.');
     const platform = testPlatform(game);
     if (game.source === 'Registry' && game.jar) {
       await window.JarcadeLauncher.play({
@@ -530,7 +557,7 @@
             throw new Error('Enter the unique URL of a Jarcade deployment.');
           }
           const game = state.catalog.find(item => item.id === previewButton.dataset.playCandidate && item.source === 'Registry');
-          if (!game?.jar) throw new Error('The bundled game is unavailable.');
+          if (!game?.jar || game.quarantined) throw new Error('The bundled game is unavailable.');
           const player = new URL(testPlatform(game) === 'mobile' ? '/java/mobile.html' : '/java/main.html', origin);
           player.searchParams.set('jars', 'jar/' + encodeURIComponent(game.jar));
           player.searchParams.set('sourceJar', game.jar);
@@ -733,7 +760,7 @@
   }
   function settings() {const s=state.settings;return `<form id="settingsForm" class="panel stack"><label>Site name<input class="field" name="siteName" value="${escape(s.siteName||'Jarcade')}"></label><label>Site description<textarea class="field" name="siteDesc">${escape(s.siteDesc||'')}</textarea></label><label><input type="checkbox" name="maintenanceMode" ${s.maintenanceMode?'checked':''}> Maintenance mode</label><p class="muted">These values are saved to platform settings. The public site must consume each setting before it can affect the visitor experience.</p><button class="btn primary">Save settings</button></form>`;}
   function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(g.name)}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`${g.status!=='rejected'?`<button class="btn" data-test="${escape(g.id)}">Test game</button>`:''} ${state.role==='super_admin'?`${['pending','issues','ready'].includes(g.status)?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button>`:''} <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
-  function policy(id) { const g=[...state.catalog,...state.uploads].find(x=>x.id===id);const p=state.policies[id]||{status:'active',ageRating:0};$('detailBody').innerHTML=`<p class="eyebrow">CATALOG CONTROL</p><h2>${escape(g?.name||id)}</h2><form id="policyForm" class="stack"><label>Visibility<select class="field" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="paused" ${p.status==='paused'?'selected':''}>Paused / hidden</option><option value="blocked" ${p.status==='blocked'?'selected':''}>Blocked</option></select></label><label>Age label<select class="field" name="ageRating">${[0,13,16,18].map(n=>`<option value="${n}" ${p.ageRating===n?'selected':''}>${n?n+'+':'All ages'}</option>`).join('')}</select></label><label>Internal reason<input class="field" name="reason" maxlength="500" value="${escape(p.reason||'')}"></label><p class="muted">Age labels are informational until player age verification is implemented.</p><button class="btn primary">Save catalog control</button></form>`;$('detail').showModal();$('policyForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{await api('/admin/catalog/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status:f.get('status'),ageRating:Number(f.get('ageRating')),reason:f.get('reason')})});$('detail').close();await refresh();message('Game visibility updated.');});}; }
+  function policy(id) { const g=[...state.catalog,...state.uploads].find(x=>x.id===id);const p=state.policies[id]||{status:'active',ageRating:0};$('detailBody').innerHTML=`<p class="eyebrow">CATALOG CONTROL</p><h2>${escape(g?.name||id)}</h2><form id="policyForm" class="stack"><label>Visibility<select class="field" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="paused" ${p.status==='paused'?'selected':''}>Paused / hidden</option><option value="blocked" ${p.status==='blocked'?'selected':''}>Blocked</option></select></label><label>Age label<select class="field" name="ageRating">${[0,13,16,18].map(n=>`<option value="${n}" ${p.ageRating===n?'selected':''}>${n?n+'+':'All ages'}</option>`).join('')}</select></label><label>Internal reason<input class="field" name="reason" maxlength="500" value="${escape(p.reason||'')}"></label><p class="muted">Age labels are informational until player age verification is implemented.</p><button class="btn primary">Save catalog control</button></form>`;$('detail').showModal();$('policyForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{await api('/admin/catalog/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status:f.get('status'),ageRating:Number(f.get('ageRating')),reason:f.get('reason'),platform:p.platform})});$('detail').close();await refresh();message('Game visibility updated.');});}; }
   function user(id) {const u=state.users.find(x=>x.id===id);if(!u)return;$('detailBody').innerHTML=`<p class="eyebrow">ACCOUNT CONTROL</p><h2>${escape(u.display||u.email)}</h2><p>${escape(u.email)}</p><form id="userForm" class="stack"><label>Role<select class="field" name="role">${['User','Admin','Super Admin'].map(v=>`<option ${u.role===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Status<select class="field" name="status"><option ${u.status==='Active'?'selected':''}>Active</option><option ${u.status==='Suspended'?'selected':''}>Suspended</option></select></label><button class="btn primary">Save changes</button></form><p class="muted">Account deletion is a separate action.</p><button class="btn danger" id="deleteUser">Delete account</button>`;$('detail').showModal();$('userForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{if(f.get('role')!==u.role)await api('/admin/users/'+encodeURIComponent(id)+'/role',{method:'PATCH',body:JSON.stringify({role:f.get('role')})});if(f.get('status')!==u.status)await api('/admin/users/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:f.get('status')})});$('detail').close();await refresh();message('Account updated.');});};$('deleteUser').onclick=()=>{if(confirm('Delete this account permanently? This cannot be undone.'))run(async()=>{await api('/admin/users/'+encodeURIComponent(id),{method:'DELETE'});$('detail').close();await refresh();message('Account deleted.');});};}
   async function run(fn) {try{await fn();}catch(e){message(e.message||'Action failed.',true);}}
   function bindDeleteGame() {

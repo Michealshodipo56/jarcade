@@ -176,12 +176,19 @@ function loadPublishedGames() {
           const key = String(game.jar || game.id || '').toLowerCase();
           if (key) merged.set(key, { ...(merged.get(key) || {}), ...game });
         });
-        const hidden = game => ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
+        const quarantined = new Set(data.quarantinedJars || []);
+        const hidden = game => quarantined.has(game.jar) || ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
         const hiddenGames = [...(data.games || []), ...merged.values()].filter(hidden);
         const hiddenJars = hiddenGames.map(game => game.jar);
         const retiredJars = Array.isArray(data.retiredJars) ? data.retiredJars : [];
         publishedState.hiddenJars = new Set([...hiddenJars, ...retiredJars].filter(Boolean).map(jar => String(jar).toLowerCase()));
         publishedState.hiddenTitles = new Set(hiddenGames.map(game => catalogEntryId(game.category || 'general', game.name)));
+        for (const [key, game] of merged) {
+          const platform = publishedState.policies[game.id]?.platform;
+          if (platform === 'desktop' || platform === 'both') {
+            merged.set(key, { ...game, devices: normalizeSupportedDevices(platform), touch: platform === 'both' });
+          }
+        }
         publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
           !publishedState.hiddenJars.has(String(game.jar || '').toLowerCase()));
         publishedState.byJar.clear();
@@ -1123,7 +1130,8 @@ function openUploadedGame(meta) {
   const mobile = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'mobile' });
   const canvasSize = desktop?.canvasSize || meta.canvasSize || 'size-no';
   const mobileCanvasSize = mobile?.canvasSize || canvasSize;
-  const devices = normalizeSupportedDevices(meta.devices || meta.platform);
+  const explicitDevices = normalizeSupportedDevices(meta.devices);
+  const devices = explicitDevices.length ? explicitDevices : normalizeSupportedDevices(meta.platform);
   const supportedDevices = devices.length ? devices : ['mobile', 'desktop'];
 
   currentPendingGame = {

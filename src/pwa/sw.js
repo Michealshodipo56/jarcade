@@ -42,7 +42,7 @@ const PRECACHE_ASSETS = [
 
   // Scripts
   './main.js',
-  './main.js?v=catalog-retirements',
+  './main.js?v=device-review',
   './game-art-data.js',
   './game-art.js?v=2',
   './dashboard.js?v=game-art',
@@ -62,7 +62,7 @@ const PRECACHE_ASSETS = [
   './ui-shell.js?v=page-loader',
   './notif-inbox.js?v=report-review',
   './auth.js?v=player-pages',
-  './uploads.js?v=report-flags',
+  './uploads.js?v=device-review',
   './social.js?v=report-review',
   './storage.js',
   './jar-validator.js',

@@ -21,11 +21,13 @@ const gameArtFiles = await readdir('images/game-art').catch((err) => {
   if (err.code === 'ENOENT') return [];
   throw err;
 });
-const { games: publishedGames } = JSON.parse(await readFile('games/published.json', 'utf8'));
+const { games: publishedGames, quarantinedJars = [] } = JSON.parse(await readFile('games/published.json', 'utf8'));
 const gameArtManifest = buildGameArtManifest(gameArtFiles, publishedGames);
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
+await writeFile(join(output, 'game-quarantine.js'),
+  'window.JARCADE_QUARANTINED_JARS = ' + JSON.stringify(quarantinedJars) + ';\n');
 await writeFile(join(output, 'game-art-data.js'),
   'window.JARCADE_GAME_ART = ' + JSON.stringify(gameArtManifest) + ';\n');
 
@@ -70,6 +72,7 @@ for (const directory of assetDirectories) {
   await cp(directory, join(output, directory), {
     recursive: true,
     filter: async (path) => {
+      if (quarantinedJars.some(jar => path === join('java', 'jar', jar))) return false;
       if (path === join('java', 'certs') || path.startsWith(join('java', 'certs') + '/')) return false;
       return (await stat(path)).isDirectory() || assetTypes.has(extname(path));
     },

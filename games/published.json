@@ -2,6 +2,7 @@
   "version": 2,
   "updatedAt": "2026-10-06T12:06:26.441Z",
   "description": "Canonical registry for every game currently published on the Jarcade main platform. Device support controls the platform picker.",
+  "quarantinedJars": ["call_of_duty_4_mode_352x416_189148.jar"],
   "retiredJars": [
     "spider-man_39c2xapj.jar",
     "the_sims_2_for_1_pac_255544.jar",

@@ -39,6 +39,19 @@
     params[param[0]] = param[1];
   });
 
+  var blocked = window.JARCADE_QUARANTINED_JARS || [];
+  var launchHints = [params.sourceJar, params.localjar, params.jars, params.jad];
+  if (blocked.some(function(jar) {
+    var stem = jar.toLowerCase().replace(/\.jar$/, "");
+    return launchHints.some(function(hint) {
+      return String(hint || "").toLowerCase().includes(stem);
+    });
+  })) {
+    // Drop the launch parameters before any deferred runtime script can consume them.
+    location.replace("../game-unavailable.html");
+    return;
+  }
+
   params.args = (params.args || "").split(",");
 
   if ("midletClassName" in params) {

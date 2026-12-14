@@ -61,3 +61,9 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 - Cloud storage returned 404 for this desktop build during reproduction; the bundled JAR fallback loaded successfully. No game package or save data was replaced.
 
 - Post-deployment verification: on `a62e14b`, a fresh deployment origin opened its cache successfully and advanced through logos, sound selection, the main menu, Instant Play loading, and the first level. Clicked Skip, moved Shrek right with the on-screen pad, and collected an item. Initial loading remained noticeable; this repair removes the cache startup failure rather than claiming instant loading. Verification used the desktop browser, not a physical phone.
+
+## Browser-wide freeze report — Call of Duty 4: Modern Warfare
+
+The build `call_of_duty_4_mode_352x416_189148.jar` is on hold after a report of a browser-wide freeze. The cause remains unconfirmed. The release excludes the JAR, hides the catalog entry and blocks old links in the player before game startup. The ROM remains in source for diagnosis. Reproduce this class of issue in a disposable browser process with host resource limits before considering re-enabling it. A separate browser tab alone cannot cap memory or CPU usage.
+
+When a build passes Test Lab, record Desktop only for key controls or Mobile + desktop after verifying touch. The selected support is carried into the public catalog when published. The device selector activates when the API advertises support.
