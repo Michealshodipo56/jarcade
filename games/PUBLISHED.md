@@ -14,7 +14,6 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 | N.O.V.A. 3 | `nova_3_261193.jar` | Mobile + Desktop |
 | Diamond Rush | `Diamond_Rush.jar` | Desktop only |
 | God of War: Betrayal | `god_of_war_betraya_360x640_139543.jar` | Mobile + Desktop |
-| Spider-Man | `spider-man_39c2xapj.jar` | Desktop only |
 | The Sims 3: World Adventures | `the_sims_3_world_ad_360x640_187781.jar` | Mobile + Desktop |
 | Asphalt 6: Adrenaline | `asphalt_6_adrenalin_480x800_260848.jar` | Mobile + Desktop |
 | Assassin's Creed | `assassins_creed_258756.jar` | Mobile + Desktop |
@@ -32,8 +31,6 @@ Each game record includes its name, JAR filename, MIDlet class, canvas size, nat
 | The Simpsons Arcade | `the_simpsons_arcade_258469.jar` | Mobile + Desktop |
 | The Dark Knight Rises | `the_dark_knight_rise_480x800_261191.jar` | Mobile + Desktop |
 | Captain America | `captain_america_se_261064.jar` | Mobile + Desktop |
-| The Sims 3: Ambitions | `the_sims_3_ambition_480x640_188251.jar` | Mobile + Desktop |
-| The Sims 2 (2-for-1 Pack) | `the_sims_2_for_1_pac_255544.jar` | Mobile + Desktop |
 | New York Rollercoaster Rush | `New York Rollercoaster Rush.jar` | Mobile + Desktop |
 | Castlevania Chinese | `castlevani_HbNyuGxr.jar` | Mobile + Desktop |
 | Real Football Manager 2013 | `real_football_manage_260632.jar` | Mobile + Desktop |

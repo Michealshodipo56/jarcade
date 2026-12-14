@@ -2,6 +2,11 @@
   "version": 2,
   "updatedAt": "2026-10-06T12:06:26.441Z",
   "description": "Canonical registry for every game currently published on the Jarcade main platform. Device support controls the platform picker.",
+  "retiredJars": [
+    "spider-man_39c2xapj.jar",
+    "the_sims_2_for_1_pac_255544.jar",
+    "the_sims_3_ambition_480x640_188251.jar"
+  ],
   "games": [
     {
       "id": "asphalt_nitro_259440",
@@ -82,26 +87,6 @@
       "desc": "Battle through mythological enemies as Kratos in the classic mobile action adventure.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T14:42:57.506Z"
-    },
-    {
-      "id": "spider-man_39c2xapj",
-      "name": "Spider-Man",
-      "jar": "spider-man_39c2xapj.jar",
-      "className": "SpiderMan",
-      "canvasSize": "size-240x320",
-      "resolution": { "width": 240, "height": 320 },
-      "fileSizeBytes": 155958,
-      "touch": false,
-      "controls": ["keyboard", "gamepad"],
-      "status": "active",
-      "launchBehavior": "device-picker",
-      "devices": ["desktop"],
-      "category": "action",
-      "publisher": "Indiagames",
-      "thumb": "thumbnails/spider-man_39c2xapj.png",
-      "desc": "Swing, climb, and fight villains as Spider-Man in this classic J2ME action game.",
-      "verifiedBy": "Jarcade Test Lab",
-      "verifiedAt": "2026-09-29T14:50:20.104Z"
     },
     {
       "id": "the_sims_3_world_ad_360x640_187781",
@@ -410,42 +395,6 @@
       "publisher": "Gameloft",
       "thumb": "thumbnails/captain_america_se_261064.png",
       "desc": "Shield-slinging action as Captain America."
-    },
-    {
-      "id": "the_sims_3_ambition_480x640_188251",
-      "name": "The Sims 3: Ambitions",
-      "jar": "the_sims_3_ambition_480x640_188251.jar",
-      "className": "com.ea.game.MainMIDlet",
-      "canvasSize": "size-480x640",
-      "resolution": { "width": 480, "height": 640 },
-      "fileSizeBytes": 876700,
-      "touch": true,
-      "controls": ["touch", "mouse"],
-      "status": "active",
-      "launchBehavior": "auto-device",
-      "devices": ["mobile", "desktop"],
-      "category": "simulation",
-      "publisher": "EA Mobile",
-      "thumb": "thumbnails/the_sims_3_ambition_480x640_188251.webp",
-      "desc": "Build careers, homes, and lives in this mobile Sims 3 expansion."
-    },
-    {
-      "id": "the_sims_2_for_1_pac_255544",
-      "name": "The Sims 2 (2-for-1 Pack)",
-      "jar": "the_sims_2_for_1_pac_255544.jar",
-      "className": "bundle.BundleMidlet",
-      "canvasSize": "size-240x320",
-      "resolution": { "width": 240, "height": 320 },
-      "fileSizeBytes": 1098930,
-      "touch": false,
-      "controls": ["keyboard", "gamepad", "virtual-keypad"],
-      "status": "active",
-      "launchBehavior": "auto-device",
-      "devices": ["mobile", "desktop"],
-      "category": "simulation",
-      "publisher": "EA Mobile",
-      "thumb": "thumbnails/the_sims_2_for_1_pac_255544.webp",
-      "desc": "Live a virtual life with The Sims 2 Castaway pack on classic phones."
     },
     {
       "id": "new_york_rollercoaster_rush",

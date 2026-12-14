@@ -178,7 +178,9 @@ function loadPublishedGames() {
         });
         const hidden = game => ['paused', 'blocked'].includes(publishedState.policies[game.id]?.status);
         const hiddenGames = [...(data.games || []), ...merged.values()].filter(hidden);
-        publishedState.hiddenJars = new Set(hiddenGames.map(game => String(game.jar || '').toLowerCase()).filter(Boolean));
+        const hiddenJars = hiddenGames.map(game => game.jar);
+        const retiredJars = Array.isArray(data.retiredJars) ? data.retiredJars : [];
+        publishedState.hiddenJars = new Set([...hiddenJars, ...retiredJars].filter(Boolean).map(jar => String(jar).toLowerCase()));
         publishedState.hiddenTitles = new Set(hiddenGames.map(game => catalogEntryId(game.category || 'general', game.name)));
         publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
           !publishedState.hiddenJars.has(String(game.jar || '').toLowerCase()));

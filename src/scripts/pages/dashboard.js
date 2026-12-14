@@ -17,7 +17,7 @@
   const featuredArt = new Map([
     ['asphalt_nitro_259440', { src: 'images/asphalt-nitro.webp', position: '58% 22%' }],
     ['nova_3_261193', { src: 'images/nova.webp', position: '66% 30%' }],
-    ['spider-man_39c2xapj', { src: 'images/spider-man.webp', position: '63% 35%' }],
+    ['Diamond_Rush', { src: 'images/game-art/Diamond_Rush-card.webp', position: '50% 45%' }],
   ]);
   const genreColors = {
     racing: '#20425e', adventure: '#574734', action: '#4d2d46',
