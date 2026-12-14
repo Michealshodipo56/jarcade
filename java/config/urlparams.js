@@ -13,6 +13,7 @@
  *    icc_msisdn
  *    jad
  *    jars
+ *    cachedJarKey
  *    logConsole
  *    logLevel
  *    main
@@ -40,7 +41,7 @@
   });
 
   var blocked = window.JARCADE_QUARANTINED_JARS || [];
-  var launchHints = [params.sourceJar, params.localjar, params.jars, params.jad];
+  var launchHints = [params.sourceJar, params.localjar, params.jars, params.cachedJarKey, params.jad];
   if (blocked.some(function(jar) {
     var stem = jar.toLowerCase().replace(/\.jar$/, "");
     return launchHints.some(function(hint) {

@@ -7,6 +7,7 @@
  *
  * API:
  *   JarcadeGameCache.load(jarKey, progressCallback) → Promise<Blob>
+ *   JarcadeGameCache.get(jarKey)                    → Promise<Blob|null>
  *   JarcadeGameCache.has(jarKey)                    → Promise<boolean>
  *   JarcadeGameCache.remove(jarKey)                 → Promise<void>
  *   JarcadeGameCache.clear()                        → Promise<void>
@@ -52,9 +53,9 @@
   function dbPut(storeName, key, value) {
     return openDB().then(db => new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
-      const req = tx.objectStore(storeName).put(value, key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      tx.objectStore(storeName).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
     }));
   }
 
@@ -152,6 +153,13 @@
     }
   }
 
+  async function get(jarKey) {
+    const blob = await dbGet(STORE_JARS, jarKey);
+    if (!(blob instanceof Blob) || blob.size < 4) return null;
+    const signature = new DataView(await blob.slice(0, 4).arrayBuffer());
+    return signature.getUint32(0) === 0x504b0304 ? blob : null;
+  }
+
   /**
    * Load a JAR — from cache if available, otherwise download from cloud.
    * @param {string} jarKey   Unique key (e.g. R2 key or jar filename)
@@ -160,8 +168,8 @@
    */
   async function load(jarKey, onProgress) {
     // 1. Try IndexedDB cache first
-    const cached = await dbGet(STORE_JARS, jarKey).catch(() => null);
-    if (cached instanceof Blob && cached.size > 0) {
+    const cached = await get(jarKey).catch(() => null);
+    if (cached) {
       if (onProgress) onProgress(cached.size, cached.size, 'cached');
       return cached;
     }
@@ -172,12 +180,12 @@
       if (onProgress) onProgress(loaded, total, 'downloading');
     });
 
-    // 3. Cache in IndexedDB
+    // Commit the JAR before the launcher navigates to the player.
+    await dbPut(STORE_JARS, jarKey, blob);
     try {
-      await dbPut(STORE_JARS, jarKey, blob);
       await dbPut(STORE_META, jarKey, { key: jarKey, size: blob.size, cachedAt: Date.now() });
     } catch (e) {
-      console.warn('JarcadeGameCache: could not cache JAR (storage full?)', e);
+      console.warn('JarcadeGameCache: could not record JAR metadata', e);
     }
 
     return blob;
@@ -205,6 +213,6 @@
     return dbKeys(STORE_JARS);
   }
 
-  window.JarcadeGameCache = { load, has, remove, clear, list };
+  window.JarcadeGameCache = { load, get, has, remove, clear, list };
 
 })();

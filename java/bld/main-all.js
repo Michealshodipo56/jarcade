@@ -14141,7 +14141,9 @@ if (typeof Benchmark !== "undefined") {
   Benchmark.startup.init();
 }
 if (config.jars) {
-  jars = jars.concat(config.jars.split(":"));
+  // Absolute JAR URLs contain colons, including blob URLs made by the launcher.
+  // Relative JAR lists still use the emulator's original colon separator.
+  jars = /^(?:blob:|https?:\/\/)/i.test(config.jars) ? [config.jars] : config.jars.split(":");
 }
 
 
@@ -14192,17 +14194,36 @@ if(config.localjar)
     });
    jars=config.localjar; 
 }
-else{
-    jars.forEach(function(jar) {
-    loadingMIDletPromises.push(load(jar, "arraybuffer").then(function(data) {
-      JARStore.addBuiltIn(jar, data,false);  
-      hideDownloadScreen(); 
-      setTimeout(function(){ 
-        hideDownloadScreen();
-        isLoadJarFinished=true;
-      },0)
+else {
+  function registerStartupJar(jar, data) {
+    JARStore.addBuiltIn(jar, data, false);
+    hideDownloadScreen();
+    setTimeout(function() {
+      isLoadJarFinished = true;
+    }, 0);
+  }
+
+  if (config.cachedJarKey) {
+    loadingPromises.push(Promise.resolve().then(function() {
+      return JarcadeGameCache.get(config.cachedJarKey);
+    }).then(function(blob) {
+      if (!blob) throw new Error("Cached game file is unavailable.");
+      return blob.arrayBuffer();
+    }).then(function(data) {
+      registerStartupJar(config.cachedJarKey, data);
+    }).catch(function(error) {
+      if (!jars.length) throw error;
+      return load(jars[0], "arraybuffer").then(function(data) {
+        registerStartupJar(jars[0], data);
+      });
     }));
-  });
+  } else {
+    jars.forEach(function(jar) {
+      loadingMIDletPromises.push(load(jar, "arraybuffer").then(function(data) {
+        registerStartupJar(jar, data);
+      }));
+    });
+  }
 }
 
 function processJAD(data) {
@@ -14439,6 +14460,10 @@ window.onload = function() {
   
   Promise.all(loadingPromises.concat(cacheCleared)).then(start, function(reason) {
     console.error('Loading failed: "' + reason + '"');
+    if (config.cachedJarKey) {
+      document.querySelector("#download-screen h1").textContent = "Could not load this game. Exit and try again.";
+      document.getElementById("download-bar").hidden = true;
+    }
   });
 
   document.getElementById("deleteDatabases").onclick = function() {

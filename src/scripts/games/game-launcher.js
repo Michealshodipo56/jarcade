@@ -215,10 +215,11 @@
 
     const screen = createDownloadScreen(name || jarFilename, opts.thumbnail);
 
-    const launch = (blobUrl) => {
+    const launch = (jarPath, cachedJarKey) => {
       screen.remove();
       const params = new URLSearchParams();
-      params.set('jars', blobUrl);
+      if (jarPath) params.set('jars', jarPath);
+      if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
       if (midlet) params.set('midletClassName', midlet);
       params.set('gamepad', '1');
       if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
@@ -240,33 +241,17 @@
         if (errEl) errEl.style.display = 'none';
 
         let lastPhase = 'downloading';
-        const blob = await window.JarcadeGameCache.load(r2Key, (loaded, total, phase) => {
+        await window.JarcadeGameCache.load(r2Key, (loaded, total, phase) => {
           lastPhase = phase;
           updateDownloadScreen(screen, loaded, total, phase);
         });
 
-        const blobUrl = URL.createObjectURL(blob);
         const delay = lastPhase === 'cached' ? 80 : 120;
-        setTimeout(() => launch(blobUrl), delay);
+        setTimeout(() => launch(localFallback ? `jar/${jarFilename}` : '', r2Key), delay);
       } catch (err) {
         console.error('[JarcadeLauncher] Download failed:', err);
         if (localFallback) {
-          // Fall back to local jar path
-          screen.remove();
-          const params = new URLSearchParams();
-          params.set('jars', `jar/${jarFilename}`);
-          if (midlet) params.set('midletClassName', midlet);
-          params.set('gamepad', '1');
-          if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
-            JarcadeDisplayProfiles.applyLaunchParams(params, { canvasSize, jar: jarFilename, platform });
-            params.set('sourceJar', jarFilename);
-          } else {
-            if (canvasSize) params.set('canvasSize', canvasSize);
-            params.set('gameresize', 'resize-1');
-          }
-          window.JarcadeDisplayProfiles?.applyPlayerPreferences(params, platform);
-          window.location.href = emulatorPage(platform)
-            + '?' + params.toString();
+          launch(`jar/${jarFilename}`);
           return;
         }
         showError(screen, err.message || 'Could not reach cloud storage. Check your connection.', attemptLoad);
