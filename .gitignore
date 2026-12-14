@@ -4,3 +4,5 @@ public/
 .env.local
 __pycache__/
 *.py[cod]
+
+.test-lab/

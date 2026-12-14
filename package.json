@@ -1,12 +1,15 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild scripts/auth/neon-auth-entry.js --bundle --minify --format=iife --target=es2020 --outfile=src/scripts/generated/neon-auth-client.js && node --check src/scripts/core/auth.js && node --check src/scripts/pages/login.js && node scripts/build-static.mjs"
+    "build": "esbuild scripts/auth/neon-auth-entry.js --bundle --minify --format=iife --target=es2020 --outfile=src/scripts/generated/neon-auth-client.js && node --check src/scripts/core/auth.js && node --check src/scripts/pages/login.js && node scripts/build-static.mjs",
+    "test:lab": "node scripts/test-lab-batch.mjs",
+    "test:lab:compare": "node scripts/test-lab-compare.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.0"
   }
 }

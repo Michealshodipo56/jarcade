@@ -10,7 +10,7 @@ This file records diagnosed game problems, the fix applied, and the evidence use
 4. Check the live canvas dimensions, declared launch size and display transform. A 480×800 canvas does not prove that the pixels need rotation.
 5. Add a narrow build-specific rule to `GAME_OVERRIDES`. Specify both `desktopRotate` and `mobileRotate`; explicit `null` removes inherited rotation. Do not change the shared dimension profile to fix one game.
 6. Preserve `sourceJar` for blob/cache launches so the same override still matches. `ensureLaunchProfile()` also corrects old direct emulator URLs before runtime configuration loads.
-7. Run `node --test tests/unit/*.test.mjs` and `npm run build`. Deploy, then visually verify the deployed player and controls. Check whether cached profiles are masking a change.
+7. Run `node --test tests/unit/*.test.mjs` and `npm run build`. Stage the build, then use the [Test Lab release workflow](docs/test-lab-releases.md) to batch-test affected games and compare working games before production promotion. Visually verify the player and controls. Check whether cached profiles are masking a change.
 8. Record the actual verification scope here. After a successful retest, save Passed in Test Lab; this moves the game to Ready to publish while keeping it hidden. Publishing is a separate final action.
 
 ## 2026-12-14 — Sideways games caused by inherited display rotation
