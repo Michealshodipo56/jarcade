@@ -57,3 +57,13 @@ test('each quarter turn maps visible corners back to native pixel coordinates', 
   assert.equal(landscape.top, 120);
   assert.equal(landscape.transform, 'scale(2) translate(320px, 0px) rotate(90deg)');
 });
+
+test('only verified builds get rotation and numeric directional overrides', () => {
+  const avengers = player('adaptive=1&sourceJar=the_avengers_touch_480x800_259321.jar&touch=1');
+  assert.equal(avengers.resolve().rotation, 270);
+  assert.equal(avengers.resolve().mode, 'touch');
+  assert.equal(player('adaptive=1&sourceJar=the_avengers_touch_480x800_999999.jar').resolve().rotation, 0);
+  const football = player('adaptive=1&sourceJar=ultimate_street_foot_320x240_187329.jar');
+  assert.deepEqual([-1,-2,-3,-4,-5,-6,-7,56].map(football.gameCode), [50,56,52,54,53,-6,-7,56]);
+  assert.equal(player('adaptive=1&sourceJar=another_320x240.jar').gameCode(-2), -2);
+});

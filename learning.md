@@ -85,3 +85,14 @@ When a build passes Test Lab, record Desktop only for key controls or Mobile + d
 
 - Phoneky listings j4j152731 (Samsung Galaxy S II) and j4j149595 (S8000) reached their sound screens at a 480×800 framebuffer. Both were upside down in the observed desktop session. The site's Turn picture control corrected both, and keyboard input advanced to the main menus. The Bounce listing j4j37947 returned HTML instead of JAR bytes and the retry returned HTTP 403. The Phoneky packages were not verified against the Jarcade package hashes.
 - Comparing the live Jarcade release source with the adaptive candidate using the same bundled bytes caught a lost orientation rule. The live profile rotated `asphalt_6_adrenalin_480x800_260848.jar` by 270°. The candidate had left it at 0° because it did not have a build-specific override. That exact JAR now retains 270° in the candidate. An unrelated build at the same resolution still starts at 0°.
+
+### December 15: Adaptive playback beyond Test Lab
+
+Public catalog, Ready previews, and installed uploads now share the adaptive player.
+The exact Avengers JAR `the_avengers_touch_480x800_259321.jar` needs a 480×800
+LCD plus 270° on both players. Do not infer rotation from 480×800 alone. Legacy
+upright launches of known Gangstar Rio, Spider-Man Ultimate Power, High School
+Hook Ups and World at Arms builds keep the same per-file rotation.
+`ultimate_street_foot_320x240_187329.jar` uses the numeric 2/4/5/6/8 actions
+for its D-pad; soft keys remain unchanged. Its existing desktop-only catalog
+status is unchanged. Other builds retain their normal Java directional codes.

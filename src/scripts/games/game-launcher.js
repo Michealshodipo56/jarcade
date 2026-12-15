@@ -39,91 +39,43 @@
   function createDownloadScreen(gameName, thumbnail) {
     const el = document.createElement('div');
     el.id = 'jarcade-dl-screen';
-    el.style.cssText = `
-      position: fixed; inset: 0; z-index: 99999;
-      background: radial-gradient(ellipse at 30% 20%, rgba(56,189,248,0.12) 0%, transparent 60%),
-                  linear-gradient(180deg, #080c14 0%, #030508 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-family: 'Outfit', 'Segoe UI', Arial, sans-serif;
-      color: #fff; padding: 24px;
-    `;
     el.innerHTML = `
-      <div style="max-width: 480px; width: 100%; text-align: center;">
-
-        <!-- Logo -->
-        <div style="font-size: 1.1rem; font-weight: 900; letter-spacing: 3px; color: #38bdf8;
-                    text-transform: uppercase; margin-bottom: 32px; opacity: 0.8;">
-          JARCADE
+      <section class="jdl-card" aria-labelledby="jdl-title">
+        <header class="jdl-banner"><span>JARCADE</span><span class="jdl-slot">PLAYER · 01</span></header>
+        <div class="jdl-game">
+          <div id="jdl-icon" aria-hidden="true"></div>
+          <div><p class="jdl-label">Now loading</p><h2 id="jdl-title"></h2></div>
         </div>
-
-        <!-- Game Cover Pulse -->
-        <div id="jdl-icon" style="
-          width: 88px; height: 88px; border-radius: 20px;
-          background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(6,182,212,0.1));
-          border: 1px solid rgba(56,189,248,0.3);
-          display: flex; align-items: center; justify-content: center; overflow: hidden;
-          margin: 0 auto 24px; font-size: 1.6rem; font-weight: 900; color: #38bdf8;
-          box-shadow: 0 0 40px rgba(56,189,248,0.15);
-          animation: jdl-pulse 2s ease-in-out infinite;
-        "></div>
-
-        <!-- Game Title -->
-        <h2 id="jdl-title" style="
-          margin: 0 0 8px; font-size: 1.5rem; font-weight: 800; color: #fff;
-          text-shadow: 0 0 20px rgba(56,189,248,0.4);
-        ">${gameName || 'Loading Game...'}</h2>
-
-        <!-- Phase label -->
-        <p id="jdl-phase" style="
-          margin: 0 0 28px; font-size: 0.85rem; color: rgba(56,189,248,0.75);
-          font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
-        ">Connecting to cloud...</p>
-
-        <!-- Progress Bar Track -->
-        <div style="
-          background: rgba(255,255,255,0.07); border-radius: 999px;
-          height: 10px; overflow: hidden; margin-bottom: 12px;
-          border: 1px solid rgba(255,255,255,0.06);
-        ">
-          <div id="jdl-bar" style="
-            height: 100%; width: 0%; border-radius: 999px;
-            background: linear-gradient(90deg, #38bdf8, #06b6d4, #818cf8);
-            transition: width 0.15s ease;
-            box-shadow: 0 0 12px rgba(56,189,248,0.5);
-          "></div>
+        <p id="jdl-phase" role="status">Connecting…</p>
+        <progress id="jdl-bar" aria-label="Game download progress" max="100"></progress>
+        <div class="jdl-meta"><span id="jdl-bytes">Waiting for game data</span><span id="jdl-pct"></span></div>
+        <p id="jdl-status">The game opens as soon as it’s ready.</p>
+        <div id="jdl-error" hidden>
+          <p id="jdl-error-msg" role="alert"></p>
+          <button type="button" id="jdl-retry-btn">Try again</button>
         </div>
-
-        <!-- Byte counter + pct -->
-        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: rgba(255,255,255,0.4);">
-          <span id="jdl-bytes">0 B / —</span>
-          <span id="jdl-pct">0%</span>
-        </div>
-
-        <!-- Status message -->
-        <p id="jdl-status" style="
-          margin: 24px 0 0; font-size: 0.78rem; color: rgba(255,255,255,0.28);
-          line-height: 1.6;
-        ">First play — downloading from Cloudflare R2.</p>
-
-        <!-- Error state (hidden initially) -->
-        <div id="jdl-error" style="display: none; margin-top: 20px;">
-          <p id="jdl-error-msg" style="color: #f87171; font-size: 0.88rem; margin-bottom: 12px;"></p>
-          <button id="jdl-retry-btn" style="
-            padding: 10px 24px; background: rgba(248,113,113,0.12);
-            border: 1px solid rgba(248,113,113,0.4); border-radius: 10px;
-            color: #f87171; font-size: 0.85rem; font-weight: 700; cursor: pointer;
-            transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px;
-          ">Retry</button>
-        </div>
-      </div>
-
+      </section>
       <style>
-        @keyframes jdl-pulse {
-          0%, 100% { box-shadow: 0 0 40px rgba(56,189,248,0.15); }
-          50%       { box-shadow: 0 0 60px rgba(56,189,248,0.4); }
-        }
+        #jarcade-dl-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;
+          box-sizing:border-box;padding:clamp(12px,4vw,32px);overflow:auto;color:#fbebcc;
+          font:500 14px system-ui,sans-serif;background:radial-gradient(ellipse at 50% 20%,#58351955,transparent 60%),#100d0b}
+        .jdl-card{box-sizing:border-box;width:min(100%,480px);padding:clamp(16px,5vw,28px);
+          border:1px solid #6a5034;border-radius:18px;background:#231a14;box-shadow:0 20px 85px #0008}
+        .jdl-banner,.jdl-meta{display:flex;justify-content:space-between;gap:10px;align-items:center}
+        .jdl-banner,.jdl-label,.jdl-slot{font-size:.7rem;letter-spacing:.15em;text-transform:uppercase}
+        .jdl-banner,.jdl-label{color:#ffc16b;font-weight:800}.jdl-label{margin:0 0 6px}
+        .jdl-slot,.jdl-meta,#jdl-status{color:#cdb79a}.jdl-game{display:flex;align-items:center;gap:16px;margin:24px 0}
+        #jdl-icon{display:grid;place-items:center;flex:none;width:clamp(50px,18vw,76px);aspect-ratio:1;
+          overflow:hidden;border-radius:12px;border:1px solid #8a663c;background:#3b291d;color:#ffc16b;font-size:24px}
+        #jdl-title{margin:0;color:inherit;font-size:clamp(1.1rem,5vw,1.65rem);line-height:1.15;overflow-wrap:anywhere}
+        #jdl-phase{margin:0 0 8px;color:#ffd9a1} #jdl-bar{display:block;width:100%;height:12px;accent-color:#ffc16b}
+        .jdl-meta{font-size:.75rem;margin-top:7px;font-variant-numeric:tabular-nums}
+        #jdl-status{font-size:.8rem;margin:14px 0 0} #jdl-error-msg{color:#ffae9c}
+        #jdl-retry-btn{min-height:44px;padding:0 16px;border:0;border-radius:8px;color:#22170e;background:#ffc16b;font:inherit;cursor:pointer}
+        #jdl-retry-btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
       </style>
     `;
+    el.querySelector('#jdl-title').textContent = gameName || 'Game';
     const icon = el.querySelector('#jdl-icon');
     const fallback = window.JarcadeStorage?.placeholderThumb?.(gameName) || '';
     const src = thumbnail || fallback;
@@ -154,35 +106,34 @@
 
     if (phase === 'cached') {
       phase_el.textContent = 'Loaded from cache';
-      bar.style.width = '100%';
+      bar.value = 100;
       pct.textContent = '100%';
       bytes.textContent = fmtBytes(loaded) + ' (cached)';
-      status.textContent = 'You played this before — loading instantly.';
+      status.textContent = 'Opening your saved copy…';
       return;
     }
 
     if (total > 0) {
       const fraction = Math.min(loaded / total, 1);
       const pctVal = Math.round(fraction * 100);
-      bar.style.width = `${pctVal}%`;
+      bar.value = pctVal;
       pct.textContent  = `${pctVal}%`;
       bytes.textContent = `${fmtBytes(loaded)} / ${fmtBytes(total)}`;
-      phase_el.textContent = 'Downloading from cloud...';
-      status.textContent = 'This game will launch instantly next time.';
+      phase_el.textContent = 'Downloading game…';
+      status.textContent = 'The game opens automatically when the download finishes.';
     } else {
       // No Content-Length header — indeterminate progress
-      const approxPct = Math.min(Math.round((loaded / (3 * 1024 * 1024)) * 100), 90);
-      bar.style.width = `${approxPct}%`;
-      pct.textContent = '...';
+      bar.removeAttribute('value');
+      pct.textContent = '';
       bytes.textContent = `${fmtBytes(loaded)} downloaded`;
-      phase_el.textContent = 'Downloading from cloud...';
+      phase_el.textContent = 'Downloading game…';
     }
   }
 
   function showError(el, msg, onRetry) {
     el.querySelector('#jdl-phase').textContent = 'Download failed';
     el.querySelector('#jdl-error-msg').textContent = msg;
-    el.querySelector('#jdl-error').style.display = 'block';
+    el.querySelector('#jdl-error').hidden = false;
     el.querySelector('#jdl-retry-btn').onclick = onRetry;
   }
 
@@ -220,10 +171,11 @@
       const params = new URLSearchParams();
       if (jarPath) params.set('jars', jarPath);
       if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
-      if (opts.adaptive) {
+      if (opts.adaptive !== false) {
         params.set('adaptive', '1');
         if (typeof opts.touch === 'boolean') params.set('touch', opts.touch ? '1' : '0');
       }
+      if (opts.storageProfile) params.set('storageProfile', opts.storageProfile);
       if (midlet) params.set('midletClassName', midlet);
       params.set('gamepad', '1');
       if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
@@ -242,7 +194,8 @@
       try {
         // Clear any error UI
         const errEl = screen.querySelector('#jdl-error');
-        if (errEl) errEl.style.display = 'none';
+        if (errEl) errEl.hidden = true;
+        screen.querySelector('#jdl-phase').textContent = 'Connecting…';
 
         let lastPhase = 'downloading';
         await window.JarcadeGameCache.load(r2Key, (loaded, total, phase) => {

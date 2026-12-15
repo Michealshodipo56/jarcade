@@ -437,19 +437,19 @@
     });
   }
 
-  function testPlatform(game, adaptive = true) {
+  function testPlatform(game, useDeviceHint = false) {
     const selected = $('testPlatform')?.value;
     if (selected === 'mobile' || selected === 'desktop') return selected;
-    if (!adaptive) {
+    if (useDeviceHint) {
       if (game.devices?.length === 1) return game.devices[0];
       if (game.platform === 'mobile' || game.platform === 'desktop') return game.platform;
     }
     return window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop';
   }
 
-  async function playTestGame(game, adaptive = true) {
+  async function playTestGame(game, { adaptive = true, useDeviceHint = false } = {}) {
     if (game.quarantined) throw new Error('Playback is on hold for this build.');
-    const platform = testPlatform(game, adaptive);
+    const platform = testPlatform(game, useDeviceHint);
     if (game.source === 'Registry' && game.jar) {
       await window.JarcadeLauncher.play({
         jar: game.jar, midlet: game.className, canvasSize: game.canvasSize,
@@ -491,7 +491,7 @@
     const dialog = $('readyPreview');
     const body = $('readyPreviewBody');
     const art = readyArtwork(game, 'modal');
-    const platform = testPlatform(game, false);
+    const platform = testPlatform(game, true);
     const platformLabel = platform === 'mobile' ? 'Mobile' : 'Desktop';
     const touch = typeof game.touch === 'boolean' ? (game.touch ? 'Yes' : 'No') : '';
     const devices = Array.isArray(game.devices) ? game.devices : [];
@@ -530,7 +530,7 @@
       dialog.close();
       trigger.disabled = true;
       run(async () => {
-        try { await playTestGame(game, false); }
+        try { await playTestGame(game, { useDeviceHint: true }); }
         finally { trigger.disabled = false; if (trigger.isConnected) trigger.focus(); }
       });
     };

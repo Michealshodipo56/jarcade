@@ -70,6 +70,10 @@
     return { x: Math.min(width - 1, Math.floor(x * width)), y: Math.min(height - 1, Math.floor(y * height)) };
   }
 
+  const legacyNumericDpad = /(?:^|[\/])ultimate_street_foot_320x240_187329\.jar(?:$|[?#])/i
+    .test(params.get('sourceJar') || params.get('jars') || params.get('localjar') || '');
+  const numericDpad = { '-1': 50, '-2': 56, '-3': 52, '-4': 54, '-5': 53 };
+  const gameCode = code => legacyNumericDpad ? (numericDpad[code] ?? code) : code;
   let mode;
   let rotation = 0;
   let keypad;
@@ -98,7 +102,7 @@
     if (!enabled) return;
     const profile = resolve(manifest);
     rotation = rotations.includes(saved.rotation) ? saved.rotation : profile.rotation;
-    mode = ['touch', 'keypad'].includes(saved.mode) ? saved.mode : profile.mode;
+    mode = ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
     document.body.dataset.adaptivePlayer = '1';
     if (!keypad) mount();
     render();
@@ -172,7 +176,7 @@
     document.body.append(actions, keypad);
 
     for (const button of keypad.querySelectorAll('button')) {
-      const code = Number(button.dataset.code);
+      const code = gameCode(Number(button.dataset.code));
       button.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -196,7 +200,7 @@
       const code = /^\d$/.test(key) ? key.charCodeAt(0) : sharedKeys[key];
       if (code === undefined) return;
       event.preventDefault();
-      press(event.code || event.key, code);
+      press(event.code || event.key, gameCode(code));
     });
     window.addEventListener('keyup', event => release(event.code || event.key));
     window.addEventListener('blur', releaseAll);
@@ -206,5 +210,5 @@
     document.getElementById('canvas').addEventListener('canvasresize', updateFit);
   }
 
-  window.JarcadeAdaptivePlayer = { enabled, configure, resolve, fit, point, rotation: () => rotation };
+  window.JarcadeAdaptivePlayer = { enabled, configure, resolve, fit, point, gameCode, rotation: () => rotation };
 })();

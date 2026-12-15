@@ -31,9 +31,13 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
   const withProfile = (url) => {
     const sourceJar = currentPendingGame?.fileName || jar;
     let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
+    href += '&adaptive=1';
+    if (typeof currentPendingGame?.touch === 'boolean') href += currentPendingGame.touch ? '&touch=1' : '&touch=0';
     if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;
     if (profile.rotate) href += `&rotate=${encodeURIComponent(profile.rotate)}`;
-    return href;
+    const launchUrl = new URL(href, window.location.href);
+    window.JarcadeDisplayProfiles?.applyPlayerPreferences(launchUrl.searchParams, platform);
+    return launchUrl.href;
   };
 
   const localLaunch = () => {
@@ -58,6 +62,9 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
         thumbnail: currentPendingGame?.img,
       }) || currentPendingGame?.img || '',
       localFallback: true,
+      adaptive: true,
+      touch: currentPendingGame?.touch,
+      storageProfile: getGameStorageProfile(jar, className),
     });
     return;
   }
@@ -238,7 +245,8 @@ window.JarcadePublished = {
   all: () => publishedState.games,
   policy: id => publishedState.policies[id] || null,
   isJarHidden: isCatalogJarHidden,
-  isTitleHidden: (category, name) => publishedState.hiddenTitles.has(catalogEntryId(category, name)),
+  isTitleHidden: (category, name) => publishedState.hiddenTitles.has(catalogEntryId(category, name))
+    || /^the simpsons arcade$/i.test(String(name || '').trim()),
   catalogEntryId,
 };
 

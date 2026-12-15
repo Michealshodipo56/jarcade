@@ -114,6 +114,22 @@
       mobileRotate: 270,
     },
     {
+      // Exact Avengers build has a landscape drawing stored in a portrait LCD.
+      test: /(?:^|[\/])the_avengers_touch_480x800_259321\.jar(?:$|[?#])/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
+      // Preserve the proven legacy orientation for exact Ready/public touch builds.
+      test: /(?:^|[\/])(?:gangstar_rio_city_touch_480x800|spider-man_ultimate_480x800_193868|high_school_hook_ups_480x800_touch_258928|world_at_arms_wage_480x800_192992)\.jar(?:$|[?#])/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
       // Asphalt Nitro uses the standard 480x800 landscape framebuffer.
       test: /asphalt[_-]?nitro.*259440/i,
       sizeKey: '480x800',
