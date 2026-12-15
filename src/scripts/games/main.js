@@ -61,6 +61,10 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
         jar: currentPendingGame?.fileName || jar,
         thumbnail: currentPendingGame?.img,
       }) || currentPendingGame?.img || '',
+      // A single published JAR can use either player. Keep its actual storage location.
+      r2Key: isMobile && !window.JarcadeStorage?.hasGame?.(jar, 'mobile')
+        && window.JarcadeStorage?.hasGame?.(jar, 'desktop')
+        ? window.JarcadeStorage.gameKey(jar, 'desktop') : undefined,
       localFallback: true,
       adaptive: true,
       touch: currentPendingGame?.touch,
@@ -122,16 +126,7 @@ const JarcadeJars = {
     return desktopOk || mobileOk;
   },
 
-  platformAvailable(platform, game) {
-    if (!game) return false;
-    const pub = findPublishedGame(game.jar) || findPublishedGame(game.mobileJar);
-    const devices = game.devices || pub?.devices;
-    if (Array.isArray(devices) && devices.length && !devices.includes(platform)) return false;
-    if (findPublishedGame(game.jar) || findPublishedGame(game.mobileJar)) return true;
-    if (!this.isLoaded()) return true;
-    if (platform === 'mobile' && game.mobileJar) return this.has(game.mobileJar);
-    return this.has(game.jar);
-  },
+
 };
 
 window.JarcadeJars = JarcadeJars;
@@ -213,12 +208,9 @@ function loadPublishedGames() {
   return publishedState.loading;
 }
 
-function preferredPlayPlatform(devices) {
-  const list = Array.isArray(devices) && devices.length ? devices : ['mobile', 'desktop'];
-  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  const narrow = window.innerWidth <= 820;
-  const want = (coarse || narrow) ? 'mobile' : 'desktop';
-  return list.includes(want) ? want : list[0];
+function preferredPlayPlatform() {
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  return isMobilePlayDevice() || coarse || window.innerWidth <= 820 ? 'mobile' : 'desktop';
 }
 
 function isMobilePlayDevice() {
@@ -1138,44 +1130,27 @@ function openUploadedGame(meta) {
   const mobile = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'mobile' });
   const canvasSize = desktop?.canvasSize || meta.canvasSize || 'size-no';
   const mobileCanvasSize = mobile?.canvasSize || canvasSize;
-  const explicitDevices = normalizeSupportedDevices(meta.devices);
-  const devices = explicitDevices.length ? explicitDevices : normalizeSupportedDevices(meta.platform);
-  const supportedDevices = devices.length ? devices : ['mobile', 'desktop'];
 
   currentPendingGame = {
     jar: meta.jarName,
     fileName: meta.fileName || '',
     className: '',
     canvasSize,
-    mobileJar: supportedDevices.includes('mobile') ? meta.jarName : null,
-    mobileClassName: supportedDevices.includes('mobile') ? '' : null,
-    mobileCanvasSize: supportedDevices.includes('mobile') ? mobileCanvasSize : null,
+    mobileJar: meta.jarName,
+    mobileClassName: '',
+    mobileCanvasSize,
     localJar: true,
     uploadId: meta.uploadId || '',
     title: meta.name || 'Uploaded game',
     desc: meta.description || 'A community-uploaded J2ME game.',
     img: meta.thumbnail || 'images/logo.webp',
     platform: 'desktop',
-    devices: supportedDevices,
     touch: typeof meta.touch === 'boolean' ? meta.touch : null,
     controls: Array.isArray(meta.controls) ? meta.controls.slice() : [],
     category: meta.category || 'Arcade',
   };
 
-  if (supportedDevices.length >= 2) {
-    selectPlatform(preferredPlayPlatform(supportedDevices));
-    return;
-  }
-
-  const modal = document.getElementById('choiceModal');
-  if (modal) {
-    modal.classList.add('show');
-    syncPlatformCards(modal, supportedDevices);
-    syncModalState();
-    return;
-  }
-
-  playGame(meta.jarName, '', currentPendingGame.canvasSize, 'desktop');
+  selectPlatform(preferredPlayPlatform());
 }
 
 window.openUploadedGame = openUploadedGame;
@@ -1233,7 +1208,6 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     img: catalog?.thumb || 'images/logo.webp',
     modalArt: window.JarcadeGameArt?.get(catalog, 'modal'),
     platform: 'desktop',
-    devices: catalog?.devices ? catalog.devices.slice() : null,
     touch: typeof catalog?.touch === 'boolean' ? catalog.touch : null,
     controls: Array.isArray(catalog?.controls) ? catalog.controls.slice() : [],
     publisher: catalog?.publisher || '',
@@ -1271,82 +1245,25 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     }
   }
 
-  const devices = availablePlayPlatforms(currentPendingGame);
-  if (!devices.length) {
-    window.showNotification?.('This game is not available yet.', 'info');
-    return;
-  }
-
-  if (devices.length >= 2) {
-    selectPlatform(preferredPlayPlatform(devices));
-    return;
-  }
-
-  const modal = document.getElementById('choiceModal');
-  if (modal) {
-    modal.classList.add('show');
-    syncPlatformCards(modal, devices);
-    syncModalState();
-    return;
-  }
-
-  selectPlatform(devices[0] || 'desktop');
+  selectPlatform(preferredPlayPlatform());
 }
 
-function availablePlayPlatforms(game) {
-  const devices = game.devices || ['mobile', 'desktop'];
-  return devices.filter((platform) => game.localJar || window.JarcadeJars.platformAvailable(platform, game));
+function gameBuildForPlayer(game, platform) {
+  const desktop = [game.jar, game.className, game.canvasSize];
+  const mobile = [
+    game.mobileJar,
+    game.mobileClassName || (game.mobileJar === game.jar ? game.className : ''),
+    game.mobileCanvasSize || game.canvasSize,
+  ];
+  const builds = platform === 'mobile' ? [mobile, desktop] : [desktop, mobile];
+  return builds.find(([jar]) => jar && (game.localJar || !JarcadeJars.isLoaded() || JarcadeJars.has(jar)));
 }
 
 function applyCompactIconTheme(image, theme) {
   const frame = image.parentElement;
-  if (!frame?.matches('.choice-art-frame, .info-game-img-wrap')) return;
+  if (!frame?.matches('.info-game-img-wrap')) return;
   if (theme) frame.dataset.compactIcon = theme;
   else delete frame.dataset.compactIcon;
-}
-
-function syncPlatformCards(modal, devices) {
-  const desktopOnly = devices.length === 1 && devices[0] === 'desktop';
-  const requiresDesktop = desktopOnly && isMobilePlayDevice();
-  const title = modal.querySelector('#choice-title');
-  const description = modal.querySelector('#choice-description');
-  const options = modal.querySelector('.platform-options');
-  const artwork = modal.querySelector('#choiceArt');
-  const frame = modal.querySelector('#choiceArtFrame');
-  if (artwork && frame) {
-    const art = currentPendingGame?.modalArt;
-    frame.hidden = !art?.src;
-    applyCompactIconTheme(artwork, art?.theme);
-    artwork.onerror = () => { frame.hidden = true; };
-    if (art?.src) artwork.src = art.src;
-    else artwork.removeAttribute('src');
-  }
-
-  if (title) title.textContent = desktopOnly ? 'Desktop only' : 'Choose how to play';
-  if (description) {
-    description.hidden = !desktopOnly;
-    description.textContent = desktopOnly
-      ? (requiresDesktop
-        ? 'This game requires desktop controls. Open Jarcade on a computer to play.'
-        : 'This game uses desktop controls.')
-      : '';
-  }
-  if (options) options.hidden = requiresDesktop;
-
-  modal.querySelectorAll('.platform-card').forEach((card) => {
-    const platform = card.dataset.platform
-      || (card.textContent.toLowerCase().includes('mobile') ? 'mobile' : 'desktop');
-    const available = !requiresDesktop && devices.includes(platform);
-    card.classList.toggle('is-unavailable', !available);
-    card.setAttribute('aria-disabled', String(!available));
-    card.hidden = !available;
-  });
-}
-
-function closeChoiceModal() {
-  const modal = document.getElementById('choiceModal');
-  if (modal) modal.classList.remove('show');
-  syncModalState();
 }
 
 function closeInfoModal() {
@@ -1358,17 +1275,12 @@ function closeInfoModal() {
 function startActualGame() {
   if (!currentPendingGame) return;
   if (!currentPendingGame.platform) currentPendingGame.platform = 'desktop';
-  const useMobileVersion = currentPendingGame.platform === 'mobile' && currentPendingGame.mobileJar;
-  const selectedJar = useMobileVersion ? currentPendingGame.mobileJar : currentPendingGame.jar;
-  const selectedClassName = useMobileVersion ? (currentPendingGame.mobileClassName || currentPendingGame.className) : currentPendingGame.className;
-  const selectedCanvasSize = useMobileVersion ? (currentPendingGame.mobileCanvasSize || currentPendingGame.canvasSize) : currentPendingGame.canvasSize;
-
-  if (!currentPendingGame.localJar && window.JarcadeJars.isLoaded() && !window.JarcadeJars.has(selectedJar)) {
-    if (typeof showNotification === 'function') {
-      showNotification('This game version is not available yet.', 'info');
-    }
+  const build = gameBuildForPlayer(currentPendingGame, currentPendingGame.platform);
+  if (!build) {
+    window.showNotification?.('This game is not available yet.', 'info');
     return;
   }
+  const [selectedJar, selectedClassName, selectedCanvasSize] = build;
 
   try {
     if (!(window.JarcadeAuth?.getToken?.() && window.JarcadeAuth?.getUser?.()?.id)) {
@@ -1401,19 +1313,8 @@ function startActualGame() {
 
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
-  if (platform === 'desktop' && isMobilePlayDevice() && !availablePlayPlatforms(currentPendingGame).includes('mobile')) {
-    return;
-  }
-  if (currentPendingGame.devices && !currentPendingGame.devices.includes(platform)) {
-    if (typeof showNotification === 'function') {
-      showNotification('This version is not available yet.', 'info');
-    }
-    return;
-  }
-  if (!currentPendingGame.localJar && window.JarcadeJars.isLoaded() && !window.JarcadeJars.platformAvailable(platform, currentPendingGame)) {
-    if (typeof showNotification === 'function') {
-      showNotification('This version is not available yet.', 'info');
-    }
+  if (!gameBuildForPlayer(currentPendingGame, platform)) {
+    window.showNotification?.('This game is not available yet.', 'info');
     return;
   }
   currentPendingGame.platform = platform;
@@ -1461,14 +1362,7 @@ function selectPlatform(platform) {
 
   // --- SYS_REQS rows ---
   const platLabel = document.getElementById('infoPlatformLabel');
-  if (platLabel) {
-    const devices = currentPendingGame.devices || [];
-    if (devices.length === 1) {
-      platLabel.innerText = devices[0] === 'desktop' ? 'Desktop Only' : 'Mobile Only';
-    } else {
-      platLabel.innerText = isDesktop ? 'Desktop' : 'Mobile';
-    }
-  }
+  if (platLabel) platLabel.innerText = isDesktop ? 'Desktop player' : 'Mobile player';
 
   const langLabel = document.getElementById('infoLangLabel');
   if (langLabel) langLabel.innerText = lang;
@@ -1487,7 +1381,7 @@ function selectPlatform(platform) {
     touchIcon.className = touchSupported ? 'fa-solid fa-hand-pointer' : 'fa-solid fa-keyboard';
   }
   if (touchLabel) {
-    touchLabel.innerText = touchSupported ? 'Yes' : 'No (KB/M Req.)';
+    touchLabel.innerText = touchSupported ? 'Native touch' : 'On-screen keypad or keyboard';
   }
 
   // --- Controls key grid ---
@@ -1511,7 +1405,7 @@ function selectPlatform(platform) {
       if (controlsTitle) controlsTitle.innerText = 'INPUT_MATRIX // DESKTOP';
       const controlsNote = document.getElementById('infoControlsNote');
       if (controlsNote) {
-        controlsNote.innerHTML = '💡 <strong>Soft Keys:</strong> The floating L and R buttons on the screen act as soft keys. Drag them to any position. On touch-screen games, click/swipe directly on the canvas.';
+        controlsNote.innerHTML = '💡 <strong>Soft Keys:</strong> Use the on-screen keypad or your keyboard. In touch games, click or swipe directly on the game screen.';
       }
     } else {
       keys = [
@@ -1519,14 +1413,14 @@ function selectPlatform(platform) {
         { chip: 'OK button', desc: 'Confirm / Select' },
         { chip: 'L button', desc: 'Left soft key' },
         { chip: 'R button', desc: 'Right soft key' },
-        { chip: 'Drag L / R', desc: 'Reposition soft keys' },
+        { chip: '0–9 / * / #', desc: 'Number and special keys' },
         { chip: 'Tap screen', desc: 'Interact with touch games' },
       ];
       const controlsTitle = document.getElementById('infoControlsTitle');
       if (controlsTitle) controlsTitle.innerText = 'INPUT_MATRIX // MOBILE';
       const controlsNote = document.getElementById('infoControlsNote');
       if (controlsNote) {
-        controlsNote.innerHTML = '📱 <strong>Soft Keys:</strong> Long-press and drag the L and R buttons to position them anywhere. On touch-screen games, tap/swipe directly on the game canvas.';
+        controlsNote.innerHTML = '📱 <strong>Soft Keys:</strong> Use L and R on the keypad. In touch games, tap or swipe directly on the game screen. Tap Keypad to show or hide the buttons.';
       }
     }
 
@@ -1538,7 +1432,6 @@ function selectPlatform(platform) {
     });
   }
 
-  closeChoiceModal();
   const infoModal = document.getElementById('infoModal');
   if (infoModal) {
     infoModal.classList.add('show');
@@ -1548,10 +1441,6 @@ function selectPlatform(platform) {
 
 // Global window event listeners to handle dismiss click on backdrops
 window.addEventListener('click', (e) => {
-  const choiceModal = document.getElementById('choiceModal');
-  if (e.target === choiceModal) {
-    closeChoiceModal();
-  }
   const infoModal = document.getElementById('infoModal');
   if (e.target === infoModal) {
     closeInfoModal();

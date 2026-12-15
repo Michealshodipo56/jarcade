@@ -1,25 +1,3 @@
-  <!-- Platform Selection Modal -->
-  <div id="choiceModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="choice-title" aria-describedby="choice-description">
-    <div class="modal-content">
-      <div id="choiceArtFrame" class="choice-art-frame" hidden>
-        <img id="choiceArt" class="choice-art" alt="">
-      </div>
-      <div class="modal-title" id="choice-title">Choose how to play</div>
-      <p class="platform-description" id="choice-description" hidden></p>
-      <div class="platform-options">
-        <button type="button" class="platform-card" data-platform="mobile" onclick="selectPlatform('mobile')">
-          <i class="fa-solid fa-mobile-screen-button"></i>
-          <span>Mobile</span>
-        </button>
-        <button type="button" class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')">
-          <i class="fa-solid fa-laptop"></i>
-          <span>Desktop</span>
-        </button>
-      </div>
-      <button class="modal-close-btn" onclick="closeChoiceModal()">Back to arcade</button>
-    </div>
-  </div>
-
   <!-- Game information and launch -->
   <div id="infoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
     <div class="modal-content info-modal-content">
@@ -45,13 +23,13 @@
             </div>
             <div class="info-sysreqs-row info-sysreqs-row--compat" id="infoPlatformBadge">
               <span class="info-sysreqs-key">Compatibility</span>
-              <span class="info-sysreqs-val" id="infoPlatformLabel">Desktop Only</span>
+              <span class="info-sysreqs-val" id="infoPlatformLabel">Player</span>
             </div>
             <div class="info-sysreqs-row" id="infoTouchBadge">
               <span class="info-sysreqs-key">Touch Support</span>
               <span class="info-sysreqs-val info-touch-val" id="infoTouchVal">
                 <i id="infoTouchIcon" class="fa-solid fa-keyboard"></i>
-                <span id="infoTouchLabel">No (KB/M Req.)</span>
+                <span id="infoTouchLabel">On-screen keypad or keyboard</span>
               </span>
             </div>
           </div>

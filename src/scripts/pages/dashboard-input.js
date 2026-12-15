@@ -10,7 +10,7 @@
   const frame = document.querySelector('.arc-frame');
   const sidebar = document.querySelector('.arc-sidebar');
   const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  const modals = new Set([document.getElementById('choiceModal'), document.getElementById('infoModal'), document.getElementById('editProfileModal')].filter(Boolean));
+  const modals = new Set([document.getElementById('infoModal'), document.getElementById('editProfileModal')].filter(Boolean));
   let modal = null;
   let returnFocus = null;
   let spatialFocus = null;
@@ -89,7 +89,6 @@
   function goBack() {
     if (drawer.open) drawer.close();
     else if (modal?.id === 'infoModal') window.closeInfoModal();
-    else if (modal?.id === 'choiceModal') window.closeChoiceModal();
     else if (modal) modal.querySelector('button[data-report-close], [data-confirm-cancel], button[data-edit-close]')?.click();
     else if (search?.value) {
       search.value = '';
