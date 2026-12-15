@@ -220,6 +220,10 @@
       const params = new URLSearchParams();
       if (jarPath) params.set('jars', jarPath);
       if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
+      if (opts.adaptive) {
+        params.set('adaptive', '1');
+        if (typeof opts.touch === 'boolean') params.set('touch', opts.touch ? '1' : '0');
+      }
       if (midlet) params.set('midletClassName', midlet);
       params.set('gamepad', '1');
       if (window.JarcadeDisplayProfiles?.applyLaunchParams) {

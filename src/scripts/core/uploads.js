@@ -751,6 +751,10 @@
       }) || { canvasSize: canvasSize || 'size-no', gameresize: 'resize-1', rotate: null };
       let playUrl = `${playerPageUrl(platform)}?localjar=${encodeURIComponent(resolvedJarName)}&gamepad=1&canvasSize=${encodeURIComponent(fallback.canvasSize)}&gameresize=${encodeURIComponent(fallback.gameresize)}&sourceJar=${encodeURIComponent(sourceJar)}`;
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
+      if (options.adaptive) {
+        playUrl += '&adaptive=1';
+        if (typeof game?.touch === 'boolean') playUrl += game.touch ? '&touch=1' : '&touch=0';
+      }
       window.location.assign(playUrl);
     } catch (err) {
       if (overlay) {

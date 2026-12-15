@@ -8,7 +8,7 @@ const { values: args } = parseArgs({ options: {
   url: { type: 'string' }, inventory: { type: 'string' }, match: { type: 'string' },
   out: { type: 'string', default: '.test-lab' }, workers: { type: 'string', default: '3' },
   seconds: { type: 'string', default: '60' }, shard: { type: 'string', default: '1/1' },
-  resume: { type: 'boolean' }, storage: { type: 'string' },
+  resume: { type: 'boolean' }, adaptive: { type: 'boolean' }, storage: { type: 'string' },
 } });
 const origin = new URL(args.url);
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
@@ -49,13 +49,14 @@ const jobs = [];
 const seen = new Set();
 for (const game of inventory.games) {
   if (!filter.test([game.id, game.name, game.canvasSize, game.jar, game.desktopJar, game.mobileJar].join(' '))) continue;
-  for (const platform of game.devices ?? ['desktop', 'mobile']) {
+  for (const platform of args.adaptive ? ['desktop', 'mobile'] : (game.devices ?? ['desktop', 'mobile'])) {
     if (!['desktop', 'mobile'].includes(platform)) throw new Error('Unsupported player: ' + platform);
     const jar = game[platform + 'Jar'] ?? game.jar;
     if (!jar) continue;
     const key = JSON.stringify([game.id, platform]);
     const jarReference = storage && jar.startsWith('games/') ? new URL(jar, storage).href : jar;
-    const input = { key, name: game.name, platform, jar: jarReference, size: game[platform + 'CanvasSize'] ?? game.canvasSize, midlet: game.className };
+    const input = { key, name: game.name, platform, jar: jarReference, size: game[platform + 'CanvasSize'] ?? game.canvasSize, midlet: game.className,
+      ...(args.adaptive ? { adaptive: true, touch: game.touch } : {}) };
     if (!game.id || seen.has(key)) throw new Error('Missing or duplicate inventory ID: ' + key);
     seen.add(key);
     jobs.push(input);
@@ -80,6 +81,10 @@ function launchUrl(job) {
   if (job.size) url.searchParams.set('canvasSize', job.size);
   if (job.midlet) url.searchParams.set('midletClassName', job.midlet);
   url.searchParams.set('gamepad', '1');
+  if (job.adaptive) {
+    url.searchParams.set('adaptive', '1');
+    if (typeof job.touch === 'boolean') url.searchParams.set('touch', job.touch ? '1' : '0');
+  }
   return { url, jar };
 }
 
@@ -200,9 +205,38 @@ async function inspectGame(browser, job, url, jar, signature, screenshot) {
       const rect = source.getBoundingClientRect();
       return { width: source.width, height: source.height, visibleWidth: rect.width,
         visibleHeight: rect.height, rotate: new URL(location.href).searchParams.get('rotate') };
-    }, undefined, { timeout: Math.max(1, seconds * 1000 - (Date.now() - started)), polling: 500 });
-    evidence = await frame.jsonValue();
-    if (evidence.visibleWidth > 0 && evidence.visibleHeight > 0) status = 'rendering';
+    }, undefined, { timeout: Math.max(1, seconds * 1000 - (Date.now() - started)), polling: 500 }).catch(async error => {
+      if (!job.adaptive || error.name !== 'TimeoutError') throw error;
+      const still = await page.evaluate(() => {
+        const canvas = document.getElementById('canvas');
+        if (!window.__jarcadeBatchFirstFrame || !canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        return { width: canvas.width, height: canvas.height, visibleWidth: rect.width, visibleHeight: rect.height };
+      });
+      if (!still) throw error;
+      evidence = still;
+      return null;
+    });
+    if (frame) evidence = await frame.jsonValue();
+    if (job.adaptive) {
+      const layout = await page.evaluate(() => {
+        const screen = document.getElementById('canvas').getBoundingClientRect();
+        const keypad = document.querySelector('.adaptive-keypad');
+        const box = keypad?.hidden ? null : keypad?.getBoundingClientRect();
+        return {
+          inputMode: document.body.dataset.inputMode,
+          rotation: window.JarcadeAdaptivePlayer?.rotation(),
+          visibleKeys: box ? keypad.querySelectorAll('button').length : 0,
+          fits: screen.left >= -1 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1,
+          controlsClear: !box || screen.right <= box.left || screen.bottom <= box.top,
+        };
+      });
+      evidence = { ...evidence, ...layout };
+      if (!layout.fits || !layout.controlsClear || !layout.inputMode) {
+        throw new Error('Adaptive game screen or controls did not fit.');
+      }
+    }
+    if (evidence.visibleWidth > 0 && evidence.visibleHeight > 0) status = frame ? 'rendering' : 'static-screen';
   } catch (error) {
     if (error.name === 'TimeoutError') status = 'timeout';
     errors.push(error.message.slice(0, 500));

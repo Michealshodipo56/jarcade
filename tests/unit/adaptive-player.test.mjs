@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import test from 'node:test';
+
+const profileSource = readFileSync(new URL('../../src/scripts/games/display-profiles.js', import.meta.url), 'utf8');
+const playerSource = readFileSync(new URL('../../java/adaptive-player.js', import.meta.url), 'utf8');
+
+function player(query) {
+  const location = new URL('/java/main.html?' + query, 'https://jarcade.example');
+  const window = { location };
+  const context = { window, URLSearchParams };
+  vm.createContext(context);
+  vm.runInContext(profileSource, context);
+  vm.runInContext(playerSource, context);
+  return window.JarcadeAdaptivePlayer;
+}
+
+test('LCD size and touch controls are independent of rotation', () => {
+  const unknown = player('adaptive=1&sourceJar=new_480x800.jar&touch=0');
+  assert.equal(unknown.resolve({ 'MIDlet-Touch-Support': 'true' }).mode, 'keypad');
+  assert.equal(unknown.resolve().canvasSize, 'size-480x800');
+  assert.equal(unknown.resolve().rotation, 0);
+  const known = player('adaptive=1&sourceJar=asphalt_nitro_259440.jar');
+  assert.equal(known.resolve().rotation, 270);
+  const upright = player('adaptive=1&sourceJar=monsters_vs_aliens_239371.jar');
+  assert.equal(upright.resolve().rotation, 0);
+  assert.equal(upright.resolve().canvasSize, 'size-480x800');
+});
+
+test('a future JAR can use a manifest size outside the built-in profiles', () => {
+  const unknown = player('adaptive=1&sourceJar=game.jar');
+  const profile = unknown.resolve({
+    'Nokia-MIDlet-Original-Display-Size': '176,208',
+    'MIDlet-Touch-Support': 'TRUE',
+  });
+  assert.equal(profile.canvasSize, 'size-176x208');
+  assert.equal(profile.mode, 'touch');
+  assert.equal(unknown.resolve().mode, 'keypad');
+  assert.equal(unknown.resolve({ 'LGE-MIDlet-TargetLCD-Width': '9999', 'LGE-MIDlet-TargetLCD-Height': '9999' }).canvasSize, 'size-240x320');
+});
+
+test('each quarter turn maps visible corners back to native pixel coordinates', () => {
+  const { point, fit } = player('adaptive=1');
+  const rect = { left: 10, top: 25, width: 300, height: 400 };
+  const expected = [[0, 0], [0, 319], [239, 319], [239, 0]];
+  for (const [index, turns] of [0, 90, 180, 270].entries()) {
+    const result = point(10, 25, rect, 240, 320, turns);
+    assert.deepEqual([result.x, result.y], expected[index]);
+  }
+  const landscape = fit(240, 320, 90, { left: 8, top: 60, width: 640, height: 600 });
+  assert.equal(landscape.left, 8);
+  assert.equal(landscape.top, 120);
+  assert.equal(landscape.transform, 'scale(2) translate(320px, 0px) rotate(90deg)');
+});

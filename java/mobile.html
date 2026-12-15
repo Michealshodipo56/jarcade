@@ -67,9 +67,9 @@
      - to improve startup and runtime performance.  See Makefile for the list
      - of files that get combined into this one. -->
   <script src="../game-cache.js?v=cached-jar" defer></script>
-  <script type="text/javascript" src="bld/main-all.js?v=cached-jar" defer></script>
+  <script type="text/javascript" src="bld/main-all.js?v=adaptive-1" defer></script>
 
-  <script type="text/javascript" src="keymap.js?v=20260929"></script>
+  <script type="text/javascript" src="keymap.js?v=adaptive-1"></script>
 
   <style>
     /* --- 1% ENGINEER OVERRIDE --- */
@@ -412,7 +412,9 @@
     }
   </style>
 
+  <link rel="stylesheet" href="adaptive-player.css?v=1">
   <script src="../display-profiles.js"></script>
+  <script src="adaptive-player.js?v=1"></script>
   <script>
     const testGames = [
       { jar: 'gangstar_rio_city_touch_480x800.jar', className: 'GloftGRIO', canvasSize: 'size-480x800', label: 'Gangstar Rio: City of Saints' },
@@ -442,7 +444,7 @@
 
     function setupLauncherMode() {
       const params = new URLSearchParams(window.location.search);
-      if (params.has('jars') || params.has('localjar')) {
+      if (params.has('jars') || params.has('localjar') || params.has('cachedJarKey')) {
         return;
       }
 
@@ -469,6 +471,7 @@
       if (document.body.classList.contains('launcher-mode')) {
         return;
       }
+      if (window.JarcadeAdaptivePlayer.enabled) return;
       window.JarcadeDisplayProfiles?.ensureLaunchProfile?.('mobile');
       window.JarcadeDisplayProfiles?.startViewportFitLoop('mobile');
     });

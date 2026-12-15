@@ -66,9 +66,9 @@
      - to improve startup and runtime performance.  See Makefile for the list
      - of files that get combined into this one. -->
   <script src="../game-cache.js?v=cached-jar" defer></script>
-  <script type="text/javascript" src="bld/main-all.js?v=cached-jar" defer></script>
+  <script type="text/javascript" src="bld/main-all.js?v=adaptive-1" defer></script>
 
-  <script type="text/javascript" src="keymap.js?v=20260929"></script>
+  <script type="text/javascript" src="keymap.js?v=adaptive-1"></script>
 
   <style>
     /* --- 1% ENGINEER OVERRIDE --- */
@@ -413,9 +413,12 @@
     }
   </style>
 
+  <link rel="stylesheet" href="adaptive-player.css?v=1">
   <script src="../display-profiles.js"></script>
+  <script src="adaptive-player.js?v=1"></script>
   <script>
     window.addEventListener("load", () => {
+      if (window.JarcadeAdaptivePlayer.enabled) return;
       window.JarcadeDisplayProfiles?.ensureLaunchProfile?.('desktop');
       window.JarcadeDisplayProfiles?.startViewportFitLoop('desktop');
     });
@@ -495,6 +498,7 @@
 
     // === Keyboard L / R support ===
     document.addEventListener('keydown', (e) => {
+      if (window.JarcadeAdaptivePlayer.enabled) return;
       if (e.key === 'l' || e.key === 'L') triggerGamepadBtn('L');
       if (e.key === 'r' || e.key === 'R') triggerGamepadBtn('R');
     });

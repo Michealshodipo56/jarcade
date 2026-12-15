@@ -6688,6 +6688,8 @@ if (typeof module !== "undefined" && module.exports) {
   function sendGestureEvent(pt, distancePt, whichType, aFloatParam1, aIntParam7, aIntParam8, aIntParam9) {
     FG.sendNativeEventToForeground({type:GESTURE_EVENT, intParam1:whichType, intParam2:distancePt && distancePt.x || 0, intParam3:distancePt && distancePt.y || 0, intParam5:pt.x, intParam6:pt.y, floatParam1:Math.fround(aFloatParam1 || 0), intParam7:aIntParam7 || 0, intParam8:aIntParam8 || 0, intParam9:aIntParam9 || 0, intParam10:0, intParam11:0, intParam12:0, intParam13:0, intParam14:0, intParam15:0, intParam16:0}, true);
   }
+  var adaptiveInput = config.adaptive === "1";
+  var canvasPointer = null;
   var supportsTouch = "ontouchstart" in document.documentElement;
   var canvasRect = deviceCanvas.getBoundingClientRect();
   deviceCanvas.addEventListener("canvasresize", function() {
@@ -6695,6 +6697,10 @@ if (typeof module !== "undefined" && module.exports) {
     sendRotationEvent();
   });
   function getEventPoint(event) {
+    if (adaptiveInput) {
+      return JarcadeAdaptivePlayer.point(event.clientX, event.clientY, deviceCanvas.getBoundingClientRect(),
+        deviceCanvas.width, deviceCanvas.height, JarcadeAdaptivePlayer.rotation());
+    }
     var item = event.touches && event.touches[0] || event.changedTouches && event.changedTouches[0] || event;
     var params = new URLSearchParams(window.location.search);
     var rotate = params.get("rotate");
@@ -6721,7 +6727,12 @@ if (typeof module !== "undefined" && module.exports) {
   var mouseDownInfo = null;
   var longPressTimeoutID = null;
   var longPressDetected = false;
-  deviceCanvas.addEventListener(supportsTouch ? "touchstart" : "mousedown", function(event) {
+  deviceCanvas.addEventListener(adaptiveInput ? "pointerdown" : supportsTouch ? "touchstart" : "mousedown", function(event) {
+    if (adaptiveInput) {
+      if (canvasPointer !== null || event.button !== 0) return;
+      canvasPointer = event.pointerId;
+      deviceCanvas.setPointerCapture(canvasPointer);
+    }
     event.preventDefault();
     var pt = getEventPoint(event);
     sendPenEvent(pt, PRESSED);
@@ -6732,8 +6743,8 @@ if (typeof module !== "undefined" && module.exports) {
       sendGestureEvent(pt, null, GESTURE_LONG_PRESS);
     }, LONG_PRESS_TIMEOUT);
   });
-  deviceCanvas.addEventListener(supportsTouch ? "touchmove" : "mousemove", function(event) {
-    if (!mouseDownInfo) {
+  deviceCanvas.addEventListener(adaptiveInput ? "pointermove" : supportsTouch ? "touchmove" : "mousemove", function(event) {
+    if (!mouseDownInfo || (adaptiveInput && canvasPointer !== event.pointerId)) {
       return;
     }
     event.preventDefault();
@@ -6787,8 +6798,8 @@ if (typeof module !== "undefined" && module.exports) {
     }
     return {direction:direction, speed:speed, speedX:speedX, speedY:speedY};
   }
-  document.addEventListener(supportsTouch ? "touchend" : "mouseup", function(event) {
-    if (!mouseDownInfo) {
+  function finishCanvasInput(event) {
+    if (!mouseDownInfo || (adaptiveInput && canvasPointer !== event.pointerId)) {
       return;
     }
     event.preventDefault();
@@ -6796,9 +6807,10 @@ if (typeof module !== "undefined" && module.exports) {
       clearTimeout(longPressTimeoutID);
       longPressTimeoutID = null;
     }
-    var pt = getEventPoint(event);
+    var cancelled = event.type === "pointercancel" || event.type === "lostpointercapture";
+    var pt = cancelled ? mouseDownInfo : getEventPoint(event);
     sendPenEvent(pt, RELEASED);
-    if (!longPressDetected) {
+    if (!longPressDetected && !cancelled) {
       if (mouseDownInfo.isDragging) {
         if (mouseDownInfo.draggingPts && mouseDownInfo.draggingPts.length == 2) {
           var deltaTime = (new Date).getTime() - mouseDownInfo.draggingPts[1].time;
@@ -6816,7 +6828,15 @@ if (typeof module !== "undefined" && module.exports) {
       }
     }
     mouseDownInfo = null;
-  });
+    canvasPointer = null;
+  }
+  if (adaptiveInput) {
+    deviceCanvas.addEventListener("pointerup", finishCanvasInput);
+    deviceCanvas.addEventListener("pointercancel", finishCanvasInput);
+    deviceCanvas.addEventListener("lostpointercapture", finishCanvasInput);
+  } else {
+    document.addEventListener(supportsTouch ? "touchend" : "mouseup", finishCanvasInput);
+  }
   Native["com/sun/midp/midletsuite/MIDletSuiteStorage.suiteIdToString.(I)Ljava/lang/String;"] = function(addr, id) {
     return J2ME.newString(id.toString());
   };
@@ -14235,6 +14255,11 @@ function processJAD(data) {
       MIDP.manifest[key] = val;
     }
   });
+  if (config.adaptive === "1") {
+    config.canvasSize = JarcadeAdaptivePlayer.configure(MIDP.manifest);
+    config.gameresize = "resize-1";
+    MIDP.updateCanvas();
+  }
 } 
 
 function performDownload(url, callback) {
