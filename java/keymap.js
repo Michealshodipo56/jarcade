@@ -5,9 +5,10 @@ var keyDownTime_Star = 0
 
 var jarcadeReleaseCodes = [-1, -2, -3, -4, -5, -6, -7, 35, 42, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57];
 var jarcadeInputIsReleased = false;
+var jarcadeAdaptiveKeys = new URLSearchParams(location.search).get("adaptive") === "1";
 
 function releaseJarcadeInput() {
-    if (jarcadeInputIsReleased || typeof MIDP === 'undefined' || typeof MIDP.sendKeyRelease !== 'function') {
+    if (jarcadeAdaptiveKeys || jarcadeInputIsReleased || typeof MIDP === 'undefined' || typeof MIDP.sendKeyRelease !== 'function') {
         return;
     }
     jarcadeInputIsReleased = true;
@@ -22,6 +23,7 @@ function activateJarcadeInput() {
 }
 
 function handleKeydown(e) {
+    if (jarcadeAdaptiveKeys) return;
     activateJarcadeInput();
     if (e.key != "EndCall" && e.key != "Backspace") {
         //e.preventDefault();//清除默认行为（滚动屏幕等） 
@@ -89,6 +91,7 @@ function handleKeydown(e) {
 
 
 function handleKeyup(e) {
+    if (jarcadeAdaptiveKeys) return;
     if (e.key != "EndCall" && e.key != "Backspace") {
         e.preventDefault();//清除默认行为（滚动屏幕等） 
     }
@@ -178,6 +181,7 @@ EndEvent = SupportsTouches ? "touchend" : "mouseup";
 console.log(SupportsTouches,StartEvent,EndEvent);
 
 window.addEventListener(StartEvent, function (e) {
+    if (jarcadeAdaptiveKeys) return;
     activateJarcadeInput();
     e = e || window.event; 
     var button = e.srcElement || e.target; 
@@ -241,6 +245,7 @@ window.addEventListener(StartEvent, function (e) {
 });
 
 window.addEventListener(EndEvent, function (e) {
+    if (jarcadeAdaptiveKeys) return;
     e = e || window.event;  
     var button = e.srcElement || e.target; 
     var content = button.innerText;

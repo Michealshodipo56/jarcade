@@ -106,6 +106,14 @@
       mobileRotate: null,
     },
     {
+      // The bundled Asphalt 6 build was verified upright at 270° on the live player.
+      test: /(?:^|[\/])asphalt_6_adrenalin_480x800_260848\.jar(?:$|[?#])/i,
+      sizeKey: '480x800',
+      canvasSize: 'size-480x800',
+      desktopRotate: 270,
+      mobileRotate: 270,
+    },
+    {
       // Asphalt Nitro uses the standard 480x800 landscape framebuffer.
       test: /asphalt[_-]?nitro.*259440/i,
       sizeKey: '480x800',

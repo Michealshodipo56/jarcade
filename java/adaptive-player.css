@@ -1,0 +1,84 @@
+body[data-adaptive-player] .edge-btn,
+body[data-adaptive-player] #gamepad {
+  display: none !important;
+}
+
+body[data-adaptive-player] #canvas {
+  position: relative !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  touch-action: none;
+}
+
+.adaptive-actions {
+  display: flex;
+  gap: 6px;
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.adaptive-keypad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  position: fixed;
+  z-index: 999;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 16px), 460px);
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #454033;
+  border-radius: 14px;
+  background: #191816;
+  touch-action: none;
+  user-select: none;
+}
+
+.adaptive-keypad[hidden] { display: none; }
+
+.adaptive-keypad[data-layout="side"] {
+  bottom: auto;
+  top: 50%;
+  left: auto;
+  right: max(8px, env(safe-area-inset-right));
+  transform: translateY(-50%);
+  width: min(40%, 360px);
+  gap: 6px;
+}
+
+.adaptive-dpad, .adaptive-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  align-content: center;
+}
+
+.adaptive-dpad button:last-child { grid-column: 2; }
+
+.adaptive-actions button, .adaptive-keypad button {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid #675a40;
+  border-radius: 8px;
+  background: #24211b;
+  color: #fff0ce;
+  font: 600 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.adaptive-actions button { padding-inline: 8px; }
+.adaptive-actions button[aria-pressed="true"], .adaptive-keypad button:active {
+  background: #f6c05b;
+  color: #261c0b;
+}
+.adaptive-actions button:focus-visible, .adaptive-keypad button:focus-visible {
+  outline: 2px solid #fff0ce;
+  outline-offset: 2px;
+}

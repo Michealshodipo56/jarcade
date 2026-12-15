@@ -1,0 +1,210 @@
+(function () {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  const enabled = params.get('adaptive') === '1';
+  const rotations = [0, 90, 180, 270];
+  const sharedKeys = {
+    ArrowUp: -1, ArrowDown: -2, ArrowLeft: -3, ArrowRight: -4, Enter: -5,
+    l: -6, q: -6, SoftLeft: -6, r: -7, e: -7, SoftRight: -7, Backspace: -7,
+    '*': 42, '#': 35,
+  };
+  const storageId = params.get('localjar') || params.get('cachedJarKey') || params.get('sourceJar') || params.get('jars');
+  const storageKey = 'jarcade:adaptive-player:' + storageId;
+  let saved = {};
+  if (enabled && storageId) {
+    try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { /* Storage is optional. */ }
+  }
+
+  function sizeToken(...hints) {
+    const profiles = window.JarcadeDisplayProfiles;
+    for (const hint of hints) {
+      const key = profiles.parseSize(hint);
+      const dimensions = key.split('x').map(Number);
+      if (dimensions.length === 2 && dimensions.every(value => value >= 64 && value <= 2048)) {
+        return 'size-' + key;
+      }
+    }
+    return null;
+  }
+
+  function resolve(manifest = {}) {
+    const jar = params.get('sourceJar') || params.get('jars') || params.get('localjar');
+    const profile = window.JarcadeDisplayProfiles.resolve({ jar, platform: window.JarcadeDisplayProfiles.currentPlatform() });
+    const tags = new Map(Object.entries(manifest).map(([name, value]) => [name.toLowerCase(), value]));
+    const lcdWidth = tags.get('lge-midlet-targetlcd-width');
+    const lcdHeight = tags.get('lge-midlet-targetlcd-height');
+    const canvasSize = sizeToken(
+      profile.overridden && profile.canvasSize,
+      params.get('canvasSize'),
+      tags.get('nokia-midlet-original-display-size'),
+      lcdWidth && lcdHeight && lcdWidth + 'x' + lcdHeight,
+      tags.get('nokia-midlet-target-display-size'),
+      jar,
+    ) || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
+    const touch = params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
+    return {
+      canvasSize,
+      rotation: profile.overridden ? profile.rotate || 0 : 0,
+      mode: touch === '1' ? 'touch' : 'keypad',
+    };
+  }
+
+  function fit(width, height, rotation, bounds, limit = Infinity) {
+    const quarterTurn = rotation === 90 || rotation === 270;
+    const visualWidth = quarterTurn ? height : width;
+    const visualHeight = quarterTurn ? width : height;
+    const scale = Math.min(bounds.width / visualWidth, bounds.height / visualHeight, limit);
+    const [offsetX, offsetY] = { 0: [0, 0], 90: [height, 0], 180: [width, height], 270: [0, width] }[rotation];
+    return {
+      left: bounds.left + (bounds.width - visualWidth * scale) / 2,
+      top: bounds.top + (bounds.height - visualHeight * scale) / 2,
+      transform: `scale(${scale}) translate(${offsetX}px, ${offsetY}px) rotate(${rotation}deg)`,
+    };
+  }
+
+  function point(clientX, clientY, rect, width, height, rotation) {
+    const u = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
+    const v = Math.max(0, Math.min(1, (clientY - rect.top) / (rect.height || 1)));
+    const [x, y] = { 0: [u, v], 90: [v, 1 - u], 180: [1 - u, 1 - v], 270: [1 - v, u] }[rotation];
+    return { x: Math.min(width - 1, Math.floor(x * width)), y: Math.min(height - 1, Math.floor(y * height)) };
+  }
+
+  let mode;
+  let rotation = 0;
+  let keypad;
+  let toggle;
+  const held = new Map();
+
+  function updateFit() {
+    const canvas = document.getElementById('canvas');
+    if (!canvas.width || !canvas.height) return;
+    const display = document.getElementById('display-container');
+    const panel = keypad.hidden ? null : keypad.getBoundingClientRect();
+    const beside = keypad.dataset.layout === 'side';
+    const bounds = {
+      left: 8, top: 60,
+      width: Math.max(1, (panel && beside ? panel.left : window.innerWidth) - 16),
+      height: Math.max(1, (panel && !beside ? panel.top : window.innerHeight) - 68),
+    };
+    const placement = fit(canvas.width, canvas.height, rotation, bounds, params.get('fit') === '0' ? 1 : Infinity);
+    Object.assign(display.style, { position: 'absolute', width: canvas.width + 'px', height: canvas.height + 'px', transformOrigin: 'top left' });
+    display.style.setProperty('left', placement.left + 'px', 'important');
+    display.style.setProperty('top', placement.top + 'px', 'important');
+    display.style.setProperty('transform', placement.transform, 'important');
+  }
+
+  function configure(manifest) {
+    if (!enabled) return;
+    const profile = resolve(manifest);
+    rotation = rotations.includes(saved.rotation) ? saved.rotation : profile.rotation;
+    mode = ['touch', 'keypad'].includes(saved.mode) ? saved.mode : profile.mode;
+    document.body.dataset.adaptivePlayer = '1';
+    if (!keypad) mount();
+    render();
+    return profile.canvasSize;
+  }
+
+  function render() {
+    releaseAll();
+    keypad.hidden = mode === 'touch';
+    keypad.dataset.layout = window.innerWidth >= 520 && window.innerHeight < 560 ? 'side' : 'bottom';
+    toggle.setAttribute('aria-pressed', String(!keypad.hidden));
+    document.body.dataset.inputMode = mode;
+    updateFit();
+  }
+
+  function save(preference, value) {
+    saved[preference] = value;
+    if (storageId) {
+      try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Storage is optional. */ }
+    }
+    render();
+  }
+
+  function press(source, code) {
+    if (held.has(source) || !window.MIDP) return;
+    if (![...held.values()].includes(code)) window.MIDP.sendKeyPress(code);
+    held.set(source, code);
+  }
+
+  function release(source) {
+    const code = held.get(source);
+    if (!held.delete(source)) return;
+    if (![...held.values()].includes(code)) window.MIDP.sendKeyRelease(code);
+  }
+
+  function releaseAll() {
+    for (const source of held.keys()) release(source);
+  }
+
+  function mount() {
+    const actions = document.createElement('div');
+    actions.className = 'adaptive-actions';
+    actions.innerHTML = `
+      <button type="button" aria-pressed="false">Keypad</button>
+      <button type="button" aria-label="Rotate display clockwise" title="Rotate display clockwise">Rotate</button>`;
+    toggle = actions.children[0];
+    toggle.onclick = event => {
+      mode = mode === 'touch' ? 'keypad' : 'touch';
+      if (event.detail) toggle.blur();
+      save('mode', mode);
+    };
+    actions.children[1].onclick = event => {
+      rotation = (rotation + 90) % 360;
+      if (event.detail) event.currentTarget.blur();
+      save('rotation', rotation);
+    };
+    keypad = document.createElement('section');
+    keypad.className = 'adaptive-keypad';
+    keypad.setAttribute('aria-label', 'Virtual phone keypad');
+    keypad.innerHTML = `
+      <div class="adaptive-dpad">
+        <button type="button" data-code="-6" aria-label="Left soft key">L</button>
+        <button type="button" data-code="-1" aria-label="Up">▲</button>
+        <button type="button" data-code="-7" aria-label="Right soft key">R</button>
+        <button type="button" data-code="-3" aria-label="Left">◀</button>
+        <button type="button" data-code="-5" aria-label="Select">OK</button>
+        <button type="button" data-code="-4" aria-label="Right">▶</button>
+        <button type="button" data-code="-2" aria-label="Down">▼</button>
+      </div>
+      <div class="adaptive-numbers">${[...'123456789*0#'].map(key => `<button type="button" data-code="${key.charCodeAt(0)}">${key}</button>`).join('')}</div>`;
+    document.body.append(actions, keypad);
+
+    for (const button of keypad.querySelectorAll('button')) {
+      const code = Number(button.dataset.code);
+      button.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        press('pointer:' + event.pointerId, code);
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.addEventListener(type, event => release('pointer:' + event.pointerId));
+      }
+      button.addEventListener('click', event => {
+        if (event.detail !== 0 || event.pointerType) return;
+        press(button, code);
+        setTimeout(() => release(button), 80);
+      });
+    }
+    window.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest?.('button, select, input, textarea, [contenteditable="true"]') ||
+        document.querySelector('#igHelpModal.show')) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      const code = /^\d$/.test(key) ? key.charCodeAt(0) : sharedKeys[key];
+      if (code === undefined) return;
+      event.preventDefault();
+      press(event.code || event.key, code);
+    });
+    window.addEventListener('keyup', event => release(event.code || event.key));
+    window.addEventListener('blur', releaseAll);
+    window.addEventListener('pagehide', releaseAll);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+    window.addEventListener('resize', render);
+    document.getElementById('canvas').addEventListener('canvasresize', updateFit);
+  }
+
+  window.JarcadeAdaptivePlayer = { enabled, configure, resolve, fit, point, rotation: () => rotation };
+})();

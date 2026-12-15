@@ -235,8 +235,8 @@
           ${state.deviceReviewAvailable ? `<label hidden>Supported devices
             <select class="field" name="platform" disabled>
               <option value="">Choose after testing</option>
-              <option value="desktop">Desktop only · key controls</option>
-              <option value="both">Mobile + desktop · touch supported</option>
+              <option value="desktop">Desktop only</option>
+              <option value="both">Mobile + desktop</option>
             </select>
           </label>` : '<small class="muted">Device selection requires the updated game API.</small>'}
           <fieldset class="test-issues" hidden disabled>
@@ -437,25 +437,27 @@
     });
   }
 
-  function testPlatform(game) {
+  function testPlatform(game, adaptive = true) {
     const selected = $('testPlatform')?.value;
     if (selected === 'mobile' || selected === 'desktop') return selected;
-    if (game.devices?.length === 1) return game.devices[0];
-    if (game.platform === 'mobile' || game.platform === 'desktop') return game.platform;
+    if (!adaptive) {
+      if (game.devices?.length === 1) return game.devices[0];
+      if (game.platform === 'mobile' || game.platform === 'desktop') return game.platform;
+    }
     return window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop';
   }
 
-  async function playTestGame(game) {
+  async function playTestGame(game, adaptive = true) {
     if (game.quarantined) throw new Error('Playback is on hold for this build.');
-    const platform = testPlatform(game);
+    const platform = testPlatform(game, adaptive);
     if (game.source === 'Registry' && game.jar) {
       await window.JarcadeLauncher.play({
         jar: game.jar, midlet: game.className, canvasSize: game.canvasSize,
-        platform, name: game.name, thumbnail: game.thumbnail, localFallback: true,
+        platform, name: game.name, thumbnail: game.thumbnail, localFallback: true, adaptive, touch: game.touch,
       });
       return;
     }
-    const options = { platform, game, reportErrors: true };
+    const options = { platform, game, reportErrors: true, adaptive };
     if (game.source === 'Listing') {
       if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
       options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
@@ -489,7 +491,7 @@
     const dialog = $('readyPreview');
     const body = $('readyPreviewBody');
     const art = readyArtwork(game, 'modal');
-    const platform = testPlatform(game);
+    const platform = testPlatform(game, false);
     const platformLabel = platform === 'mobile' ? 'Mobile' : 'Desktop';
     const touch = typeof game.touch === 'boolean' ? (game.touch ? 'Yes' : 'No') : '';
     const devices = Array.isArray(game.devices) ? game.devices : [];
@@ -498,8 +500,8 @@
     const developer = game.publisher || game.developer;
     const hints = window.JarcadeReadyPreview.controlHints(platform);
     const guidance = platform === 'mobile'
-      ? 'Long-press and drag L / R to reposition the soft keys. On touch games, tap or swipe the canvas.'
-      : 'The floating L / R buttons act as soft keys. On touch games, click or swipe the canvas.';
+      ? 'On touch games, tap or swipe the canvas.'
+      : 'Use the floating soft keys or your keyboard. On touch games, click or swipe the canvas.';
     body.innerHTML = `<div class="ready-preview-left">
         <div class="ready-preview-visual"${art.theme ? ` data-compact-icon="${escape(art.theme)}"` : ''}>${readyImage(art)}</div>
         <div class="ready-preview-details">
@@ -528,7 +530,7 @@
       dialog.close();
       trigger.disabled = true;
       run(async () => {
-        try { await playTestGame(game); }
+        try { await playTestGame(game, false); }
         finally { trigger.disabled = false; if (trigger.isConnected) trigger.focus(); }
       });
     };
