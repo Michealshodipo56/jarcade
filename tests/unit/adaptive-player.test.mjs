@@ -23,6 +23,10 @@ test('LCD size and touch controls are independent of rotation', () => {
   assert.equal(unknown.resolve().rotation, 0);
   const known = player('adaptive=1&sourceJar=asphalt_nitro_259440.jar');
   assert.equal(known.resolve().rotation, 270);
+  const asphalt = player('adaptive=1&sourceJar=asphalt_6_adrenalin_480x800_260848.jar');
+  assert.equal(asphalt.resolve().rotation, 270);
+  const otherAsphalt = player('adaptive=1&sourceJar=asphalt_6_adrenalin_480x800_99999.jar');
+  assert.equal(otherAsphalt.resolve().rotation, 0);
   const upright = player('adaptive=1&sourceJar=monsters_vs_aliens_239371.jar');
   assert.equal(upright.resolve().rotation, 0);
   assert.equal(upright.resolve().canvasSize, 'size-480x800');
