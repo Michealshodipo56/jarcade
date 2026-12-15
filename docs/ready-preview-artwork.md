@@ -20,9 +20,9 @@ The 11 Ready to Publish entries that were displaying a thumbnail in place of a c
 | Spider-Man: Ultimate Power | In-game title screen from the shipped Java JAR, not The Amazing Spider-Man |
 | LEGO Batman: The Mobile Game | Intro frame showing the Batmobile and Bat-Signal from the shipped Java JAR |
 | The Avengers | Exact The Mobile Game title screen from the shipped Java JAR |
-| Thor: The Dark World | In-game title screen from the shipped Java JAR |
+| Thor: The Dark World | In-game title screen from the shipped Java JAR, cropped above the loading bar |
 | The Dark Knight Rises | In-game title screen from the shipped Java JAR |
 | Captain America | Chapter illustration (`i15`) extracted from the shipped Java JAR |
-| Castlevania Chinese | Moonlit castle intro frame from the shipped localized Java JAR |
+| Castlevania Chinese | Moonlit castle intro and original launcher portrait from the shipped localized Java JAR, composed with a legible title |
 
 These are card assets, not popup replacements. All existing popup launcher icons, game builds, and moderation states are unchanged.
