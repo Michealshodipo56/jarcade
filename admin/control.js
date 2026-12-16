@@ -51,7 +51,6 @@
     ]);
     state.bundledDeleteConfigured = Boolean(config.configured);
     state.uploads = results[0].status==='fulfilled' ? results[0].value.games||[] : [];
-    state.deviceReviewAvailable = results[1].value?.deviceReviewAvailable === true;
     state.policies = results[1].status==='fulfilled' ? results[1].value.policies||{} : {};
     const published = results[2].status==='fulfilled' ? results[2].value.games||[] : [];
     const quarantined = new Set(results[2].value?.quarantinedJars || []);
@@ -234,13 +233,6 @@
         <summary>Report test result</summary>
         <form class="stack" data-review-id="${escape(game.id)}" data-review-source="${escape(testSource(game))}">
           <label>Result<select class="field" name="result" required><option value="">Choose a result</option><option value="issues">Found issues</option><option value="ready" ${game.quarantined ? 'disabled' : ''}>Passed</option></select></label>
-          ${state.deviceReviewAvailable ? `<label hidden>Supported devices
-            <select class="field" name="platform" disabled>
-              <option value="">Choose after testing</option>
-              <option value="desktop">Desktop only</option>
-              <option value="both">Mobile + desktop</option>
-            </select>
-          </label>` : '<small class="muted">Device selection requires the updated game API.</small>'}
           <fieldset class="test-issues" hidden disabled>
             <legend>What went wrong?</legend>
             <div class="checklist">${testIssues.map(([value, label]) => `<label><input type="checkbox" name="issue" value="${value}"> ${label}</label>`).join('')}</div>
@@ -286,15 +278,9 @@
     document.querySelectorAll('[data-review-id]').forEach(form => {
       const result = form.elements.namedItem('result');
       const issues = form.querySelector('fieldset');
-      const platform = form.elements.namedItem('platform');
       result.onchange = () => {
         issues.hidden = result.value !== 'issues';
         issues.disabled = issues.hidden;
-        if (platform) {
-          platform.disabled = result.value !== 'ready';
-          platform.required = !platform.disabled;
-          platform.closest('label').hidden = platform.disabled;
-        }
       };
       form.onsubmit = event => {
         event.preventDefault();
@@ -303,10 +289,9 @@
           const status = values.get('result');
           const categories = values.getAll('issue');
           const notes = values.get('notes').trim();
-          const supported = values.get('platform');
+          const supported = status === 'ready' ? 'both' : undefined;
           if (!['issues', 'ready'].includes(status)) throw new Error('Choose a test result.');
           if (status === 'issues' && !categories.length && !notes) throw new Error('Select a problem or describe what happened.');
-          if (status === 'ready' && platform && !['desktop', 'both'].includes(supported)) throw new Error('Choose supported devices after testing.');
           const submit = form.querySelector('button[type="submit"]');
           submit.disabled = true;
           try {
@@ -315,7 +300,7 @@
             } else {
               const { game } = await api('/uploads/' + encodeURIComponent(form.dataset.reviewId) + '/review', {
                 method: 'PATCH',
-                body: JSON.stringify({ result: status, issues: categories, notes, platform: supported || undefined }),
+                body: JSON.stringify({ result: status, issues: categories, notes, platform: supported }),
               });
               state.uploads = state.uploads.map(item => item.id === game.id ? game : item);
             }
