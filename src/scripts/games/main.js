@@ -188,7 +188,7 @@ function loadPublishedGames() {
         for (const [key, game] of merged) {
           const platform = publishedState.policies[game.id]?.platform;
           if (platform === 'desktop' || platform === 'both') {
-            merged.set(key, { ...game, devices: normalizeSupportedDevices(platform), touch: platform === 'both' });
+            merged.set(key, { ...game, devices: normalizeSupportedDevices(platform) });
           }
         }
         publishedState.games = Array.from(merged.values()).filter(game => !hidden(game) &&
@@ -1034,87 +1034,59 @@ function updateDots(track, dots) {
 
 const GAME_REGISTRY = {
   'god-of-war-betrayal': {
-    company: 'Sony Pictures / Gameloft',
     lang: 'English, French, German, Spanish, Italian',
-    touch: false,
     desc: 'Lead Kratos through epic mythological battles in this classic 2D side-scrolling action adventure. Wield the Blades of Athena, perform brutal combos, and solve ancient puzzles as you uncover a dark conspiracy in Greece before Norse times.'
   },
   'gangstar-rio': {
-    company: 'Gameloft',
     lang: 'English, Portuguese, Spanish',
-    touch: true,
     desc: 'Explore the vibrant city of Rio de Janeiro in this open-world crime adventure. Rule the streets, steal exotic cars, complete action-packed missions, and seek revenge against those who tried to assassinate you.'
   },
   'batman-the-dark-knight': {
-    company: 'Gameloft',
     lang: 'English, French, German, Spanish',
-    touch: false,
     desc: 'Become Gotham\'s Caped Crusader in the official J2ME game of The Dark Knight. Fight the Joker\'s henchmen, use stealth tactics, employ high-tech gadgets, and explore Gotham City across immersive side-scrolling levels.'
   },
   'plants-vs-zombies': {
-    company: 'PopCap Games / EA',
     lang: 'English, Chinese',
-    touch: true,
     desc: 'Get ready to soil your plants! Defend your lawn from a mob of fun-loving zombies in this acclaimed tower defence classic. Strategically place peashooters, wall-nuts, and cherry bombs to keep your brains safe from 26 types of zombies.'
   },
   'bounce-tales': {
-    company: 'Nokia',
     lang: 'English, Finnish, German',
-    touch: false,
     desc: 'Guide the legendary red bouncing ball, Bounce, through a colorful, vibrant dreamworld. Solve physics-based puzzles, defeat the evil Hypnotoid, and restore color and joy to the land in this nostalgic mobile platformer.'
   },
   'diamond-rush': {
-    company: 'Gameloft',
     lang: 'English, Russian, French, German',
-    touch: false,
     desc: 'Solve devious puzzles and collect shiny diamonds in ancient temples and dangerous ruins. Dodge falling boulders, escape deadly traps, and discover hidden passages in the jungles of Angkor Wat, Bavaria, and Siberia.'
   },
   'call-of-duty-2': {
-    company: 'MForma / Activision',
     lang: 'English, French, German',
-    touch: false,
     desc: 'Experience the intense, cinematic drama of World War II on your mobile device. Fight alongside your squad through historical missions, take cover from gunfire, and utilize authentic military weaponry to complete tactical objectives.'
   },
   'the-sims-3': {
-    company: 'EA Mobile',
     lang: 'English, Spanish, French, German, Italian',
-    touch: true,
     desc: 'Live your virtual life to the fullest in the palm of your hand. Customize your Sims, build their dream homes, pursue exciting careers, make friends, and guide their actions through life\'s ups and downs in this classic simulator.'
   },
   'asphalt-6-adrenaline': {
-    company: 'Gameloft',
     lang: 'English, French, Italian, German, Spanish',
-    touch: true,
     desc: 'Ignite your engine and feel the rush of Asphalt 6! Gather an elite garage of dream cars and bikes, challenge friends in high-speed races, and drift around exotic street circuits using nitrous boosts.'
   },
   'thor-the-dark-world': {
-    company: 'Gameloft',
     lang: 'English, French, Spanish',
-    touch: true,
     desc: 'Wield the mighty hammer Mjolnir as Thor, the God of Thunder, in this official action game. Save the Nine Realms from the Dark Elves led by Malekith, summon mighty allies, and battle through action-packed levels.'
   },
   'scarlottis-mafia-war': {
-    company: 'Gameloft',
     lang: 'English',
-    touch: false,
     desc: 'Enter the gritty underworld of 1930s America. Climb the ranks of the Scarlotti crime family, pull off daring bank heists, engage in intense drive-by shootouts, and defend your territory from rival mob factions.'
   },
   'assassins-creed': {
-    company: 'Gameloft',
     lang: 'English',
-    touch: true,
     desc: 'Relive the Crusades as Altaïr ibn-La\'Ahad. Master parkour, stealth kills, and sword combat across Acre, Damascus, and Jerusalem in this mobile classic.'
   },
   'assassins-creed-brotherhood': {
-    company: 'Gameloft',
     lang: 'English, French, Spanish, Italian',
-    touch: true,
     desc: 'Step into the hood of Ezio Auditore and master parkour, stealth, and combat across Renaissance Italy. Eliminate Templar targets, explore open districts, and rebuild the Assassin Brotherhood in this mobile classic.'
   },
   'doodle-jump': {
-    company: 'Lima Sky',
     lang: 'English',
-    touch: false,
     desc: 'Jump as high as you can in this incredibly addictive arcade classic! Tilt your device to guide the Doodler up from platform to platform, blast monsters with nose balls, and grab jetpacks for a massive speed boost.'
   }
 };
@@ -1141,6 +1113,7 @@ function openUploadedGame(meta) {
     mobileCanvasSize,
     localJar: true,
     uploadId: meta.uploadId || '',
+    developer: meta.developer || '',
     title: meta.name || 'Uploaded game',
     desc: meta.description || 'A community-uploaded J2ME game.',
     img: meta.thumbnail || 'images/logo.webp',
@@ -1210,9 +1183,11 @@ function openChoiceModal(jar, className, canvasSize, mobileJar = null, mobileCla
     platform: 'desktop',
     touch: typeof catalog?.touch === 'boolean' ? catalog.touch : null,
     controls: Array.isArray(catalog?.controls) ? catalog.controls.slice() : [],
+    developer: catalog?.developer || '',
     publisher: catalog?.publisher || '',
     languages: catalog?.languages || '',
     category: catalog?.category || '',
+    controlHint: catalog?.controlHint || '',
   };
 
   const e = typeof event !== 'undefined' ? event : null;
@@ -1311,6 +1286,80 @@ function startActualGame() {
   closeInfoModal();
 }
 
+function gameInputDetails(game) {
+  const controls = new Set((game.controls || []).map(value => String(value).toLowerCase()));
+  const reportedTouch = typeof game.touch === 'boolean' ? game.touch : null;
+  const acceptsKeys = ['keyboard', 'gamepad', 'virtual-keypad', 'keypad'].some(item => controls.has(item));
+  // Device availability does not establish native touch support.
+  const touch = reportedTouch ?? (controls.has('touch') ? true : null);
+  return {
+    touch,
+    acceptsKeys,
+    status: touch === true ? 'yes' : touch === false ? 'no' : 'unknown',
+    icon: touch === true ? 'fa-hand-pointer' : touch === false ? 'fa-keyboard' : 'fa-circle-question',
+    label: touch === true ? 'Native touch' : touch === false ? 'Keypad controls' : 'Not verified',
+    gameTip: typeof game.controlHint === 'string' ? game.controlHint : '',
+  };
+}
+
+function renderGameInput(input, platform) {
+  const grid = document.getElementById('infoKeyGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+
+  const el = (tag, className, value) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (value) node.textContent = value;
+    return node;
+  };
+  const panel = (icon, title, summary) => {
+    const card = el('div', 'info-input-card');
+    const heading = el('h4', 'info-input-heading');
+    const marker = el('i', 'fa-solid ' + icon);
+    marker.setAttribute('aria-hidden', 'true');
+    heading.append(marker, document.createTextNode(title));
+    card.append(heading, el('p', 'info-input-copy', summary));
+    grid.append(card);
+    return card;
+  };
+  const bindings = (card, pairs) => {
+    const list = el('dl', 'info-input-bindings');
+    for (const [action, key] of pairs) {
+      const row = el('div', 'info-input-binding');
+      row.append(el('dt', '', action));
+      const dd = el('dd', '');
+      dd.append(el('kbd', 'info-key-chip', key));
+      row.append(dd);
+      list.append(row);
+    }
+    card.append(list);
+  };
+  const phone = platform === 'mobile';
+  if (input.touch === true) {
+    panel('fa-hand-pointer', 'Play on the game screen', phone
+      ? 'Tap or swipe inside the game. On desktop, click or drag with your mouse.'
+      : 'Click or drag inside the game. On a phone, tap or swipe the game screen.');
+  } else {
+    const keypad = panel('fa-gamepad', 'On-screen keypad', input.touch === null
+      ? 'Touch support is unconfirmed for this build. Start with the keypad.'
+      : 'Use the buttons beside or below the game.');
+    bindings(keypad, [['Move or navigate', 'D-pad'], ['Select', 'OK'], ['Game menu actions', 'L / R']]);
+  }
+
+  const keyboard = panel('fa-keyboard', 'Desktop keyboard', input.touch === true && !input.acceptsKeys
+    ? 'Try these keys if the game accepts them. Some touch games need the game screen for certain actions.'
+    : 'Use your keyboard instead of the on-screen keys.');
+  bindings(keyboard, [['Move or navigate', '↑ ↓ ← →'], ['Select', 'Enter'], ['Game menu actions', 'L / R'], ['Number buttons', '0–9']]);
+
+  const note = document.getElementById('infoControlsNote');
+  if (note) {
+    note.hidden = false;
+    const help = phone ? 'Show the buttons with Menu → Keypad.' : 'Show the on-screen buttons with Keypad.';
+    note.textContent = [input.gameTip, help].filter(Boolean).join(' ');
+  }
+}
+
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
   if (!gameBuildForPlayer(currentPendingGame, platform)) {
@@ -1322,11 +1371,10 @@ function selectPlatform(platform) {
   const key = slugify(currentPendingGame.title);
   const registryEntry = GAME_REGISTRY[key];
   const desc = registryEntry ? registryEntry.desc : (currentPendingGame.desc || 'Enjoy this classic retro mobile game right in your browser — no downloads, no installs required!');
-  const company = registryEntry ? registryEntry.company : 'JARCADE / Emulator';
-  const lang = registryEntry ? registryEntry.lang : 'English';
-  const touchSupported = typeof currentPendingGame.touch === 'boolean'
-    ? currentPendingGame.touch
-    : (registryEntry ? registryEntry.touch : true);
+  const input = gameInputDetails(currentPendingGame);
+  const lang = (Array.isArray(currentPendingGame.languages)
+    ? currentPendingGame.languages.join(', ')
+    : currentPendingGame.languages) || registryEntry?.lang || 'Not listed';
 
   // --- Populate hero and thumbnail ---
   const titleEl = document.getElementById('infoTitle');
@@ -1351,86 +1399,25 @@ function selectPlatform(platform) {
   }
   if (textEl) textEl.innerText = desc;
 
-  // --- Genre & platform pills ---
-  const isDesktop = platform === 'desktop';
+  // The platform is selected automatically. Show input support, not a device restriction.
 
   const genreBadge = document.getElementById('infoGenreBadge');
   if (genreBadge) genreBadge.textContent = currentPendingGame.category || 'ARCADE';
-
-  const versionBadge = document.getElementById('infoVersionBadge');
-  if (versionBadge) versionBadge.textContent = isDesktop ? 'DESKTOP' : 'MOBILE';
-
-  // --- SYS_REQS rows ---
-  const platLabel = document.getElementById('infoPlatformLabel');
-  if (platLabel) platLabel.innerText = isDesktop ? 'Desktop player' : 'Mobile player';
 
   const langLabel = document.getElementById('infoLangLabel');
   if (langLabel) langLabel.innerText = lang;
 
   const companyLabel = document.getElementById('infoCompanyLabel');
-  if (companyLabel) companyLabel.innerText = company;
+  if (companyLabel) companyLabel.textContent = currentPendingGame.developer || 'Not verified';
 
   const touchVal = document.getElementById('infoTouchVal');
   const touchIcon = document.getElementById('infoTouchIcon');
   const touchLabel = document.getElementById('infoTouchLabel');
+  if (touchVal) touchVal.className = 'info-sysreqs-val info-touch-val touch-' + input.status;
+  if (touchIcon) touchIcon.className = 'fa-solid ' + input.icon;
+  if (touchLabel) touchLabel.textContent = input.label;
 
-  if (touchVal) {
-    touchVal.className = `info-sysreqs-val info-touch-val ${touchSupported ? 'touch-yes' : 'touch-no'}`;
-  }
-  if (touchIcon) {
-    touchIcon.className = touchSupported ? 'fa-solid fa-hand-pointer' : 'fa-solid fa-keyboard';
-  }
-  if (touchLabel) {
-    touchLabel.innerText = touchSupported ? 'Native touch' : 'On-screen keypad or keyboard';
-  }
-
-  // --- Controls key grid ---
-  const grid = document.getElementById('infoKeyGrid');
-  if (grid) {
-    grid.innerHTML = '';
-
-    let keys = [];
-    if (isDesktop) {
-      keys = [
-        { chip: '↑ ↓ ← →', desc: 'Move / Navigate' },
-        { chip: 'Enter / OK', desc: 'Confirm / Select' },
-        { chip: 'Backspace', desc: 'Go back / Cancel' },
-        { chip: '1 – 9', desc: 'Numeric keypad input' },
-        { chip: '0 / * / #', desc: 'Special keys' },
-        { chip: 'L key', desc: 'Left soft key (menu)' },
-        { chip: 'R key', desc: 'Right soft key (back)' },
-        { chip: 'Mouse', desc: 'Tap & Swipe (touch games)' },
-      ];
-      const controlsTitle = document.getElementById('infoControlsTitle');
-      if (controlsTitle) controlsTitle.innerText = 'INPUT_MATRIX // DESKTOP';
-      const controlsNote = document.getElementById('infoControlsNote');
-      if (controlsNote) {
-        controlsNote.innerHTML = '💡 <strong>Soft Keys:</strong> Use the on-screen keypad or your keyboard. In touch games, click or swipe directly on the game screen.';
-      }
-    } else {
-      keys = [
-        { chip: 'D-pad', desc: 'Move / Navigate' },
-        { chip: 'OK button', desc: 'Confirm / Select' },
-        { chip: 'L button', desc: 'Left soft key' },
-        { chip: 'R button', desc: 'Right soft key' },
-        { chip: '0–9 / * / #', desc: 'Number and special keys' },
-        { chip: 'Tap screen', desc: 'Interact with touch games' },
-      ];
-      const controlsTitle = document.getElementById('infoControlsTitle');
-      if (controlsTitle) controlsTitle.innerText = 'INPUT_MATRIX // MOBILE';
-      const controlsNote = document.getElementById('infoControlsNote');
-      if (controlsNote) {
-        controlsNote.innerHTML = '📱 <strong>Soft Keys:</strong> Use L and R on the keypad. In touch games, tap or swipe directly on the game screen. Tap Keypad to show or hide the buttons.';
-      }
-    }
-
-    keys.forEach(({ chip, desc }) => {
-      const item = document.createElement('div');
-      item.className = 'info-key-item';
-      item.innerHTML = `<span class="info-key-desc">${desc}</span><span class="info-key-chip">${chip}</span>`;
-      grid.appendChild(item);
-    });
-  }
+  renderGameInput(input, platform);
 
   const infoModal = document.getElementById('infoModal');
   if (infoModal) {
