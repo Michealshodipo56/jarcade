@@ -144,7 +144,9 @@
 
   function mount() {
     const actions = document.createElement('div');
-    actions.className = 'adaptive-actions';
+    const mobileActions = document.getElementById('mobilePlayerActions');
+    const playerMenu = mobileActions?.closest('details');
+    actions.className = mobileActions ? 'adaptive-menu-controls' : 'adaptive-actions';
     actions.innerHTML = `
       <button type="button" aria-pressed="false">Keypad</button>
       <button type="button" aria-label="Rotate display clockwise" title="Rotate display clockwise">Rotate</button>`;
@@ -173,7 +175,9 @@
         <button type="button" data-code="-2" aria-label="Down">▼</button>
       </div>
       <div class="adaptive-numbers">${[...'123456789*0#'].map(key => `<button type="button" data-code="${key.charCodeAt(0)}">${key}</button>`).join('')}</div>`;
-    document.body.append(actions, keypad);
+    (mobileActions || document.body).append(actions);
+    document.body.append(keypad);
+    playerMenu?.addEventListener('toggle', () => { if (playerMenu.open) releaseAll(); });
 
     for (const button of keypad.querySelectorAll('button')) {
       const code = gameCode(Number(button.dataset.code));
@@ -194,7 +198,8 @@
     }
     window.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey ||
-        event.target.closest?.('button, select, input, textarea, [contenteditable="true"]') ||
+        event.target.closest?.('button, summary, select, input, textarea, [contenteditable="true"]') ||
+        playerMenu?.open ||
         document.querySelector('#igHelpModal.show')) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       const code = /^\d$/.test(key) ? key.charCodeAt(0) : sharedKeys[key];
