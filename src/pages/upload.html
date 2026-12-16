@@ -31,8 +31,8 @@
   <script src="jar-validator.js" defer></script>
   <script src="uploads.js?v=device-review" defer></script>
   <script src="social.js?v=report-review" defer></script>
-  <script src="upload-intake.js?v=upload-inspection" defer></script>
-  <script src="upload.js?v=upload-inspection" defer></script>
+  <script src="upload-intake.js?v=archive-playback" defer></script>
+  <script src="upload.js?v=archive-playback" defer></script>
   <link rel="stylesheet" href="player-pages.css">
   <link rel="stylesheet" href="upload.css?v=upload-inspection">
 </head>
@@ -116,6 +116,19 @@
             <div class="intake-preview-actions">
               <label for="uploadPreviewDevice">Preview layout</label>
               <select id="uploadPreviewDevice"><option value="mobile">Phone</option><option value="desktop">Desktop</option></select>
+              <label id="uploadScreenChoice" hidden>Screen size
+                <select id="uploadScreenOverride">
+                  <option value="">Automatic</option>
+                  <option value="size-128x160">128 × 160</option>
+                  <option value="size-176x208">176 × 208</option>
+                  <option value="size-240x320">240 × 320</option>
+                  <option value="size-320x240">320 × 240</option>
+                  <option value="size-240x400">240 × 400</option>
+                  <option value="size-360x640">360 × 640</option>
+                  <option value="size-480x800">480 × 800</option>
+                  <option value="size-800x480">800 × 480</option>
+                </select>
+              </label>
               <button type="button" class="intake-secondary" id="uploadRescan" hidden>Retry scan</button>
               <button type="button" class="intake-primary" id="uploadPreviewPlay" disabled>Play preview</button>
             </div>

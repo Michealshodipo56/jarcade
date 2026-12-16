@@ -76,3 +76,15 @@ test('the Ready to Publish launch can preview Avengers upright without changing 
   assert.equal(ready.startingRotation(ready.resolve().rotation), 270);
   assert.equal(player(query + '&defaultRotation=1', { rotation: 90 }).startingRotation(270), 270);
 });
+
+test('archive settings work without a size in the filename and overrule stale guesses once', () => {
+  const query = 'adaptive=1&archiveProfile=1&sourceJar=renamed.jar&localjar=upload-test.jar&canvasSize=size-480x800&archiveRotation=270&touch=1';
+  const upgraded = player(query, { rotation: 90, mode: 'keypad' });
+  assert.equal(upgraded.resolve().canvasSize, 'size-480x800');
+  assert.equal(upgraded.resolve().mode, 'touch');
+  assert.equal(upgraded.startingRotation(upgraded.resolve().rotation), 270);
+  assert.equal(player(query, { archiveProfile: 1, rotation: 90 }).startingRotation(270), 90);
+  const unknown = player('adaptive=1&archiveProfile=1&localjar=upload-other.jar&sourceJar=misleading_480x800.jar');
+  assert.equal(unknown.resolve().canvasSize, 'size-240x320');
+  assert.equal(unknown.resolve().rotation, 0);
+});

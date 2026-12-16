@@ -102,59 +102,45 @@
     if (view.getInt32(0, true) !== 67324752) {
       throw new Error('Not a valid .jar file');
     }
+    const minEOCD = Math.max(0, bytes.length - 65557);
     let eocd = bytes.length - 22;
-    while (eocd >= 0) {
-      if (bytes[eocd] === 80 && view.getInt32(eocd, true) === 101010256) break;
+    while (eocd >= minEOCD) {
+      if (bytes[eocd] === 80 && view.getUint32(eocd, true) === 101010256 && eocd + 22 + view.getUint16(eocd + 20, true) === bytes.length) break;
       eocd -= 1;
     }
-    if (eocd < 0) throw new Error('Not a valid .jar file');
+    if (eocd < minEOCD) throw new Error('Not a valid .jar file');
 
     const directory = Object.create(null);
-    let entries = view.getInt16(eocd + 8, true);
-    let pos = view.getInt32(eocd + 16, true);
+    let entries = view.getUint16(eocd + 10, true);
+    let pos = view.getUint32(eocd + 16, true);
+    if (entries > 12000 || pos > eocd) throw new Error('Archive directory exceeds inspection limits.');
     while (entries--) {
       if (view.getInt32(pos, true) !== 33639248) {
         throw new Error('Not a valid .jar file');
       }
-      const compression_method = view.getInt16(pos + 10, true);
-      const compressed_len = view.getInt32(pos + 20, true);
-      const uncompressed_len = view.getInt32(pos + 24, true);
-      const filename_len = view.getInt16(pos + 28, true);
-      const extra_len = view.getInt16(pos + 30, true);
-      const comment_len = view.getInt16(pos + 32, true);
-      const local_header_offset = view.getInt32(pos + 42, true);
+      const compression_method = view.getUint16(pos + 10, true);
+      const compressed_len = view.getUint32(pos + 20, true);
+      const uncompressed_len = view.getUint32(pos + 24, true);
+      const filename_len = view.getUint16(pos + 28, true);
+      const extra_len = view.getUint16(pos + 30, true);
+      const comment_len = view.getUint16(pos + 32, true);
+      const local_header_offset = view.getUint32(pos + 42, true);
       pos += 46;
       let filename = '';
       for (let n = 0; n < filename_len; n += 1) {
         filename += String.fromCharCode(bytes[pos + n]);
       }
       pos += filename_len;
-      const local_extra_len = view.getInt16(local_header_offset + 28, true);
-      const data_offset = local_header_offset + 30 + filename_len + local_extra_len;
-      const compressed_data = new Uint8Array(compressed_len);
-      compressed_data.set(new Uint8Array(buffer, data_offset, compressed_len));
+      if (view.getUint32(local_header_offset, true) !== 67324752) throw new Error('Not a valid .jar entry.');
+      const local_extra_len = view.getUint16(local_header_offset + 28, true);
+      const local_name_len = view.getUint16(local_header_offset + 26, true);
+      const data_offset = local_header_offset + 30 + local_name_len + local_extra_len;
+      if (data_offset + compressed_len > eocd) throw new Error('Archive entry extends beyond its data.');
+      const compressed_data = new Uint8Array(buffer, data_offset, compressed_len);
       directory[filename] = { compression_method, compressed_data, uncompressed_len };
       pos += extra_len + comment_len;
     }
     return directory;
-  }
-
-  async function inflateRaw(bytes) {
-    if (typeof DecompressionStream === 'undefined') return null;
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-
-  async function zipEntryText(entry) {
-    if (!entry) return '';
-    let data = entry.compressed_data;
-    if (entry.compression_method === 8) {
-      data = await inflateRaw(data);
-      if (!data) return '';
-    } else if (entry.compression_method !== 0) {
-      return '';
-    }
-    return new TextDecoder('utf-8').decode(data);
   }
 
   function manifestEntry(directory) {
@@ -163,45 +149,47 @@
       || keys.find((k) => /MANIFEST\.MF$/i.test(k));
   }
 
-  async function readPlaybackMetadata(directory) {
-    const output = { sizeKey: '', touch: null };
-    try {
-      const key = manifestEntry(directory);
-      const raw = await zipEntryText(directory[key]);
-      const tags = new Map();
-      for (const row of raw.replace(/\r\n|\r/g, '\n').replace(/\n /g, '').split('\n')) {
-        const colon = row.indexOf(':');
-        if (colon !== -1) tags.set(row.slice(0, colon).toLowerCase(), row.slice(colon + 1).trim());
-      }
-      const lcdWidth = tags.get('lge-midlet-targetlcd-width');
-      const lcdHeight = tags.get('lge-midlet-targetlcd-height');
-      const dimensions = (value) => {
-        const parts = String(value || '').trim().match(/^(\d+)\s*[x,]\s*(\d+)$/i)?.slice(1).map(Number);
-        return parts?.every(n => n >= 64 && n <= 2048) ? parts.join('x') : '';
-      };
-      // A repacked upload's declared display beats a resolution in its filename.
-      output.sizeKey = dimensions(tags.get('nokia-midlet-original-display-size'))
-        || dimensions(lcdWidth && lcdHeight && (lcdWidth + 'x' + lcdHeight))
-        || dimensions(tags.get('nokia-midlet-target-display-size'));
-      const touch = tags.get('midlet-touch-support')?.toLowerCase();
-      if (['true', 'yes', '1'].includes(touch)) output.touch = true;
-      if (['false', 'no', '0'].includes(touch)) output.touch = false;
-    } catch {
-      // Unknown metadata is safe: use the shared player's ordinary keypad default.
+  async function boundedZipEntry(entry, limit) {
+    if (!entry || entry.uncompressed_len < 0 || entry.uncompressed_len > limit) throw new Error('Entry exceeds inspection limits.');
+    if (entry.compression_method === 0) {
+      if (entry.compressed_data.length !== entry.uncompressed_len) throw new Error('Invalid archive entry length.');
+      return entry.compressed_data;
     }
-    return output;
+    if (entry.compression_method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('Entry cannot be inspected.');
+    const reader = new Blob([entry.compressed_data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const bytes = new Uint8Array(entry.uncompressed_len);
+    let offset = 0;
+    let complete = false;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) { complete = true; break; }
+        if (offset + value.length > bytes.length) throw new Error('Invalid inflated entry length.');
+        bytes.set(value, offset);
+        offset += value.length;
+      }
+    } finally {
+      if (!complete) await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+    if (offset !== bytes.length) throw new Error('Truncated archive entry.');
+    return bytes;
   }
 
-  function uploadTouch(declared, stored, sourceJar) {
-    // Older uploads stored false even when the player never asked about touch.
-    if (declared === true || stored === true) return true;
-    if (declared === false) return false;
-    const sourceName = String(sourceJar || '').replace(/^.*[/\\]/, '').toLowerCase();
-    const known = window.JarcadePublished?.find?.(sourceName);
-    if (sourceName && String(known?.jar || '').toLowerCase() === sourceName && typeof known.touch === 'boolean') {
-      return known.touch;
-    }
-    return stored === false ? false : null;
+  const playbackInspection = new WeakMap();
+  function inspectPlayback(file, archive) {
+    if (playbackInspection.has(file)) return playbackInspection.get(file);
+    const result = (async () => {
+      const buffer = archive || await file.arrayBuffer();
+      return window.JarcadeUploadPlayback.detect(buffer, parseZipDirectory(buffer), boundedZipEntry);
+    })();
+    playbackInspection.set(file, result);
+    return result;
+  }
+
+  function uploadTouch(detected, stored) {
+    // A verified build or the original archive wins over stale upload metadata.
+    return typeof detected === 'boolean' ? detected : typeof stored === 'boolean' ? stored : null;
   }
 
   async function extractIconFromJar(buffer) {
@@ -213,7 +201,7 @@
       let iconPath = '';
       const manifestKey = manifestEntry(directory);
       if (manifestKey) {
-        const text = await zipEntryText(directory[manifestKey]);
+        const text = new TextDecoder().decode(await boundedZipEntry(directory[manifestKey], 65536));
         const match = text.match(/MIDlet-(?:Icon|1):\s*([^,\r\n]+)/i);
         if (match && match[1]) {
           let raw = match[1].trim();
@@ -239,15 +227,7 @@
 
       if (!targetKey || !directory[targetKey]) return '';
 
-      const entry = directory[targetKey];
-      let data = entry.compressed_data;
-      if (entry.compression_method === 8) {
-        data = await inflateRaw(data);
-        if (!data) return '';
-      } else if (entry.compression_method !== 0) {
-        return '';
-      }
-
+      const data = await boundedZipEntry(directory[targetKey], 2 * 1024 * 1024);
       const mime = /\.jpe?g$/i.test(targetKey) ? 'image/jpeg' : /\.gif$/i.test(targetKey) ? 'image/gif' : 'image/png';
       const blob = new Blob([data], { type: mime });
       return new Promise((resolve) => {
@@ -490,6 +470,7 @@
     let canvasSize = game.canvasSize || '';
     let touch = typeof game.touch === 'boolean' ? game.touch : null;
     let thumbnail = game.thumbnail || '';
+    let inferredTitle = '';
 
     if (file) {
       /* ── Deep JAR validation (extension, size, ZIP structure, threats, manifest) */
@@ -504,10 +485,6 @@
           result.warnings.forEach(w => console.warn('[JarcadeUpload]', w));
         }
 
-        // Auto-fill game name from manifest if blank
-        if (!game.name && result.manifest?.['MIDlet-Name']) {
-          game.name = result.manifest['MIDlet-Name'];
-        }
       } else {
         // Fallback: basic size + magic bytes checks if validator not loaded
         const limit = (window.JarcadeStorage?.maxUploadBytes?.()) || (15 * 1024 * 1024);
@@ -524,10 +501,12 @@
       /* ── Read full buffer for canvas-size detection and icon extraction ── */
       try {
         const buffer = await file.arrayBuffer();
-        const metadata = await readPlaybackMetadata(parseZipDirectory(buffer));
-        const sizeKey = metadata.sizeKey || window.JarcadeDisplayProfiles?.parseSize(canvasSize, game.fileName || file.name);
-        if (sizeKey) canvasSize = `size-${sizeKey}`;
-        touch = uploadTouch(metadata.touch, touch, game.fileName || file.name);
+        const metadata = await inspectPlayback(file, buffer);
+        if (metadata.sizeKey) canvasSize = 'size-' + metadata.sizeKey;
+        touch = uploadTouch(metadata.touch, touch);
+        const tags = new Map(Object.entries(metadata.manifest || {}).map(([key, value]) => [key.toLowerCase(), value]));
+        inferredTitle = tags.get('midlet-name') || tags.get('midlet-1')?.split(',')[0] || '';
+
         if (!thumbnail) {
           thumbnail = await extractIconFromJar(buffer);
         }
@@ -536,8 +515,14 @@
       }
     }
 
+    let title = String(game.name || inferredTitle || file?.name.replace(/\.jar$/i, '').replace(/\s*\(\d{2,4}\s*[x×]\s*\d{2,4}\)/ig, '').replace(/\b\d{2,4}\s*[x×]\s*\d{2,4}\b/ig, '') || 'Untitled Game')
+      .replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled Game';
+    if (!game.name) {
+      const encoder = new TextEncoder();
+      while (encoder.encode(title).length > 60) title = Array.from(title).slice(0, -1).join('');
+    }
     const payload = {
-      name: String(game.name || 'Untitled Game').trim(),
+      name: title,
       category: game.category || 'general',
       description: String(game.description || '').trim(),
       fileName: game.fileName || file?.name || '',
@@ -783,11 +768,15 @@
       const resolvedJarName = options.jarName || jarStoreName(id);
       const sourceJar = game?.fileName || options.fileName || resolvedJarName;
       const directory = parseZipDirectory(buffer);
-      const metadata = await readPlaybackMetadata(directory);
-      const sizeKey = window.JarcadeDisplayProfiles?.parseSize(options.canvasSize)
-        || metadata.sizeKey || window.JarcadeDisplayProfiles?.parseSize(game?.canvasSize, sourceJar);
-      const canvasSize = sizeKey ? `size-${sizeKey}` : (options.canvasSize || game?.canvasSize || '');
-      const touch = uploadTouch(metadata.touch, game?.touch, sourceJar);
+      const metadata = await window.JarcadeUploadPlayback.detect(buffer, directory, boundedZipEntry);
+      // This existing Test Lab upload was verified upright by its stored upload ID.
+      // Other editions sharing its title or MIDlet class don't inherit the fix.
+      const reviewedDieHard = id === '054cedd1-c50b-400c-aa42-de2556dcbe58' && metadata.midlet === 'GloftDIH5';
+      const sizeKey = window.JarcadeUploadPlayback.sizeKey(options.canvasSize)
+        || (reviewedDieHard ? '480x800' : metadata.sizeKey) || window.JarcadeUploadPlayback.sizeKey(game?.canvasSize);
+      const canvasSize = sizeKey ? 'size-' + sizeKey : '';
+      const touch = uploadTouch(metadata.touch, game?.touch);
+      const archiveRotation = reviewedDieHard ? 270 : metadata.rotation;
       await installIntoEmulator(resolvedJarName, buffer, directory);
       if (overlay) {
         overlay.classList.remove('active');
@@ -802,7 +791,7 @@
           description: game?.description,
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
-          canvasSize,
+          canvasSize, archiveProfile: true, archiveRotation,
           platform: game?.platform || '',
           devices: game?.devices || null,
           touch,
@@ -814,7 +803,7 @@
         return;
       }
       const sharedLaunch = window.JarcadeLauncher?.playerUrl?.({
-        platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, adaptive: options.adaptive,
+        platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, archiveProfile: true, archiveRotation, adaptive: options.adaptive,
       });
       if (sharedLaunch) {
         window.location.assign(sharedLaunch.href);
@@ -830,6 +819,8 @@
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       if (options.adaptive !== false) {
         playUrl += '&adaptive=1';
+        playUrl += '&archiveProfile=1';
+        if ([0, 90, 180, 270].includes(archiveRotation)) playUrl += '&archiveRotation=' + archiveRotation;
         if (typeof touch === 'boolean') playUrl += touch ? '&touch=1' : '&touch=0';
       }
       const launchUrl = new URL(playUrl, window.location.href);
@@ -879,6 +870,7 @@
     getByCategory,
     addUpload,
     scanUpload,
+    inspectPlayback,
     removeUpload,
     syncFromServer,
     categoryLabel,

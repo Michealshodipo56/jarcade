@@ -35,12 +35,17 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     const sharedLaunch = window.JarcadeLauncher?.playerUrl?.({
       platform, sourceJar, canvasSize, midlet: className, storageProfile,
       localJar: legacyParams.get('localjar'), jarPath: legacyParams.get('jars'),
-      touch: currentPendingGame?.touch,
+      touch: currentPendingGame?.touch, archiveProfile: currentPendingGame?.archiveProfile,
+      archiveRotation: currentPendingGame?.archiveRotation,
     });
     if (sharedLaunch) return sharedLaunch.href;
     let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(storageProfile)}`;
     href += '&adaptive=1';
     if (typeof currentPendingGame?.touch === 'boolean') href += currentPendingGame.touch ? '&touch=1' : '&touch=0';
+    if (isLocalJar && currentPendingGame?.archiveProfile) {
+      href += '&archiveProfile=1';
+      if ([0, 90, 180, 270].includes(currentPendingGame.archiveRotation)) href += '&archiveRotation=' + currentPendingGame.archiveRotation;
+    }
     if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;
     if (profile.rotate) href += `&rotate=${encodeURIComponent(profile.rotate)}`;
     const launchUrl = new URL(href, window.location.href);
@@ -1124,8 +1129,8 @@ function openUploadedGame(meta) {
   };
   const desktop = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'desktop' });
   const mobile = window.JarcadeDisplayProfiles?.resolve({ ...hints, platform: 'mobile' });
-  const canvasSize = desktop?.canvasSize || meta.canvasSize || 'size-no';
-  const mobileCanvasSize = mobile?.canvasSize || canvasSize;
+  const canvasSize = meta.archiveProfile ? (meta.canvasSize || 'size-no') : (desktop?.canvasSize || meta.canvasSize || 'size-no');
+  const mobileCanvasSize = meta.archiveProfile ? canvasSize : (mobile?.canvasSize || canvasSize);
 
   currentPendingGame = {
     jar: meta.jarName,
@@ -1136,6 +1141,7 @@ function openUploadedGame(meta) {
     mobileClassName: '',
     mobileCanvasSize,
     localJar: true,
+    archiveProfile: meta.archiveProfile, archiveRotation: meta.archiveRotation,
     uploadId: meta.uploadId || '',
     developer: meta.developer || '',
     title: meta.name || 'Uploaded game',

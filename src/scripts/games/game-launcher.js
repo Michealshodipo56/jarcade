@@ -172,6 +172,13 @@
       if (canvasSize) params.set('canvasSize', canvasSize);
       params.set('gameresize', 'resize-1');
     }
+    if (localJar && opts.archiveProfile === true && opts.adaptive !== false) {
+      params.set('archiveProfile', '1');
+      params.delete('rotate');
+      if ([0, 90, 180, 270].includes(opts.archiveRotation)) params.set('archiveRotation', String(opts.archiveRotation));
+      if (/^size-\d+x\d+$/.test(canvasSize || '')) params.set('canvasSize', canvasSize);
+      else params.delete('canvasSize');
+    }
     profiles?.applyPlayerPreferences(params, platform);
     return url;
   }

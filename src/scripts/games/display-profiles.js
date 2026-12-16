@@ -422,6 +422,7 @@
     const url = new URL(window.location.href);
     const params = url.searchParams;
     if (!params.get('jars') && !params.get('localjar') && !params.get('sourceJar')) return null;
+    if (params.get('localjar') && params.get('adaptive') === '1' && params.get('archiveProfile') === '1') return null;
 
     const jar = params.get('sourceJar') || params.get('localjar') || params.get('jars') || '';
     const profile = resolve({

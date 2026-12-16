@@ -217,13 +217,15 @@
   }
 
   function testCard(game, expanded, reports = []) {
+    const derivedName = String(game.fileName || '').replace(/\.jar$/i, '');
+    const displayName = game.name === derivedName ? derivedName.replace(/\s+\(\d{2,4}\s*[x×]\s*\d{2,4}\)$/i, '') : game.name;
     const thumbnail = game.thumbnail
       ? (game.source === 'Registry' ? new URL(game.thumbnail, location.origin + '/').href : window.JarcadeStorage.resolveUrl(game.thumbnail))
       : '/images/logo.webp';
     return `<article class="panel test-card">
       <div class="test-card-header">
         <img class="cover" src="${escape(thumbnail)}" alt="" loading="lazy">
-        <div><h3>${escape(game.name)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
+        <div><h3>${escape(displayName)}</h3><small class="muted">${escape(game.fileName)} · ${size(game.fileSize)}</small></div>
         <div class="row-actions">${game.quarantined ? '<span class="muted">Playback on hold</span>' : testPlayButton(game)}
         </div>
       </div>
@@ -261,10 +263,7 @@
         drop.setAttribute('aria-busy', 'true');
         message('Uploading ' + file.name + '…');
         try {
-          let name = file.name.replace(/\.jar$/i, '').trim() || 'Untitled game';
-          const encoder = new TextEncoder();
-          while (encoder.encode(name).length > 60) name = name.slice(0, -1);
-          const game = await window.JarcadeUploads.addUpload({ name, category: 'arcade' }, file);
+          const game = await window.JarcadeUploads.addUpload({ category: 'arcade' }, file);
           state.uploads = [{ ...game, status: 'pending' }, ...state.uploads.filter(item => item.id !== game.id)];
           if (state.view === 'test') render();
           message(game.name + ' is ready for testing.');

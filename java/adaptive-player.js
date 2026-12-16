@@ -3,6 +3,8 @@
 
   const params = new URLSearchParams(window.location.search);
   const enabled = params.get('adaptive') === '1';
+  const archiveLaunch = params.has('localjar') && params.get('archiveProfile') === '1';
+  const archiveRotation = params.has('archiveRotation') ? Number(params.get('archiveRotation')) : null;
   const rotations = [0, 90, 180, 270];
   const sharedKeys = {
     ArrowUp: -1, ArrowDown: -2, ArrowLeft: -3, ArrowRight: -4, Enter: -5,
@@ -30,7 +32,7 @@
 
   function resolve(manifest = {}) {
     const jar = params.get('sourceJar') || params.get('jars') || params.get('localjar');
-    const profile = window.JarcadeDisplayProfiles.resolve({ jar, platform: window.JarcadeDisplayProfiles.currentPlatform() });
+    const profile = archiveLaunch ? {} : window.JarcadeDisplayProfiles.resolve({ jar, platform: window.JarcadeDisplayProfiles.currentPlatform() });
     const tags = new Map(Object.entries(manifest).map(([name, value]) => [name.toLowerCase(), value]));
     const lcdWidth = tags.get('lge-midlet-targetlcd-width');
     const lcdHeight = tags.get('lge-midlet-targetlcd-height');
@@ -40,12 +42,12 @@
       tags.get('nokia-midlet-original-display-size'),
       lcdWidth && lcdHeight && lcdWidth + 'x' + lcdHeight,
       tags.get('nokia-midlet-target-display-size'),
-      jar,
+      !archiveLaunch && jar,
     ) || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
     const touch = params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
     return {
       canvasSize,
-      rotation: profile.overridden ? profile.rotate || 0 : 0,
+      rotation: archiveLaunch && rotations.includes(archiveRotation) ? archiveRotation : profile.overridden ? profile.rotate || 0 : 0,
       mode: touch === '1' ? 'touch' : 'keypad',
     };
   }
@@ -106,7 +108,7 @@
 
   function startingRotation(profileRotation) {
     // A specific QA launch can show the default instead of a previous manual setting.
-    return params.get('defaultRotation') !== '1' && rotations.includes(saved.rotation)
+    return (archiveLaunch && saved.archiveProfile !== 1 ? false : params.get('defaultRotation') !== '1') && rotations.includes(saved.rotation)
       ? saved.rotation
       : profileRotation;
   }
@@ -115,7 +117,7 @@
     if (!enabled) return;
     const profile = resolve(manifest);
     rotation = startingRotation(profile.rotation);
-    mode = ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
+    mode = (!archiveLaunch || saved.archiveProfile === 1) && ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
     document.body.dataset.adaptivePlayer = '1';
     if (!keypad) mount();
     render();
@@ -132,6 +134,7 @@
   }
 
   function save(preference, value) {
+    if (archiveLaunch && saved.archiveProfile !== 1) saved = { archiveProfile: 1 };
     saved[preference] = value;
     if (storageId) {
       try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Storage is optional. */ }

@@ -65,7 +65,12 @@
 
   function applySuggestions(result, file) {
     const data = window.JarcadeUploadIntake.suggest(result.manifest, file.name,
-      window.JarcadePublished, window.JarcadeDisplayProfiles, inferPlatform());
+      window.JarcadePublished);
+    data.canvasSize = result.sizeKey ? 'size-' + result.sizeKey : '';
+    data.sizeSource = result.sizeSource;
+    data.touch = result.touch;
+    data.rotation = result.rotation;
+    data.playable = !!result.midlet;
     for (const id of draftFields) {
       const field = $(id);
       if (written.has(id) || (field.value && field.value !== autoValues.get(id))) continue;
@@ -80,10 +85,11 @@
     const box = $('uploadInspection');
     box.hidden = !selectedFile || !metadata;
     if (box.hidden) return;
-    const display = metadata.canvasSize ? metadata.canvasSize.slice(5).replace('x', ' × ') : 'Automatic';
-    $('detectedSize').textContent = display;
-    $('detectedSource').textContent = metadata.sizeSource;
-    $('detectedInput').textContent = metadata.touch === true ? 'Touch' : metadata.touch === false ? 'Keypad' : 'Keypad unless the game declares touch';
+    $('uploadScreenChoice').hidden = !!metadata.canvasSize;
+    const chosenSize = metadata.canvasSize || $('uploadScreenOverride').value;
+    $('detectedSize').textContent = chosenSize ? chosenSize.slice(5).replace('x', ' × ') : 'Automatic';
+    $('detectedSource').textContent = !metadata.canvasSize && chosenSize ? 'Selected for this upload' : metadata.sizeSource;
+    $('detectedInput').textContent = metadata.touch === true ? 'Touch' : metadata.touch === false ? 'Keypad' : 'Automatic · verify in preview';
     $('uploadPreviewPlay').disabled = scan.state !== 'clean' || !metadata.playable;
     $('uploadRescan').hidden = scan.state !== 'offline';
     $('uploadScanStatus').textContent = scan.state === 'scanning' ? 'Checking with the server…'
@@ -146,8 +152,8 @@
       previewId = temp;
       const platform = $('uploadPreviewDevice').value;
       const target = window.JarcadeLauncher.playerUrl({
-        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize,
-        touch: metadata.touch, storageProfile: 'upload-preview',
+        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize || $('uploadScreenOverride').value,
+        touch: metadata.touch, archiveProfile: true, archiveRotation: metadata.rotation, storageProfile: 'upload-preview',
       });
       target.searchParams.delete('fit');
       target.searchParams.set('uploadPreview', '1');
@@ -182,8 +188,9 @@
       if (!window.JarcadeJarValidator?.validateJar) throw new Error('The file checker did not load. Refresh and try again.');
       const result = await window.JarcadeJarValidator.validateJar(file);
       if (!result.valid) throw new Error(result.error || 'This is not a valid JAR.');
+      const playback = await window.JarcadeUploads.inspectPlayback(file);
       selectedFile = file;
-      metadata = applySuggestions(result, file);
+      metadata = applySuggestions(playback, file);
       $('fileName').textContent = file.name;
       $('fileSize').textContent = humanSize(file.size);
       $('dropDefault').classList.add('hidden');
@@ -205,6 +212,7 @@
     scanController = null;
     selectedFile = null;
     metadata = null;
+    $('uploadScreenOverride').value = '';
     scan = { state: 'idle' };
     closePreview();
     $('gameFile').value = '';
@@ -457,7 +465,7 @@
           description,
           fileName: selectedFile.name,
           fileSize: selectedFile.size,
-          canvasSize: metadata?.canvasSize || '',
+          canvasSize: metadata?.canvasSize || $('uploadScreenOverride').value,
           touch: metadata?.touch ?? null,
           thumbnail: thumbnailDataUrl,
         }, selectedFile);
@@ -487,6 +495,7 @@
       $(id).addEventListener('change', () => written.add(id));
     }
     $('uploadPreviewDevice').value = inferPlatform();
+    $('uploadScreenOverride').addEventListener('change', renderInspection);
     $('uploadPreviewPlay').addEventListener('click', previewSelected);
     $('uploadPreviewClose').addEventListener('click', () => {
       closePreview();
