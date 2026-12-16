@@ -317,7 +317,8 @@
       status: normalizeStatus(g.status || 'pending'),
       platform: g.platform || '',
       devices: g.platform === 'both' ? ['mobile', 'desktop'] : g.platform === 'desktop' ? ['desktop'] : Array.isArray(g.devices) ? g.devices : [],
-      touch: g.platform === 'both' ? true : g.platform === 'desktop' ? false : typeof g.touch === 'boolean' ? g.touch : null,
+      touch: typeof g.touch === 'boolean' ? g.touch : null,
+      developer: g.developer || '',
       controls: Array.isArray(g.controls) ? g.controls : [],
       rejectionReason: g.rejectionReason || g.rejection_reason || '',
       owner: userId ? `user-${userId}` : 'guest',
@@ -738,6 +739,7 @@
           devices: game?.devices || null,
           touch: typeof game?.touch === 'boolean' ? game.touch : null,
           controls: Array.isArray(game?.controls) ? game.controls : [],
+          developer: game?.developer || '',
           storageUrl: game?.storageUrl || '',
           storageKey: game?.storageKey || '',
         });
