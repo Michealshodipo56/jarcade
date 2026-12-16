@@ -1,0 +1,50 @@
+dialog.player-guide {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid #473a2c;
+  border-radius: 20px;
+  color: #f8f3ed;
+  background: #191616;
+  box-shadow: 0 22px 65px #0009;
+  font: 400 15px/1.45 system-ui, sans-serif;
+  overflow: hidden;
+  color-scheme: dark;
+}
+dialog.player-guide[open] { display: flex; flex-direction: column; }
+dialog.player-guide::backdrop { background: #090707b8; }
+.player-guide [hidden] { display: none !important; }
+.player-guide-header, .player-guide-body, .player-guide-footer { padding-inline: clamp(16px, 5vw, 24px); }
+.player-guide-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px 12px; }
+.player-guide .player-guide-label { margin: 0 0 4px; color: #ffc16b; font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.player-guide h2 { margin: 0; color: inherit; font: 700 24px/1.15 system-ui, sans-serif; letter-spacing: -.025em; }
+.player-guide-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.player-guide-body p { margin: 0 0 12px; font: inherit; }
+.player-guide-body .player-guide-intro { color: #ded3c8; }
+.player-guide-body .player-guide-tip { border-inline-start: 2px solid #ffc16b; padding-inline-start: 10px; color: #ffdbab; font-size: 13px; }
+.player-guide-body .player-guide-switch { margin: 13px 0 3px; color: #cfc1b4; font-size: 13px; }
+.player-guide-keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 10px; align-items: start; margin: 0; }
+.player-guide-keys dt, .player-guide-keys dd { box-sizing: border-box; margin: 0; padding-block: 7px; min-height: 37px; font-size: 13px; }
+.player-guide-keys dd { align-self: stretch; border-bottom: 1px solid #382e27; color: #e9e0d7; }
+.player-guide-keys dd:last-child { border: none; }
+.player-guide-keys kbd { display: inline-block; border: 1px solid #644b32; border-radius: 6px; padding: 2px 6px; color: #ffdfb4; background: #2f251c; font: 650 11px/1.35 system-ui, sans-serif; }
+.player-guide-footer { padding-block: 12px 16px; }
+.player-guide button { margin: 0; min-height: 44px; border: 1px solid #544639; border-radius: 9px; cursor: pointer; font: 700 14px/1.2 system-ui, sans-serif; }
+.player-guide .player-guide-close { min-width: 44px; padding: 0; color: #f9eee4; background: #2b2421; font-size: 23px; border-radius: 50%; }
+.player-guide .player-guide-return { width: 100%; background: #ffc16b; color: #271909; border-color: transparent; }
+.player-guide button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 560px) and (orientation: portrait) {
+  dialog.player-guide { width: min(28rem, calc(100% - 16px)); margin: auto auto max(8px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 430px) {
+  .player-guide-header { padding-block: 8px; }
+  .player-guide-footer { padding-block: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.player-guide[open] { animation: player-guide-enter .16s ease-out; }
+  @keyframes player-guide-enter { from { opacity: 0; transform: translateY(6px); } }
+}

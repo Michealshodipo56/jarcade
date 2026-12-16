@@ -70,8 +70,12 @@
     return { x: Math.min(width - 1, Math.floor(x * width)), y: Math.min(height - 1, Math.floor(y * height)) };
   }
 
+  const inputJar = params.get('sourceJar') || params.get('jars') || params.get('localjar') || '';
+  // The catalog Diamond Rush build polls keypad state: a quick down/up can land
+  // between two polls. Keep a tap visible briefly without changing longer holds.
+  const minimumKeypressMs = /(?:^|[\/])Diamond_Rush\.jar(?:$|[?#])/i.test(inputJar) ? 120 : 0;
   const legacyNumericDpad = /(?:^|[\/])ultimate_street_foot_320x240_187329\.jar(?:$|[?#])/i
-    .test(params.get('sourceJar') || params.get('jars') || params.get('localjar') || '');
+    .test(inputJar);
   const numericDpad = { '-1': 50, '-2': 56, '-3': 52, '-4': 54, '-5': 53 };
   const gameCode = code => legacyNumericDpad ? (numericDpad[code] ?? code) : code;
   let mode;
@@ -136,19 +140,37 @@
   }
 
   function press(source, code) {
-    if (held.has(source) || !window.MIDP) return;
-    if (![...held.values()].includes(code)) window.MIDP.sendKeyPress(code);
-    held.set(source, code);
+    if (!window.MIDP) return;
+    const active = held.get(source);
+    if (active) {
+      if (active.timer === undefined) return;
+      if (active.code === code) {
+        clearTimeout(active.timer);
+        active.timer = undefined;
+        active.startedAt = performance.now();
+        return;
+      }
+      release(source, true);
+    }
+    if (![...held.values()].some(key => key.code === code)) window.MIDP.sendKeyPress(code);
+    held.set(source, { code, startedAt: performance.now(), timer: undefined });
   }
 
-  function release(source) {
-    const code = held.get(source);
-    if (!held.delete(source)) return;
-    if (![...held.values()].includes(code)) window.MIDP.sendKeyRelease(code);
+  function release(source, immediate = false) {
+    const active = held.get(source);
+    if (!active) return;
+    const remaining = minimumKeypressMs - (performance.now() - active.startedAt);
+    if (!immediate && remaining > 0) {
+      if (active.timer === undefined) active.timer = setTimeout(() => release(source, true), remaining);
+      return;
+    }
+    clearTimeout(active.timer);
+    held.delete(source);
+    if (![...held.values()].some(key => key.code === active.code)) window.MIDP.sendKeyRelease(active.code);
   }
 
   function releaseAll() {
-    for (const source of held.keys()) release(source);
+    for (const source of held.keys()) release(source, true);
   }
 
   function mount() {
@@ -196,9 +218,12 @@
         button.setPointerCapture(event.pointerId);
         press('pointer:' + event.pointerId, code);
       });
-      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        button.addEventListener(type, event => release('pointer:' + event.pointerId));
-      }
+      button.addEventListener('pointerup', event => release('pointer:' + event.pointerId));
+      button.addEventListener('pointercancel', event => release('pointer:' + event.pointerId, true));
+      button.addEventListener('lostpointercapture', event => {
+        const source = 'pointer:' + event.pointerId;
+        if (held.get(source)?.timer === undefined) release(source, true);
+      });
       button.addEventListener('click', event => {
         if (event.detail !== 0 || event.pointerType) return;
         press(button, code);
@@ -217,6 +242,7 @@
       press(event.code || event.key, gameCode(code));
     });
     window.addEventListener('keyup', event => release(event.code || event.key));
+    window.addEventListener('jarcade:help-open', releaseAll);
     window.addEventListener('blur', releaseAll);
     window.addEventListener('pagehide', releaseAll);
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });

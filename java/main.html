@@ -167,187 +167,13 @@
       display: none !important;
     }
 
-    /* === In-game Help Modal === */
-    .ig-modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.88);
-      backdrop-filter: blur(14px);
-      z-index: 9999;
-      justify-content: center;
-      align-items: center;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .ig-modal-overlay.show {
-      display: flex !important;
-      opacity: 1;
-    }
-
-    .ig-modal {
-      background: linear-gradient(145deg, rgba(18, 18, 28, 0.98), rgba(8, 8, 16, 0.99));
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 20px;
-      max-width: 560px;
-      width: 92vw;
-      max-height: 88vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04);
-      transform: translateY(20px) scale(0.96);
-      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .ig-modal-overlay.show .ig-modal {
-      transform: translateY(0) scale(1);
-    }
-
-    .ig-modal-header {
-      padding: 20px 22px 14px;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
-
-    .ig-modal-header h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 900;
-      color: #ffcc00;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      font-family: 'Arial Black', Arial, sans-serif;
-    }
-
-    .ig-modal-close {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 50%;
-      width: 32px;
-      height: 32px;
-      color: rgba(255,255,255,0.7);
-      font-size: 16px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      padding: 0;
-      line-height: 1;
-    }
-
-    .ig-modal-close:hover {
-      background: rgba(255,60,60,0.6);
-      color: #fff;
-    }
-
-    .ig-modal-body {
-      overflow-y: auto;
-      padding: 18px 22px 22px;
-      scrollbar-width: thin;
-      scrollbar-color: #333 transparent;
-    }
-
-    .ig-modal-body::-webkit-scrollbar { width: 4px; }
-    .ig-modal-body::-webkit-scrollbar-track { background: transparent; }
-    .ig-modal-body::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-
-    .ig-section-label {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #ffcc00;
-      margin: 0 0 12px;
-      font-family: 'Arial Black', Arial, sans-serif;
-    }
-
-    .ig-key-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .ig-key-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 9px;
-    }
-
-    .ig-key-chip {
-      background: rgba(255,204,0,0.1);
-      border: 1px solid rgba(255,204,0,0.4);
-      border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 11px;
-      font-weight: 800;
-      color: #ffcc00;
-      white-space: nowrap;
-      font-family: 'Courier New', monospace;
-      flex-shrink: 0;
-    }
-
-    .ig-key-desc {
-      font-size: 13px;
-      color: #ddd7cb;
-      line-height: 1.45;
-    }
-
-    .ig-note {
-      font-size: 12px;
-      color: rgba(255,255,255,0.38);
-      font-style: italic;
-      line-height: 1.6;
-      margin: 0;
-      padding: 12px 14px;
-      background: rgba(255,255,255,0.03);
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.05);
-    }
-
-    .ig-modal-footer {
-      padding: 14px 22px;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      display: flex;
-      justify-content: flex-end;
-      flex-shrink: 0;
-    }
-
-    .ig-close-btn {
-      padding: 11px 28px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 10px;
-      color: rgba(255,255,255,0.8);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      font-family: 'Arial Black', Arial, sans-serif;
-    }
-
-    .ig-close-btn:hover {
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      border-color: rgba(255,255,255,0.3);
-    }
   </style>
 
   <link rel="stylesheet" href="adaptive-player.css?v=player-header">
+  <link rel="stylesheet" href="player-guide.css?v=1">
+  <script src="player-guide.js?v=1" defer></script>
   <script src="../display-profiles.js?v=player-header"></script>
-  <script src="adaptive-player.js?v=player-header"></script>
+  <script src="adaptive-player.js?v=diamond-tap-guide"></script>
   <script>
     window.addEventListener("load", () => {
       if (window.JarcadeAdaptivePlayer.enabled) return;
@@ -364,7 +190,7 @@
     <button type="button" class="player-header-button" data-preview-exit onclick="history.back()"><span aria-hidden="true">‹</span> Exit</button>
     <div class="player-header-actions" id="desktopPlayerActions"></div>
     <div class="player-header-tools">
-      <button type="button" class="player-header-icon" id="playerHelp" aria-label="Game help" title="Game help" aria-controls="igHelpModal" onclick="openHelpModal()">?</button>
+      <button type="button" class="player-header-icon" id="playerHelp" aria-label="Game help" title="Game help" aria-haspopup="dialog" aria-controls="igHelpModal">?</button>
       <button type="button" class="player-header-icon" id="playerFullscreen" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path class="player-expand" d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/>
@@ -381,45 +207,24 @@
   <!-- Right soft key button (R) -->
   <button id="btn-right" class="edge-btn" title="Right Soft Key">R</button>
 
-  <!-- In-Game Help Modal -->
-  <div id="igHelpModal" class="ig-modal-overlay">
-    <div class="ig-modal">
-      <div class="ig-modal-header">
-        <h2>&#127918; How to Play</h2>
-        <button class="ig-modal-close" onclick="closeHelpModal()">&#x2715;</button>
+  <dialog id="igHelpModal" class="player-guide" aria-labelledby="playerGuideTitle">
+    <header class="player-guide-header">
+      <div>
+        <p class="player-guide-label" id="playerGuideMode"></p>
+        <h2 id="playerGuideTitle">Game controls</h2>
       </div>
-      <div class="ig-modal-body">
-
-        <p class="ig-section-label">&#128421; Desktop Keyboard Controls</p>
-        <div class="ig-key-grid">
-          <div class="ig-key-item"><span class="ig-key-chip">&uarr; &darr; &larr; &rarr;</span><span class="ig-key-desc">Move / Navigate</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">Enter</span><span class="ig-key-desc">Confirm / Select</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">Backspace</span><span class="ig-key-desc">Go back / Cancel</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">1 &ndash; 9</span><span class="ig-key-desc">Numeric keypad</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">0 / * / #</span><span class="ig-key-desc">Special keys</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">L key</span><span class="ig-key-desc">Left soft key</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">R key</span><span class="ig-key-desc">Right soft key</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">Mouse</span><span class="ig-key-desc">Tap / click (touch games)</span></div>
-        </div>
-
-        <p class="ig-section-label">&#9995; L &amp; R Soft Key Buttons</p>
-        <div class="ig-key-grid">
-          <div class="ig-key-item"><span class="ig-key-chip">L button</span><span class="ig-key-desc">Left menu / options key</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">R button</span><span class="ig-key-desc">Right back / action key</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">Drag L / R</span><span class="ig-key-desc">Move button to any position</span></div>
-          <div class="ig-key-item"><span class="ig-key-chip">L / R keys</span><span class="ig-key-desc">Keyboard shortcut equivalent</span></div>
-        </div>
-
-        <p class="ig-note">
-          &#128161; <strong>Tip:</strong> The L and R buttons on the left and right edges of the screen are the soft keys used in classic J2ME games. Drag them up or down to position them wherever is most comfortable. On touch-screen games, use your mouse to click or drag directly on the game canvas.
-        </p>
-
-      </div>
-      <div class="ig-modal-footer">
-        <button class="ig-close-btn" onclick="closeHelpModal()">Got it &mdash; Back to Game</button>
-      </div>
+      <button type="button" class="player-guide-close" data-guide-close aria-label="Close game controls">&times;</button>
+    </header>
+    <div class="player-guide-body">
+      <p class="player-guide-intro" id="playerGuideIntro"></p>
+      <p class="player-guide-tip" id="playerGuideTip" hidden></p>
+      <dl class="player-guide-keys" id="playerGuideKeys"></dl>
+      <p class="player-guide-switch" id="playerGuideSwitch" hidden></p>
     </div>
-  </div>
+    <footer class="player-guide-footer">
+      <button type="button" class="player-guide-return" data-guide-close autofocus>Back to game</button>
+    </footer>
+  </dialog>
 
   <script>
     function triggerGamepadBtn(label) {
@@ -524,21 +329,6 @@
       }
     });
 
-    // === In-game Help Modal ===
-    function openHelpModal() {
-      const modal = document.getElementById('igHelpModal');
-      if (modal) modal.classList.add('show');
-    }
-
-    function closeHelpModal() {
-      const modal = document.getElementById('igHelpModal');
-      if (modal) modal.classList.remove('show');
-    }
-
-    // Close on backdrop click
-    document.getElementById('igHelpModal').addEventListener('click', function(e) {
-      if (e.target === this) closeHelpModal();
-    });
   </script>
   <input id="File" type="file" style="visibility: hidden;display:none;" />
   <div id="pageContainer">
