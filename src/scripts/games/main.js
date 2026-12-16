@@ -30,7 +30,15 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
 
   const withProfile = (url) => {
     const sourceJar = currentPendingGame?.fileName || jar;
-    let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(getGameStorageProfile(jar, className))}`;
+    const storageProfile = getGameStorageProfile(jar, className);
+    const legacyParams = new URL(url, window.location.href).searchParams;
+    const sharedLaunch = window.JarcadeLauncher?.playerUrl?.({
+      platform, sourceJar, canvasSize, midlet: className, storageProfile,
+      localJar: legacyParams.get('localjar'), jarPath: legacyParams.get('jars'),
+      touch: currentPendingGame?.touch,
+    });
+    if (sharedLaunch) return sharedLaunch.href;
+    let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(storageProfile)}`;
     href += '&adaptive=1';
     if (typeof currentPendingGame?.touch === 'boolean') href += currentPendingGame.touch ? '&touch=1' : '&touch=0';
     if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;

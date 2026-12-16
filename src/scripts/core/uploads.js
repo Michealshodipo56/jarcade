@@ -163,17 +163,45 @@
       || keys.find((k) => /MANIFEST\.MF$/i.test(k));
   }
 
-  async function detectJarDisplaySize(buffer, fileName) {
-    const fromName = window.JarcadeDisplayProfiles?.parseSize(fileName);
-    if (fromName) return fromName;
+  async function readPlaybackMetadata(directory) {
+    const output = { sizeKey: '', touch: null };
     try {
-      const directory = parseZipDirectory(buffer);
       const key = manifestEntry(directory);
-      const text = await zipEntryText(directory[key]);
-      return window.JarcadeDisplayProfiles?.parseSizeFromManifest(text) || '';
+      const raw = await zipEntryText(directory[key]);
+      const tags = new Map();
+      for (const row of raw.replace(/\r\n|\r/g, '\n').replace(/\n /g, '').split('\n')) {
+        const colon = row.indexOf(':');
+        if (colon !== -1) tags.set(row.slice(0, colon).toLowerCase(), row.slice(colon + 1).trim());
+      }
+      const lcdWidth = tags.get('lge-midlet-targetlcd-width');
+      const lcdHeight = tags.get('lge-midlet-targetlcd-height');
+      const dimensions = (value) => {
+        const parts = String(value || '').trim().match(/^(\d+)\s*[x,]\s*(\d+)$/i)?.slice(1).map(Number);
+        return parts?.every(n => n >= 64 && n <= 2048) ? parts.join('x') : '';
+      };
+      // A repacked upload's declared display beats a resolution in its filename.
+      output.sizeKey = dimensions(tags.get('nokia-midlet-original-display-size'))
+        || dimensions(lcdWidth && lcdHeight && (lcdWidth + 'x' + lcdHeight))
+        || dimensions(tags.get('nokia-midlet-target-display-size'));
+      const touch = tags.get('midlet-touch-support')?.toLowerCase();
+      if (['true', 'yes', '1'].includes(touch)) output.touch = true;
+      if (['false', 'no', '0'].includes(touch)) output.touch = false;
     } catch {
-      return '';
+      // Unknown metadata is safe: use the shared player's ordinary keypad default.
     }
+    return output;
+  }
+
+  function uploadTouch(declared, stored, sourceJar) {
+    // Older uploads stored false even when the player never asked about touch.
+    if (declared === true || stored === true) return true;
+    if (declared === false) return false;
+    const sourceName = String(sourceJar || '').replace(/^.*[/\\]/, '').toLowerCase();
+    const known = window.JarcadePublished?.find?.(sourceName);
+    if (sourceName && String(known?.jar || '').toLowerCase() === sourceName && typeof known.touch === 'boolean') {
+      return known.touch;
+    }
+    return stored === false ? false : null;
   }
 
   async function extractIconFromJar(buffer) {
@@ -259,8 +287,7 @@
     });
   }
 
-  async function installIntoEmulator(jarName, buffer) {
-    const directory = parseZipDirectory(buffer);
+  async function installIntoEmulator(jarName, buffer, directory = parseZipDirectory(buffer)) {
     const db = await openEmuDb();
     const tx = db.transaction(EMU_STORE, 'readwrite');
     tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
@@ -436,6 +463,7 @@
 
   async function addUpload(game, file) {
     let canvasSize = game.canvasSize || '';
+    let touch = typeof game.touch === 'boolean' ? game.touch : null;
     let thumbnail = game.thumbnail || '';
 
     if (file) {
@@ -449,17 +477,6 @@
         // Warn in console about any soft issues
         if (result.warnings?.length) {
           result.warnings.forEach(w => console.warn('[JarcadeUpload]', w));
-        }
-
-        // Auto-fill canvas size from manifest if not already set
-        if (!canvasSize && result.manifest) {
-          const m = result.manifest;
-          const midlet1 = m['MIDlet-1'] || '';
-          // MIDlet-1 format: "Name, Icon, ClassName"
-          const parts = midlet1.split(',');
-          const jarFileName = game.fileName || file.name;
-          const fromName = window.JarcadeDisplayProfiles?.parseSize?.(jarFileName);
-          if (fromName) canvasSize = `size-${fromName}`;
         }
 
         // Auto-fill game name from manifest if blank
@@ -482,10 +499,10 @@
       /* ── Read full buffer for canvas-size detection and icon extraction ── */
       try {
         const buffer = await file.arrayBuffer();
-        if (!canvasSize) {
-          const sizeKey = await detectJarDisplaySize(buffer, game.fileName || file.name);
-          if (sizeKey) canvasSize = `size-${sizeKey}`;
-        }
+        const metadata = await readPlaybackMetadata(parseZipDirectory(buffer));
+        const sizeKey = metadata.sizeKey || window.JarcadeDisplayProfiles?.parseSize(canvasSize, game.fileName || file.name);
+        if (sizeKey) canvasSize = `size-${sizeKey}`;
+        touch = uploadTouch(metadata.touch, touch, game.fileName || file.name);
         if (!thumbnail) {
           thumbnail = await extractIconFromJar(buffer);
         }
@@ -503,7 +520,7 @@
       thumbnail: thumbnail || '',
       canvasSize,
       platform: game.platform || '',
-      touch: typeof game.touch === 'boolean' ? game.touch : false,
+      touch,
       controls: Array.isArray(game.controls) ? game.controls.join(',') : '',
     };
 
@@ -515,6 +532,7 @@
     const body = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
       if (key === 'thumbnail' && String(value || '').startsWith('data:')) return;
+      if (key === 'touch' && value === null) return;
       body.append(key, value == null ? '' : String(value));
     });
     if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
@@ -670,11 +688,15 @@
   }
 
   async function play(id, options = {}) {
-    const platform = options.platform === 'mobile' ? 'mobile' : 'desktop';
+    const { userAgent, userAgentData, platform: devicePlatform, maxTouchPoints } = navigator;
+    const smallOrTouch = userAgentData?.mobile === true || userAgentData?.platform === 'Android'
+      || /Android|iPhone|iPad|iPod/i.test(userAgent) || (devicePlatform === 'MacIntel' && maxTouchPoints > 1)
+      || window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 820;
+    const platform = options.platform === 'mobile' || options.platform === 'desktop'
+      ? options.platform : (smallOrTouch ? 'mobile' : 'desktop');
     const skipChoice = options.skipChoice === true || options.platform === 'mobile' || options.platform === 'desktop';
     const game = options.game || readAll().find((g) => g.id === id) || null;
     const name = game?.name || options.name || 'This game';
-    const jarName = options.jarName || (id ? jarStoreName(id) : '');
     let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
     if (!blob) blob = await getJarBlob(id);
     if (!blob && (game?.storageUrl || game?.storageKey)) {
@@ -718,9 +740,14 @@
     try {
       const buffer = await blob.arrayBuffer();
       const resolvedJarName = options.jarName || jarStoreName(id);
-      const sizeKey = await detectJarDisplaySize(buffer, game?.fileName || options.fileName || resolvedJarName);
-      const canvasSize = sizeKey ? `size-${sizeKey}` : (game?.canvasSize || options.canvasSize || '');
-      await installIntoEmulator(resolvedJarName, buffer);
+      const sourceJar = game?.fileName || options.fileName || resolvedJarName;
+      const directory = parseZipDirectory(buffer);
+      const metadata = await readPlaybackMetadata(directory);
+      const sizeKey = window.JarcadeDisplayProfiles?.parseSize(options.canvasSize)
+        || metadata.sizeKey || window.JarcadeDisplayProfiles?.parseSize(game?.canvasSize, sourceJar);
+      const canvasSize = sizeKey ? `size-${sizeKey}` : (options.canvasSize || game?.canvasSize || '');
+      const touch = uploadTouch(metadata.touch, game?.touch, sourceJar);
+      await installIntoEmulator(resolvedJarName, buffer, directory);
       if (overlay) {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
@@ -730,14 +757,14 @@
           jarName: resolvedJarName,
           uploadId: id,
           name,
-          fileName: game?.fileName || options.fileName || '',
+          fileName: sourceJar,
           description: game?.description,
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
           canvasSize,
           platform: game?.platform || '',
           devices: game?.devices || null,
-          touch: typeof game?.touch === 'boolean' ? game.touch : null,
+          touch,
           controls: Array.isArray(game?.controls) ? game.controls : [],
           developer: game?.developer || '',
           storageUrl: game?.storageUrl || '',
@@ -745,7 +772,14 @@
         });
         return;
       }
-      const sourceJar = game?.fileName || options.fileName || resolvedJarName;
+      const sharedLaunch = window.JarcadeLauncher?.playerUrl?.({
+        platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, adaptive: options.adaptive,
+      });
+      if (sharedLaunch) {
+        window.location.assign(sharedLaunch.href);
+        return;
+      }
+      // Standalone test pages without the full catalog launcher.
       const fallback = window.JarcadeDisplayProfiles?.resolve({
         jar: sourceJar,
         canvasSize,
@@ -755,7 +789,7 @@
       if (fallback.rotate) playUrl += `&rotate=${encodeURIComponent(fallback.rotate)}`;
       if (options.adaptive !== false) {
         playUrl += '&adaptive=1';
-        if (typeof game?.touch === 'boolean') playUrl += game.touch ? '&touch=1' : '&touch=0';
+        if (typeof touch === 'boolean') playUrl += touch ? '&touch=1' : '&touch=0';
       }
       const launchUrl = new URL(playUrl, window.location.href);
       window.JarcadeDisplayProfiles?.applyPlayerPreferences(launchUrl.searchParams, platform);

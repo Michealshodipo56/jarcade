@@ -145,6 +145,37 @@
     return `java/${page}`;
   }
 
+  // Catalog, uploaded, and offline JARs enter the same player with the same
+  // display profile. Only the way the emulator finds each JAR differs.
+  function playerUrl(opts = {}) {
+    const { platform = 'mobile', jar, canvasSize, midlet, jarPath, cachedJarKey, localJar, storageProfile } = opts;
+    const sourceJar = String(opts.sourceJar || jar || '').replace(/^.*[/\\]/, '');
+    const url = new URL(emulatorPage(platform), window.location.href);
+    const params = url.searchParams;
+
+    if (jarPath) params.set('jars', jarPath);
+    if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
+    if (localJar) params.set('localjar', localJar);
+    if (sourceJar) params.set('sourceJar', sourceJar);
+    if (opts.adaptive !== false) {
+      params.set('adaptive', '1');
+      if (opts.defaultRotation === true) params.set('defaultRotation', '1');
+      if (typeof opts.touch === 'boolean') params.set('touch', opts.touch ? '1' : '0');
+    }
+    if (storageProfile) params.set('storageProfile', storageProfile);
+    if (midlet && !localJar) params.set('midletClassName', midlet);
+    params.set('gamepad', '1');
+    const profiles = window.JarcadeDisplayProfiles;
+    if (profiles?.applyLaunchParams) {
+      profiles.applyLaunchParams(params, { canvasSize, jar: sourceJar, platform });
+    } else {
+      if (canvasSize) params.set('canvasSize', canvasSize);
+      params.set('gameresize', 'resize-1');
+    }
+    profiles?.applyPlayerPreferences(params, platform);
+    return url;
+  }
+
   /**
    * @param {object} opts
    * @param {string}  opts.jar         JAR filename or R2 key (e.g. "gangstar_rio_city_touch_480x800.jar")
@@ -157,7 +188,7 @@
    * @param {boolean} [opts.localFallback]  If true, fall back to local jar/ path on failure
    */
   async function play(opts = {}) {
-    const { jar, midlet, canvasSize, name, localFallback } = opts;
+    const { jar, name, localFallback } = opts;
     const platform = opts.platform || 'mobile';
     
     // Determine the R2 key
@@ -168,27 +199,7 @@
 
     const launch = (jarPath, cachedJarKey) => {
       screen.remove();
-      const params = new URLSearchParams();
-      if (jarPath) params.set('jars', jarPath);
-      if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
-      if (opts.adaptive !== false) {
-        params.set('adaptive', '1');
-        if (opts.defaultRotation === true) params.set('defaultRotation', '1');
-        if (typeof opts.touch === 'boolean') params.set('touch', opts.touch ? '1' : '0');
-      }
-      if (opts.storageProfile) params.set('storageProfile', opts.storageProfile);
-      if (midlet) params.set('midletClassName', midlet);
-      params.set('gamepad', '1');
-      if (window.JarcadeDisplayProfiles?.applyLaunchParams) {
-        JarcadeDisplayProfiles.applyLaunchParams(params, { canvasSize, jar: jarFilename, platform });
-        params.set('sourceJar', jarFilename);
-      } else {
-        if (canvasSize) params.set('canvasSize', canvasSize);
-        params.set('gameresize', 'resize-1');
-      }
-      window.JarcadeDisplayProfiles?.applyPlayerPreferences(params, platform);
-      const emulatorPageHref = emulatorPage(platform);
-      window.location.href = emulatorPageHref + '?' + params.toString();
+      window.location.href = playerUrl({ ...opts, jar: jarFilename, platform, jarPath, cachedJarKey }).href;
     };
 
     const attemptLoad = async () => {
@@ -219,6 +230,6 @@
     await attemptLoad();
   }
 
-  window.JarcadeLauncher = { play };
+  window.JarcadeLauncher = { play, playerUrl };
 
 })();

@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-player-header-cache';
+const CACHE_NAME = 'jarcade-cartridge-intake-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Shell assets to pre-cache on install
@@ -34,7 +34,7 @@ const PRECACHE_ASSETS = [
   './help.css',
   './settings.css',
   './profile.css',
-  './upload.css',
+  './upload.css?v=cartridge-intake',
   './login.css?v=player-pages',
   './ui-enhancements.css?v=page-loader',
   './page-loader.css?v=1',
@@ -45,7 +45,7 @@ const PRECACHE_ASSETS = [
   // Scripts
   './main.js',
   './main.js?v=device-review',
-  './main.js?v=play-guide-illustrated',
+  './main.js?v=adaptive-uploads',
   './game-art-data.js',
   './game-input-guide.js?v=2',
   './game-art.js?v=2',
@@ -57,7 +57,8 @@ const PRECACHE_ASSETS = [
   './notifications-page.js',
   './favourite.js?v=player-pages',
   './profile.js?v=game-art',
-  './upload.js?v=player-pages',
+  './upload.js?v=cartridge-intake',
+  './game-launcher.js?v=adaptive-uploads',
   './settings.js?v=player-pages',
   './help.js?v=player-pages',
   './login.js?v=player-pages',
@@ -67,7 +68,7 @@ const PRECACHE_ASSETS = [
   './notif-inbox.js?v=report-review',
   './auth.js?v=player-pages',
   './uploads.js?v=device-review',
-  './uploads.js?v=play-guide-illustrated',
+  './uploads.js?v=adaptive-uploads',
   './social.js?v=report-review',
   './storage.js',
   './jar-validator.js',

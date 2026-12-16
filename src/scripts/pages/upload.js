@@ -9,6 +9,7 @@
 
   let selectedFile = null;
   let thumbnailDataUrl = '';
+  let coverBusy = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -30,8 +31,11 @@
     if (typeof window.showNotification === 'function') window.showNotification(message, type);
   }
 
-  /* ── Sidebar mobile toggle (self-contained) ───────────────── */
-
+  function feedback(id, message, state = '') {
+    const target = $(id);
+    target.textContent = message;
+    target.dataset.state = state;
+  }
 
   /* ── Populate category dropdown ───────────────────────────── */
   function populateCategories() {
@@ -52,13 +56,12 @@
     // Show scanning state
     const dropZone = $('dropZone');
     dropZone?.classList.add('is-scanning');
-    const status = $('uploadFileStatus');
-    status.textContent = 'Scanning file…';
+    feedback('uploadFileStatus', 'Checking the game file…');
     dropZone.setAttribute('aria-busy', 'true');
 
-    const done = () => {
+    const done = (message = '', state = '') => {
       dropZone?.classList.remove('is-scanning');
-      status.textContent = '';
+      feedback('uploadFileStatus', message, state);
       dropZone.removeAttribute('aria-busy');
     };
 
@@ -66,8 +69,7 @@
       if (window.JarcadeJarValidator?.validateJar) {
         const result = await window.JarcadeJarValidator.validateJar(file);
         if (!result.valid) {
-          done();
-          notify(result.error, 'error');
+          done(result.error, 'error');
           $('gameFile').value = '';
           return;
         }
@@ -77,31 +79,29 @@
       } else {
         // Basic fallback if validator not loaded
         const isJar = /\.jar$/i.test(file.name);
-        if (!isJar) { done(); notify('Only .jar files are accepted.', 'error'); return; }
+        if (!isJar) { done('Only .jar files are accepted.', 'error'); return; }
         const limit = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
         if (file.size > limit) {
-          done();
-          notify(`File too large (max ${Math.round(limit/(1024*1024))} MB).`, 'error');
+          done(`File too large (max ${Math.round(limit/(1024*1024))} MB).`, 'error');
           return;
         }
         const buf = await file.slice(0, 4).arrayBuffer();
         const b = new Uint8Array(buf);
         if (b[0] !== 0x50 || b[1] !== 0x4B || b[2] !== 0x03 || b[3] !== 0x04) {
-          done(); notify('That file is not a valid .jar.', 'error'); return;
+          done('That file is not a valid .jar.', 'error'); return;
         }
       }
 
-      done();
+      done('Game file ready.', 'success');
       selectedFile = file;
       $('fileName').textContent = file.name;
       $('fileSize').textContent = humanSize(file.size);
       $('dropDefault').classList.add('hidden');
       $('dropFile').classList.remove('hidden');
       dropZone?.classList.add('has-file');
-      notify('File validated ✓ — looks good!', 'success');
+      if (document.activeElement === $('importBtn')) $('fileRemove').focus({ preventScroll: true });
     } catch (err) {
-      done();
-      notify(err?.message || 'Could not read that file.', 'error');
+      done(err?.message || 'Could not read that file.', 'error');
       $('gameFile').value = '';
     }
   }
@@ -112,6 +112,7 @@
     $('dropDefault').classList.remove('hidden');
     $('dropFile').classList.add('hidden');
     $('dropZone').classList.remove('has-file');
+    feedback('uploadFileStatus', '');
   }
 
   function wireDropzone() {
@@ -120,16 +121,7 @@
     const importBtn = $('importBtn');
     if (!dropZone || !input) return;
 
-    const browse = (e) => { e?.stopPropagation(); input.click(); };
-    importBtn?.addEventListener('click', browse);
-    dropZone.addEventListener('click', (e) => {
-      if (e.target === input || e.target.closest('.file-remove') || e.target.closest('#dropFile')) return;
-      input.click();
-    });
-    dropZone.addEventListener('keydown', (e) => {
-      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
-    });
-
+    importBtn.addEventListener('click', () => input.click());
     input.addEventListener('change', () => setFile(input.files[0]));
 
     ['dragenter', 'dragover'].forEach((evt) =>
@@ -152,7 +144,7 @@
       if (file) setFile(file);
     });
 
-    $('fileRemove')?.addEventListener('click', (e) => { e.stopPropagation(); clearFile(); });
+    $('fileRemove')?.addEventListener('click', () => { clearFile(); importBtn.focus(); });
   }
 
   /* ── Thumbnail (downscaled to a data URL) ─────────────────── */
@@ -185,7 +177,7 @@
   }
 
   async function setThumb(file) {
-    if (!file) return;
+    if (!file || coverBusy) return;
     if (!file.type.startsWith('image/')) {
       notify('Please choose an image file.', 'error');
       return;
@@ -194,6 +186,8 @@
       notify('Thumbnail is too large (max 4 MB).', 'error');
       return;
     }
+    coverBusy = true;
+    $('thumbZone').disabled = true;
     try {
       thumbnailDataUrl = await downscaleImage(file, 480);
       const preview = $('thumbPreview');
@@ -201,8 +195,13 @@
       preview.classList.remove('hidden');
       $('thumbPlaceholder').classList.add('hidden');
       $('thumbRemove').classList.remove('hidden');
+      $('thumbZone').textContent = 'Replace';
     } catch {
       notify('Could not process that image.', 'error');
+    } finally {
+      coverBusy = false;
+      $('thumbZone').disabled = false;
+      $('thumbFile').value = '';
     }
   }
 
@@ -213,21 +212,16 @@
     $('thumbPreview').removeAttribute('src');
     $('thumbPlaceholder').classList.remove('hidden');
     $('thumbRemove').classList.add('hidden');
+    $('thumbZone').textContent = 'Add cover';
   }
 
   function wireThumb() {
     const zone = $('thumbZone');
     const input = $('thumbFile');
     if (!zone || !input) return;
-    zone.addEventListener('click', (e) => {
-      if (e.target === input || e.target.closest('.thumb-remove')) return;
-      input.click();
-    });
-    zone.addEventListener('keydown', (e) => {
-      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
-    });
+    zone.addEventListener('click', () => input.click());
     input.addEventListener('change', () => setThumb(input.files[0]));
-    $('thumbRemove')?.addEventListener('click', (e) => { e.stopPropagation(); clearThumb(); });
+    $('thumbRemove')?.addEventListener('click', () => { clearThumb(); zone.focus(); });
   }
 
   /* ── Description counter ──────────────────────────────────── */
@@ -251,47 +245,34 @@
     grid.innerHTML = '';
 
     if (countEl) countEl.textContent = `${games.length} game${games.length === 1 ? '' : 's'}`;
-    if (empty) empty.style.display = games.length ? 'none' : '';
+    if (empty) empty.hidden = games.length > 0;
 
     const esc = window.JarcadeUploads.escapeHtml;
     games.forEach((g) => {
       const card = document.createElement('article');
-      card.className = 'my-upload-card reveal-up';
+      card.className = 'intake-entry';
       card.dataset.uploadId = g.id;
       const status = g.status || 'Pending';
-      const statusBadge = status === 'Approved' 
-        ? `<span class="my-upload-status badge-approved" style="background: rgba(34,197,94,0.2); color:#22c55e; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-check"></i> Approved</span>`
-        : status === 'Rejected'
-        ? `<span class="my-upload-status badge-rejected" style="background: rgba(239,68,68,0.2); color:#ef4444; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-xmark"></i> Rejected</span>`
-        : `<span class="my-upload-status badge-pending" style="background: rgba(249,115,22,0.2); color:#f97316; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700;"><i class="fa-solid fa-clock"></i> ${esc(status)}</span>`;
-
+      const theme = status === 'Approved' ? 'approved' : status === 'Rejected' ? 'rejected' : 'pending';
       const thumbSrc = window.JarcadeStorage?.resolveUrl?.(g.thumbnail) || g.thumbnail;
       const thumb = g.thumbnail
-        ? `<img loading="lazy" src="${esc(thumbSrc)}" alt="${esc(g.name)}">`
-        : `<div class="my-upload-thumb-fallback"><i class="fa-solid fa-gamepad"></i></div>`;
+        ? `<img loading="lazy" src="${esc(thumbSrc)}" alt="">`
+        : '<i class="fa-solid fa-gamepad" aria-hidden="true"></i>';
       card.innerHTML = `
-        <div class="my-upload-thumb">
-          ${thumb}
-          <span class="my-upload-cat">${esc(window.JarcadeUploads.categoryLabel(g.category))}</span>
-        </div>
-        <div class="my-upload-body">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <h3 class="my-upload-name">${esc(g.name)}</h3>
-            ${statusBadge}
+        <div class="intake-entry-thumb">${thumb}</div>
+        <div>
+          <div class="intake-entry-head">
+            <h3>${esc(g.name)}</h3><span class="intake-badge" data-status="${theme}">${esc(status === 'Pending' ? 'In review' : status)}</span>
           </div>
-          <p class="my-upload-date"><i class="fa-regular fa-calendar"></i> ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
-          ${g.description ? `<p class="my-upload-desc">${esc(g.description)}</p>` : ''}
-          ${status === 'Rejected' && g.rejectionReason ? `<p style="color:#ef4444; font-size:0.8rem; margin-top:4px;"><strong>Rejection reason:</strong> ${esc(g.rejectionReason)}</p>` : ''}
-          <div class="my-upload-actions" style="margin-top:10px;">
-            ${status !== 'Rejected' ? `<button type="button" class="my-upload-play" data-id="${esc(g.id)}">
-              <i class="fa-solid fa-play"></i> Play
-            </button>` : ''}
-            <button type="button" class="my-upload-delete" data-id="${esc(g.id)}">
-              <i class="fa-solid fa-trash"></i> Remove
-            </button>
+          <p class="intake-entry-meta">${esc(window.JarcadeUploads.categoryLabel(g.category))} · ${esc(window.JarcadeUploads.formatDate(g.createdAt))}</p>
+          ${g.description ? `<p class="intake-entry-description">${esc(g.description)}</p>` : ''}
+          ${status === 'Rejected' && g.rejectionReason ? `<p class="intake-rejection"><strong>Review feedback:</strong> ${esc(g.rejectionReason)}</p>` : ''}
+          <div class="intake-entry-actions">
+            ${status !== 'Rejected' ? `<button type="button" class="intake-primary my-upload-play" data-id="${esc(g.id)}">Play</button>` : ''}
+            <button type="button" class="intake-secondary my-upload-delete" data-id="${esc(g.id)}">Remove</button>
           </div>
         </div>`;
-      card.querySelector('.my-upload-thumb img')?.addEventListener('error', (event) => {
+      card.querySelector('.intake-entry-thumb img')?.addEventListener('error', (event) => {
         window.JarcadeStorage?.onThumbError(event.currentTarget, g.name);
       });
       grid.appendChild(card);
@@ -343,17 +324,26 @@
         return;
       }
       if ($('dropZone').hasAttribute('aria-busy') || $('uploadSubmit').disabled) return;
+      feedback('uploadFormStatus', '');
+      if (coverBusy) { feedback('uploadFormStatus', 'Wait for the cover image to finish processing.', 'error'); return; }
       const name = $('gameName').value.trim();
       const category = $('gameCategory').value;
       const description = $('gameDescription').value.trim();
 
-      if (!name) { notify('Give your game a name.', 'error'); $('gameName').focus(); return; }
-      if (!category) { notify('Pick a category.', 'error'); $('gameCategory').focus(); return; }
-      if (!selectedFile) { notify('Add your .jar game file.', 'error'); return; }
+      if (!selectedFile) { feedback('uploadFileStatus', 'Choose a .jar game file first.', 'error'); $('importBtn').focus(); return; }
+      if (!name) { feedback('uploadFormStatus', 'Enter a game name.', 'error'); $('gameName').focus(); return; }
+      if (!category) { feedback('uploadFormStatus', 'Choose a category.', 'error'); $('gameCategory').focus(); return; }
+      if (description.length > $('gameDescription').maxLength) {
+        feedback('uploadFormStatus', 'Keep the description to 160 characters or fewer.', 'error');
+        $('gameDescription').focus();
+        return;
+      }
 
       const btn = $('uploadSubmit');
-      btn.classList.add('is-loading');
       btn.disabled = true;
+      const submitText = $('uploadSubmitText');
+      submitText.textContent = 'Submitting…';
+      form.setAttribute('aria-busy', 'true');
 
       try {
         await window.JarcadeUploads.addUpload({
@@ -370,12 +360,12 @@
         clearThumb();
         $('descCount').textContent = '0';
         renderMyUploads();
-        notify(`Submitted for approval — our team will review your game shortly`, 'success');
-        document.getElementById('myUploadsGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        feedback('uploadFormStatus', 'Game submitted. You can track the review in Your uploads.', 'success');
       } catch (err) {
-        notify(err?.message || 'Could not publish that game. Please try again.', 'error');
+        feedback('uploadFormStatus', err?.message || 'Could not submit the game. Please try again.', 'error');
       } finally {
-        btn.classList.remove('is-loading');
+        form.removeAttribute('aria-busy');
+        submitText.textContent = 'Submit for review';
         btn.disabled = false;
       }
     });
