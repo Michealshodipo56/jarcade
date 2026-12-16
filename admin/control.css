@@ -225,6 +225,7 @@ dialog.ready-preview {
 .ready-preview-visual[data-compact-icon] { background: radial-gradient(ellipse at 50% 44%, var(--ready-icon-glow), var(--ready-icon-back) 78%); }
 .ready-preview-visual[data-compact-icon="ember"] { --ready-icon-size: 124px; --ready-icon-glow: #5b352f; --ready-icon-back: #261a20; }
 .ready-preview-visual[data-compact-icon="alloy"] { --ready-icon-size: 144px; --ready-icon-glow: #544039; --ready-icon-back: #271f22; }
+.ready-preview-visual[data-compact-icon="java-upload"] { --ready-icon-size: 142px; --ready-icon-glow: #503c29; --ready-icon-back: #211b17; }
 .ready-preview-visual[data-compact-icon="midnight"] { --ready-icon-size: 72px; --ready-icon-glow: #343c64; --ready-icon-back: #1e213b; }
 .ready-preview-visual[data-compact-icon] img {
   width: min(100%, var(--ready-icon-size, 128px)); height: auto; aspect-ratio: 1; border-radius: .65rem;

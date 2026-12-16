@@ -44,3 +44,23 @@ test('preview hints match the chosen desktop or mobile player inputs', () => {
   assert.ok(!mobile.some(([key]) => key === 'Backspace'));
   assert.deepEqual(preview.controlHints('unknown'), []);
 });
+
+test('the five reviewed uploads use separate card and authentic icon files', () => {
+  const ids = [
+    '6c794e56-c709-4924-a57d-48f4da29d6b3',
+    '573b1fe0-10ec-444d-832d-b661c47e475d',
+    'd0929417-36de-499f-9185-112b0d675008',
+    '934b4f3c-aa0e-428b-9e9d-e62662624417',
+    'efa47bcc-996d-47e7-bc93-39066e5df3dc',
+  ];
+  for (const id of ids) {
+    const game = { id, status: 'ready', thumbnail: '/thumbnails/original.png' };
+    const art = preview.artwork(game, 'card');
+    assert.equal(art.src, `/images/game-art/ready/${id}-card.webp`);
+    assert.equal(art.fallback, '/thumbnails/original.png');
+    const popup = preview.artwork(game, 'modal');
+    assert.equal(popup.src, `/images/game-art/ready/${id}-popup.webp`);
+    assert.equal(popup.theme, 'java-upload');
+    assert.equal(preview.artwork({...game, status:'pending'}, 'modal').src, '/thumbnails/original.png');
+  }
+});
