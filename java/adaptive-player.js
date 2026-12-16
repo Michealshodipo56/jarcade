@@ -242,6 +242,7 @@
       press(event.code || event.key, gameCode(code));
     });
     window.addEventListener('keyup', event => release(event.code || event.key));
+    window.addEventListener('jarcade:help-open', releaseAll);
     window.addEventListener('blur', releaseAll);
     window.addEventListener('pagehide', releaseAll);
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
