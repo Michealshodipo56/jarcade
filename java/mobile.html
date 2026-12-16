@@ -107,73 +107,64 @@
 
 
 
-    /* === Top Back Button (Gaming Style) === */
-    .top-back-btn {
+    /* Keep a single control in the reserved strip above the game. */
+    .player-menu {
       position: fixed;
-      top: 15px;
-      left: 15px;
       z-index: 1000;
-      padding: 8px 16px;
-      background: rgba(30, 30, 40, 0.8);
-      border: 1px solid rgba(255, 204, 0, 0.4);
-      border-radius: 8px;
-      color: #ffcc00;
-      font-family: 'Arial Black', Arial, sans-serif;
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
+      top: max(8px, env(safe-area-inset-top));
+      right: max(8px, env(safe-area-inset-right));
+      color: #fff0ce;
+      font: 600 14px system-ui, sans-serif;
+    }
+
+    .player-menu summary,
+    .player-menu button {
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 0 12px;
+      border: 1px solid #6a5134;
+      border-radius: 9px;
+      background: #24211b;
+      color: inherit;
+      font: inherit;
       cursor: pointer;
-      backdrop-filter: blur(10px);
-      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+    .player-menu summary {
       display: flex;
       align-items: center;
-      gap: 8px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      gap: 6px;
+      width: max-content;
+      margin-left: auto;
+      list-style: none;
     }
-
-    .top-back-btn:hover {
-      background: #ffcc00;
-      color: #000;
-      box-shadow: 0 0 20px rgba(255, 204, 0, 0.6);
-      transform: translateY(-2px);
+    .player-menu summary::-webkit-details-marker { display: none; }
+    .player-menu :is(summary, button):focus-visible {
+      outline: 2px solid #ffe0a6;
+      outline-offset: 2px;
     }
-
-    .top-back-btn:active {
-      transform: scale(0.95);
+    .player-menu-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      display: grid;
+      gap: 5px;
+      width: min(178px, calc(100dvw - 24px));
+      max-height: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow: auto;
+      padding: 7px;
+      border: 1px solid #6a5134;
+      border-radius: 12px;
+      background: #171411;
+      box-sizing: border-box;
+      box-shadow: 0 8px 28px #0009;
     }
-
-    /* === Top Help Button === */
-    .top-help-btn {
-      position: fixed;
-      top: 15px;
-      right: 15px;
-      z-index: 1000;
-      padding: 8px 16px;
-      background: rgba(30, 30, 40, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 8px;
-      color: rgba(255, 255, 255, 0.85);
-      font-family: 'Arial Black', Arial, sans-serif;
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      cursor: pointer;
-      backdrop-filter: blur(10px);
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
-    }
-
-    .top-help-btn:hover {
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-      border-color: rgba(255,255,255,0.4);
-      transform: translateY(-2px);
-    }
-
-    .top-help-btn:active { transform: scale(0.95); }
+    .player-menu:not([open]) .player-menu-panel { display: none; }
+    #mobilePlayerActions:empty { display: none; }
+    .player-menu .adaptive-menu-controls { display: grid; gap: 5px; }
+    .player-menu button { width: 100%; text-align: left; }
+    .player-menu button[aria-pressed="true"] { border-color: #ffc16b; }
+    .player-menu .player-menu-exit { color: #ffc16b; }
 
     /* === In-game Help Modal === */
     .ig-modal-overlay {
@@ -404,7 +395,7 @@
       display: block;
     }
 
-    body.launcher-mode .top-back-btn,
+    body.launcher-mode .player-menu,
     body.launcher-mode .edge-btn,
     body.launcher-mode #display-container,
     body.launcher-mode #pageContainer {
@@ -414,7 +405,7 @@
 
   <link rel="stylesheet" href="adaptive-player.css?v=1">
   <script src="../display-profiles.js"></script>
-  <script src="adaptive-player.js?v=1"></script>
+  <script src="adaptive-player.js?v=2"></script>
   <script>
     const testGames = [
       { jar: 'gangstar_rio_city_touch_480x800.jar', className: 'GloftGRIO', canvasSize: 'size-480x800', label: 'Gangstar Rio: City of Saints' },
@@ -488,15 +479,14 @@
     </div>
   </section>
 
-  <!-- Top Back Button -->
-  <button class="top-back-btn" onclick="history.back()">
-    <span>&lsaquo;</span> EXIT
-  </button>
-
-  <!-- Top Help Button -->
-  <button class="top-help-btn" onclick="openHelpModal()">
-    <span>&#63;</span> HELP
-  </button>
+  <details class="player-menu" id="playerMenu">
+    <summary aria-label="Game menu"><span aria-hidden="true">&#8943;</span> Menu</summary>
+    <div class="player-menu-panel">
+      <div id="mobilePlayerActions"></div>
+      <button type="button" id="playerHelp">Help</button>
+      <button type="button" class="player-menu-exit" id="playerExit">Exit game</button>
+    </div>
+  </details>
 
   <!-- In-Game Help Modal (Mobile) -->
   <div id="igHelpModal" class="ig-modal-overlay">
@@ -548,15 +538,46 @@
       }
     }
 
-    // === In-game Help Modal ===
+    const playerMenu = document.getElementById('playerMenu');
+    const playerMenuButton = playerMenu.querySelector('summary');
+    function closePlayerMenu(refocus = false) {
+      playerMenu.open = false;
+      if (refocus) playerMenuButton.focus({ preventScroll: true });
+    }
+
+    document.addEventListener('pointerdown', function(e) {
+      if (playerMenu.open && !playerMenu.contains(e.target)) closePlayerMenu();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('igHelpModal').classList.contains('show')) {
+        e.preventDefault();
+        closeHelpModal();
+      } else if (playerMenu.open) {
+        e.preventDefault();
+        closePlayerMenu(true);
+      }
+    });
+    playerMenu.addEventListener('click', function(e) {
+      const action = e.target.closest('#mobilePlayerActions button');
+      if (action) closePlayerMenu(e.detail === 0);
+    });
+    document.getElementById('playerHelp').addEventListener('click', openHelpModal);
+    document.getElementById('playerExit').addEventListener('click', function() {
+      closePlayerMenu();
+      history.back();
+    });
+
     function openHelpModal() {
+      closePlayerMenu();
       const modal = document.getElementById('igHelpModal');
-      if (modal) modal.classList.add('show');
+      modal.classList.add('show');
+      modal.querySelector('.ig-modal-close').focus({ preventScroll: true });
     }
 
     function closeHelpModal() {
-      const modal = document.getElementById('igHelpModal');
-      if (modal) modal.classList.remove('show');
+      document.getElementById('igHelpModal').classList.remove('show');
+      playerMenuButton.focus({ preventScroll: true });
     }
 
     document.getElementById('igHelpModal').addEventListener('click', function(e) {
