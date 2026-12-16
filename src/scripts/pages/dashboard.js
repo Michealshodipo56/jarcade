@@ -119,7 +119,8 @@
       image.alt = '';
       image.loading = 'lazy';
       image.decoding = 'async';
-      coverImage(image, game, window.JarcadeGameArt?.get(game, 'card')?.src || featuredArt.get(game.id)?.src);
+      const art = window.JarcadeGameArt?.get(game, 'card');
+      coverImage(image, game, art?.thumbnail || art?.src || featuredArt.get(game.id)?.src);
       const name = document.createElement('span');
       name.textContent = game.name;
       button.append(image, name);

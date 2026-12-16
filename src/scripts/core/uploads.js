@@ -365,7 +365,13 @@
     if (isForm) {
       delete headers['Content-Type'];
     }
-    const res = await fetch(`${apiBase()}${path}`, { ...options, headers });
+    // Use the production edge as a transport to the same Oracle API, not a
+    // Vercel Function (games can be as large as 15 MiB). Preview keeps its
+    // existing /api/preview routes; local development keeps its configured API.
+    const liveUploadRoute = window.location.origin === 'https://jarcade.vercel.app'
+      && (path === '/uploads' || path === '/uploads/mine');
+    const base = liveUploadRoute ? '/api/oracle' : apiBase();
+    const res = await fetch(`${base}${path}`, { cache: 'no-store', credentials: 'omit', ...options, headers });
     return res;
   }
 
@@ -536,19 +542,35 @@
       body.append(key, value == null ? '' : String(value));
     });
     if (file) body.append('jar', file, file.name || payload.fileName || 'game.jar');
-    if (/^data:image\/(?:jpeg|png|webp);base64,/i.test(payload.thumbnail)) {
-      const cover = await (await fetch(payload.thumbnail)).blob();
-      const extension = cover.type.split('/')[1];
-      body.append('thumbnail', cover, `cover.${extension}`);
+    const coverMatch = payload.thumbnail.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
+    if (coverMatch) {
+      try {
+        const [, mime, encoded] = coverMatch;
+        const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+        const cover = new Blob([bytes], { type: mime });
+        body.append('thumbnail', cover, `cover.${mime.split('/')[1]}`);
+      } catch {
+        throw new Error('Could not prepare that cover. Remove it or choose a new image.');
+      }
     }
-    const res = await apiFetch('/uploads', { method: 'POST', body, headers: {} });
+    const unconfirmed = 'Could not confirm the upload. Check Your Uploads before trying again.';
+    let res;
+    try {
+      // Never retry a submitted write automatically: the server may have saved
+      // it before the connection dropped.
+      res = await apiFetch('/uploads', { method: 'POST', body });
+    } catch {
+      throw new Error(unconfirmed);
+    }
+    if (res.status === 401) throw new Error('Your session expired. Sign in again to submit your game.');
+    if (res.status === 413) throw new Error('The file is too large for the upload service. Try a smaller JAR or cover.');
+    if ([502, 503, 504].includes(res.status)) throw new Error(unconfirmed);
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
       throw new Error(data.error || 'Could not upload that game.');
     }
-    const data = await res.json();
     const entry = mapApiGame(data.game);
-    if (!entry) throw new Error('Could not upload that game.');
+    if (!entry) throw new Error(unconfirmed);
     if (file) await saveJarBlob(entry.id, file).catch(() => {
       // The server already saved the upload. Playback can download it when needed.
     });

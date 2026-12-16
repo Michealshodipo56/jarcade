@@ -103,7 +103,8 @@
   }
 
   function detectFallbackApiBase(primary) {
-    const configured = normalizeApiBase(window.JARCADE_API_FALLBACK_URL) || PROD_API_FALLBACK_URL;
+    const configured = typeof window.JARCADE_API_FALLBACK_URL === 'string'
+      ? normalizeApiBase(window.JARCADE_API_FALLBACK_URL) : PROD_API_FALLBACK_URL;
     if (!configured || configured === primary) return '';
     return configured;
   }
@@ -160,7 +161,8 @@
    * When primary recovers, switch back automatically.
    */
   async function selectHealthyApi() {
-    if (await probeApi(API_PRIMARY, 10000)) {
+    if (!API_FALLBACK) return API_BASE;
+    if (await probeApi(API_PRIMARY, 4000)) {
       if (API_BASE !== API_PRIMARY) {
         console.info('[JarcadeAuth] Primary API is back — switching from fallback');
       }
@@ -168,7 +170,7 @@
       return API_BASE;
     }
 
-    if (API_FALLBACK && await probeApi(API_FALLBACK, 12000)) {
+    if (API_FALLBACK && await probeApi(API_FALLBACK, 4500)) {
       setActiveApi(API_FALLBACK);
       console.warn('[JarcadeAuth] Primary API down — using fallback:', API_FALLBACK);
       return API_BASE;
@@ -299,31 +301,31 @@
   }
 
   async function apiRequest(path, options = {}, attempt = 0) {
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    const headers = new Headers(options.headers || {});
+    if (options.body != null && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    const retryable = ['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase()) && !options.signal;
     const token = getToken();
-    if (token && options.auth !== false) headers.Authorization = `Bearer ${token}`;
+    if (token && options.auth !== false) headers.set('Authorization', `Bearer ${token}`);
 
     let res;
     try {
-      res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const signal = options.signal || (retryable && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8500) : undefined);
+      res = await fetch(`${API_BASE}${path}`, { ...options, headers, signal });
     } catch (err) {
       // Primary (or current) unreachable → try fallback once
-      if (API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
+      if (retryable && API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
         setActiveApi(API_FALLBACK);
         console.warn('[JarcadeAuth] Request failed on primary — switching to fallback');
         return apiRequest(path, options, attempt + 1);
       }
-      if (attempt < 2) {
+      if (retryable && API_FALLBACK && attempt < 2) {
         await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
         return apiRequest(path, options, attempt + 1);
       }
 
-      const origin = window.location.origin && window.location.origin !== 'null'
-        ? window.location.origin
-        : 'your site URL';
-      throw new Error(
-        `Could not reach the JARCADE API (${API_BASE}). The server may be waking up — wait a moment and try again. If it keeps failing, confirm CORS_ORIGIN on Render includes "${origin}" (no trailing slash) and redeploy.`
-      );
+      throw new Error('Could not reach the Jarcade server. Check your connection and try again.');
     }
 
     let data = {};
@@ -335,12 +337,12 @@
 
     // Gateway / cold-start style failures → try fallback, then retry
     if (res.status >= 502) {
-      if (API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
+      if (retryable && API_FALLBACK && API_BASE !== API_FALLBACK && attempt < 1) {
         setActiveApi(API_FALLBACK);
         console.warn('[JarcadeAuth] Primary returned', res.status, '— switching to fallback');
         return apiRequest(path, options, attempt + 1);
       }
-      if (attempt < 2) {
+      if (retryable && API_FALLBACK && attempt < 2) {
         await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
         return apiRequest(path, options, attempt + 1);
       }
@@ -435,16 +437,12 @@
     localStorage.setItem(USER_KEY, JSON.stringify(next));
 
     applyAuthUI(next);
-    if (typeof window.syncFavouritesFromServer === 'function') {
-      await window.syncFavouritesFromServer();
-    }
-    if (typeof window.syncRecentPlaysFromServer === 'function') {
-      await window.syncRecentPlaysFromServer().catch(() => {});
-    }
-    await syncSettingsFromServer().catch(() => {});
-    if (typeof window.JarcadeNotifInbox?.syncFromServer === 'function') {
-      await window.JarcadeNotifInbox.syncFromServer().catch(() => {});
-    }
+    await Promise.allSettled([
+      Promise.resolve().then(() => window.syncFavouritesFromServer?.()),
+      Promise.resolve().then(() => window.syncRecentPlaysFromServer?.()),
+      syncSettingsFromServer(),
+      Promise.resolve().then(() => window.JarcadeNotifInbox?.syncFromServer?.()),
+    ]);
     return next;
   }
 
@@ -935,6 +933,7 @@
     }
     try {
       const result = await apiRequest('/auth/me');
+      if (getToken() !== token) return getUser();
       if (result.status === 401) {
         clearSession();
         return null;
@@ -1081,8 +1080,10 @@
       clearSettingsCache();
       return getClientSettings();
     }
+    const token = getToken();
     try {
       const remote = await fetchSettings();
+      if (getToken() !== token) return getClientSettings();
       settingsCache = { ...SETTINGS_DEFAULTS, ...(remote || {}) };
     } catch {
       /* keep defaults */
@@ -1213,9 +1214,8 @@
     if (document.readyState === 'loading') {
       await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     }
-    await selectHealthyApi().catch(() => {});
+    // The cached account can render straight away; /auth/me still verifies it.
     await restoreSession();
-    await syncSettingsFromServer().catch(() => {});
     redirectAfterAuth();
   })();
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JARCADE — Profile</title>
   <link rel="icon" type="image/webp" href="images/icon.webp">
-  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" defer></script>
+  <script src="https://kit.fontawesome.com/5a3281998b.js" crossorigin="anonymous" async></script>
   <link rel="stylesheet" href="index.css?v=game-art-icons">
   <link rel="stylesheet" href="ghost-loader.css">
   <link rel="stylesheet" href="ui-enhancements.css?v=page-loader">
@@ -32,7 +32,7 @@
   <script src="uploads.js?v=device-review" defer></script>
   <script src="social.js?v=report-review" defer></script>
   <script src="arcade-cards.js?v=game-art" defer></script>
-  <script src="profile.js?v=game-art" defer></script>
+  <script src="profile.js?v=progressive-profile" defer></script>
   <link rel="stylesheet" href="player-pages.css">
 </head>
 <body class="dashboard-page arcade-interior profile-page">
@@ -40,7 +40,7 @@
     <main id="arc-main" class="arc-main ">
       <section class="profile-hero" aria-label="Profile">
         <div class="profile-hero-bg" aria-hidden="true">
-          <img id="profileHeroImg" src="images/back.webp" alt="">
+          <img id="profileHeroImg" src="images/back.webp" decoding="async" alt="">
           <div class="profile-hero-shade"></div>
         </div>
 
@@ -78,7 +78,7 @@
           </div>
 
           <div class="profile-actions">
-            <button type="button" class="profile-btn profile-btn-primary" id="profileEditBtn">
+            <button type="button" class="profile-btn profile-btn-primary" id="profileEditBtn" hidden>
               <i class="fa-solid fa-pen"></i> Edit Profile
             </button>
             <button type="button" class="profile-btn profile-btn-primary" id="profileFriendBtn" hidden>

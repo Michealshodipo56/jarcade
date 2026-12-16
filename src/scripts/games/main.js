@@ -172,14 +172,27 @@ function findPublishedGame(jar) {
 
 function loadPublishedGames() {
   if (!publishedState.loading) {
-    publishedState.loading = (async () => {
-      await window.JarcadeAuth?.selectHealthyApi?.();
-      const base = String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
-      return Promise.all([
-      fetch('games/published.json').then(response => response.ok ? response.json() : { games: [] }),
-      fetch(base + '/catalog-policy', { cache: 'no-store' }).then(response => response.ok ? response.json() : { policies: {} }).catch(() => ({ policies: {} })),
-      ]);
-    })().then(([data, policy]) => {
+    const base = String(window.JarcadeAuth?.API_BASE || window.JARCADE_API_URL || '').replace(/\/$/, '');
+    const policyUrl = location.hostname === 'jarcade.vercel.app' ? '/api/oracle/catalog-policy' : base + '/catalog-policy';
+    const readPolicy = async (url) => {
+      const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(6500) : undefined;
+      const response = await fetch(url, { cache: 'no-store', signal });
+      if (!response.ok) throw new Error('Catalog status unavailable');
+      const body = await response.json();
+      if (!body.policies || typeof body.policies !== 'object') throw new Error('Catalog status unavailable');
+      return body;
+    };
+    // Start loading the static registry and the public moderation policies together.
+    publishedState.loading = Promise.all([
+      fetch('games/published.json').then(response => {
+        if (!response.ok) throw new Error('Catalog unavailable');
+        return response.json();
+      }),
+      readPolicy(policyUrl).catch(error => {
+        if (policyUrl === base + '/catalog-policy') throw error;
+        return readPolicy(base + '/catalog-policy');
+      }),
+    ]).then(([data, policy]) => {
         publishedState.policies = policy.policies || {};
         const merged = new Map((data.games || []).map((game) => [String(game.jar || game.id || '').toLowerCase(), game]));
         localPublishedGames().forEach((game) => {
@@ -210,6 +223,7 @@ function loadPublishedGames() {
       })
       .catch(() => {
         publishedState.games = [];
+        publishedState.loading = null;
         document.dispatchEvent(new CustomEvent('jarcade:published-ready'));
       });
   }
@@ -362,6 +376,7 @@ async function syncFavouritesFromServer() {
       favouritesList = Array.isArray(games) ? games : [];
       rebuildFavouriteIdSet(favouritesList);
       applyFavouriteHearts(document);
+      document.dispatchEvent(new CustomEvent('jarcade:library-changed'));
       return favouritesList;
     } catch (err) {
       favouritesList = [];
@@ -398,6 +413,7 @@ async function syncRecentPlaysFromServer() {
     try {
       const games = await JarcadeAuth.fetchRecentPlays();
       recentPlaysList = Array.isArray(games) ? games : [];
+      document.dispatchEvent(new CustomEvent('jarcade:library-changed'));
       return recentPlaysList;
     } catch {
       recentPlaysList = [];

@@ -3,101 +3,15 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-active-report-flags-cache';
+const CACHE_NAME = 'jarcade-fast-arcade-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
-// Shell assets to pre-cache on install
+// Cache only the offline shell up front. Full pages and the emulator are
+// cached on use, so a first visit does not download the library and emulator together.
 const PRECACHE_ASSETS = [
-  './',
-  './index.html',
-  './dashboard.html',
-  './games.html',
-  './favourite.html',
-  './help.html',
-  './settings.html',
-  './profile.html',
-  './upload.html',
-  './login.html',
-  './notifications.html',
-  './reset-password.html',
-
-  // Stylesheets
-  './index.css?v=report-flags',
-  './index.css?v=game-art-icons',
-  './index.css?v=active-reports',
-  './dashboard.css?v=avatar-fit',
-  './landing.css?v=hero-motion',
-  './arcade-tokens.css',
-  './game-input-guide.css?v=2',
-  './games.css',
-  './favourite.css',
-  './help.css',
-  './settings.css',
-  './profile.css',
-  './upload.css?v=cartridge-intake',
-  './login.css?v=player-pages',
-  './ui-enhancements.css?v=page-loader',
-  './page-loader.css?v=1',
-  './ghost-loader.css',
-  './player-pages.css',
-  './notifications-page.css',
-
-  // Scripts
-  './main.js',
-  './main.js?v=device-review',
-  './main.js?v=adaptive-uploads',
-  './game-art-data.js',
-  './game-input-guide.js?v=2',
-  './game-art.js?v=2',
-  './dashboard.js?v=game-art',
-  './dashboard-input.js?v=player-pages',
-  './landing.js?v=hero-motion',
-  './arcade-cards.js?v=game-art',
-  './games-page.js',
-  './notifications-page.js',
-  './favourite.js?v=player-pages',
-  './profile.js?v=game-art',
-  './upload.js?v=cartridge-intake',
-  './game-launcher.js?v=adaptive-uploads',
-  './settings.js?v=player-pages',
-  './help.js?v=player-pages',
-  './login.js?v=player-pages',
-  './puzzle.js?v=player-pages',
-  './reset-password.js',
-  './ui-shell.js?v=page-loader',
-  './notif-inbox.js?v=report-review',
-  './auth.js?v=player-pages',
-  './uploads.js?v=device-review',
-  './uploads.js?v=adaptive-uploads',
-  './social.js?v=active-reports',
-  './storage.js',
-  './jar-validator.js',
-  './display-profiles.js',
-  './config.js',
-  './ghost-loader.js',
-  './sw-register.js',
-
-  // J2ME Emulator core assets
-  './java/main.html',
-  './java/mobile.html',
-  './java/adaptive-player.css?v=player-header',
-  './java/adaptive-player.js?v=player-header',
-  './java/gamelist.js',
-  './java/index.js',
-  './java/keymap.js',
-  './java/bld/main-all.js',
-  './java/bld/classes.jar.js',
-  './java/bld/j2me.js',
-  './java/bld/native.js',
-  './java/jar/manifest.json',
-
-  // Media
-  './images/icon.webp',
-  './images/fonts/bebas-neue-latin.woff2',
-  './images/fonts/outfit-latin.woff2',
-  './manifest.json',
+  './', './dashboard.html', './index.css?v=active-reports',
+  './arcade-tokens.css', './images/icon.webp',
 ];
-
 // Install Event — Pre-cache static assets
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -193,7 +107,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static Assets (CSS, JS, WebP, PNG, Fonts) — Cache-First with Background Revalidation
+  // Release-versioned assets don't need a second network request on every page.
+  if (url.origin === self.location.origin && ['fast-arcade', 'progressive-profile'].includes(url.searchParams.get('v')) && /\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    }));
+    return;
+  }
+
+  // 3. Other static assets — Cache-First with Background Revalidation
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)

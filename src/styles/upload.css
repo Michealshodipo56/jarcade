@@ -2,27 +2,23 @@
 .upload-page .upload-main { --in-surface:#101a29;--in-line:#30465d;--in-highlight:#a4ecff; max-width:1260px; }
 .upload-page :is(.intake-workspace,.intake-auth,.intake-history,.intake-banner) .hidden,.upload-page [hidden] { display:none !important; }
 .upload-page :is(button,a,input,textarea,select):focus-visible {outline:2px solid #a4ecff;outline-offset:3px;}
-.intake-banner {position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,330px);gap:24px;align-items:center;min-height:230px;margin:0 0 26px;padding:clamp(20px,4vw,46px);border:1px solid var(--in-line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 85% 15%, #214e65 0%, transparent 55%),linear-gradient(140deg,#182a3d,#0b1420 69%);color:var(--arc-text);}
-.intake-banner::before {content:"";position:absolute;z-index:-1;inset:0;opacity:.32;background-image:linear-gradient(#82dfff24 1px,transparent 1px),linear-gradient(90deg,#82dfff24 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(90deg,transparent 25%,black);}
+.intake-banner {display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin:0 0 24px;padding:clamp(16px,3vw,28px) 0 19px;border-bottom:1px solid var(--in-line);color:var(--arc-text);}
 .intake-kicker {margin:0;display:flex;align-items:center;gap:9px;color:var(--in-highlight);font-weight:700;font-size:.75rem;line-height:1.4;letter-spacing:.16em;text-transform:uppercase;}
 .intake-kicker > span,.intake-machine-foot > i {height:7px;width:7px;border-radius:50%;background:#a4ecff;flex:none;box-shadow:0 0 10px #69dfff80;}
-.intake-banner h1 {margin:12px 0 6px;color:var(--arc-text);font:400 clamp(3.15rem,7vw,5.8rem)/.96 var(--arc-display-font);letter-spacing:.018em;}
+.intake-banner h1 {margin:12px 0 6px;color:var(--arc-text);font:400 clamp(2.65rem,6vw,4.65rem)/.96 var(--arc-display-font);letter-spacing:.018em;}
 .intake-banner-copy > p:last-child {color:#c8d8e9;max-width:43ch;margin:14px 0 0;line-height:1.6;font-size:clamp(.95rem,1.9vw,1.13rem);}
-.intake-machine {background:linear-gradient(145deg,#1d3a4c,#0e1b2a);border:1px solid #5ba3bf71;border-radius:13px;box-shadow:inset 0 1px #b0e7ff21,0 14px 35px #050a13af;padding:15px 18px;color:#b9dae8;font:650 .61rem/1.4 ui-monospace,monospace;letter-spacing:.13em;}
-.intake-machine-label,.intake-machine-foot {display:flex;align-items:center;gap:8px;}
-.intake-insert {height:68px;margin:10px 0;display:grid;place-items:center;overflow:hidden;border:1px solid #4c7a91;border-radius:8px;background:#080f17;box-shadow:inset 0 6px 16px #03080f;}
-.intake-cart {display:grid;place-items:center;width:92px;height:58px;border:1px solid #7ccdfe;border-radius:5px 5px 10px 10px;background:repeating-linear-gradient(90deg,#20475d 0 4px,#163b51 4px 6px);color:#e6fbff;transform:translateY(3px);transition:transform .35s var(--arc-ease);box-shadow:0 0 25px #72dfff36;}
-.intake-cart b {padding:4px 11px;border-radius:3px;background:#143045;letter-spacing:.21em;font-size:.79rem;}
-.intake-cart i {width:44px;height:5px;background:repeating-linear-gradient(90deg,#eeb676 0 3px,#4b3d28 3px 5px);border-radius:2px;}
-.upload-page:has(.intake-drop.has-file) .intake-cart {transform:translateY(11px);}
-.upload-page:has(.intake-drop.has-file) .intake-machine-foot > i {background:#a7f3c9;box-shadow:0 0 11px #a7f3c999;}
+.intake-spec {display:inline-flex;align-items:center;gap:8px;color:#cce5f1;}
+.intake-spec svg {width:24px;height:24px;color:var(--arc-accent);}
+.intake-spec strong,.intake-spec small {display:block;}
+.intake-spec strong {font:700 .85rem ui-monospace,monospace;}
+.intake-spec small {color:var(--arc-muted);font-size:.76rem;}
 .intake-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch;}
 .intake-panel {min-width:0;display:grid;align-content:start;gap:16px;padding:clamp(16px,3vw,27px);background:var(--in-surface);border:1px solid var(--in-line);border-radius:16px;}
 .intake-panel-head {display:flex;gap:12px;align-items:flex-start;margin-bottom:3px;}
 .intake-panel-head > span {display:grid;place-items:center;flex:0 0 37px;height:37px;border:1px solid #416681;background:#162c40;color:var(--in-highlight);border-radius:8px;font:700 .78rem ui-monospace,monospace;}
 .intake-panel-head h2,.intake-auth h2 {margin:0;color:var(--arc-text);font:400 2rem/1 var(--arc-display-font);letter-spacing:.025em;}
 .intake-panel-head p,.intake-auth p {margin:5px 0 0;color:var(--arc-muted);font-size:.93rem;line-height:1.45;}
-.intake-drop {position:relative;display:grid;place-items:center;min-height:153px;padding:14px;border:1px dashed #537795;border-radius:13px;background:linear-gradient(140deg,#172a3c,#0b1420);transition:border-color .16s,background .16s;}
+.intake-drop {position:relative;display:grid;place-items:center;min-height:153px;padding:14px;border:1px dashed #537795;border-radius:13px;background:#101e2c;transition:border-color .16s,background .16s;}
 .intake-drop:is(.dragging,.has-file) {border-color:#9eecff;background:#162d40;}
 .intake-drop.has-file {border-style:solid;}
 .intake-drop[aria-busy] {opacity:.75;}
@@ -82,13 +78,7 @@
 .upload-card-badge {position:absolute;top:8px;left:8px;z-index:2;padding:3px 8px;border-radius:20px;background:#80dfff;color:#041018;font-size:.62rem;font-weight:800;letter-spacing:1px;}
 .upload-thumb-fallback {display:grid;place-items:center;width:100%;aspect-ratio:1;background:#15283a;color:#80dfff;font-size:2.4rem;}
 @media (max-width:760px) {
-  .intake-banner {grid-template-columns:minmax(0,1fr);min-height:0;gap:16px;}
-  .intake-machine {padding:8px 11px;display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:0 8px;}
-  .intake-insert {height:41px;margin:0;grid-area:1 / 2 / span 2 / 3;}
-  .intake-cart {width:47px;height:37px;}
-  .intake-cart b {font-size:.62rem;padding:2px 3px;}
-  .intake-cart i {height:3px;width:28px;}
-  .intake-machine-label,.intake-machine-foot {font-size:.54rem;}
+  .intake-banner {align-items:flex-start;}
   .intake-columns {grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:460px) {
@@ -97,4 +87,4 @@
   .intake-cover-actions .intake-secondary {padding-inline:9px;}
   .intake-entry {grid-template-columns:48px minmax(0,1fr);}
 }
-@media (prefers-reduced-motion:reduce){.intake-cart,.intake-drop,.intake-primary,.intake-secondary,.intake-icon-button{transition:none;}}
+@media (prefers-reduced-motion:reduce){.intake-drop,.intake-primary,.intake-secondary,.intake-icon-button{transition:none;}}

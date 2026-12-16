@@ -52,13 +52,15 @@
     card.dataset.userId = game.userId || 'jarcade';
     card.style.setProperty('--arc-card-color', options.color || '#25476c');
 
+    const preview = art?.thumbnail || art?.src;
     image.addEventListener('error', () => {
+      if (art?.thumbnail && image.getAttribute('src') === art.thumbnail) { image.src = art.src; return; }
       if (art && image.getAttribute('src') === art.src && thumb !== art.src) {
         if (custom) play.removeAttribute('data-landscape');
         image.src = thumb;
       } else window.JarcadeStorage.onThumbError(image, game.name);
     });
-    image.src = art?.src || thumb;
+    image.src = preview || thumb;
     if (art) {
       play.dataset.landscape = '';
       play.style.setProperty('--arc-art-position', art.position);

@@ -7,6 +7,26 @@
   },
   "rewrites": [
     {
+      "source": "/api/oracle/:endpoint(uploads|catalog-policy)",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
+      "has": [
+        {
+          "type": "host",
+          "value": "^jarcade\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
+      "source": "/api/oracle/uploads/mine",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/uploads/mine",
+      "has": [
+        {
+          "type": "host",
+          "value": "^jarcade\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
       "source": "/api/preview/:endpoint(health|catalog-policy|uploads|stars|favourites|settings|recent-plays|friends|reports|notifications)",
       "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
       "has": [

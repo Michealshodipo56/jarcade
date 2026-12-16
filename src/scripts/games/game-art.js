@@ -5,6 +5,7 @@
   const optIns = {
     card: new Set(window.JARCADE_GAME_ART?.card || []),
     modal: new Set(window.JARCADE_GAME_ART?.modal || []),
+    thumbnails: new Set(window.JARCADE_GAME_ART?.thumbnails || []),
   };
 
   // These originals have no higher-fidelity source. Show their actual bytes
@@ -30,6 +31,7 @@
     }
     return {
       src: `images/game-art/${id}-${treatment}.webp${revision}`,
+      thumbnail: treatment === 'card' && optIns.thumbnails.has(id) ? `images/game-art/${id}-card-480.webp` : '',
       position: '50% 50%',
     };
   }
