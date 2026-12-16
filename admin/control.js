@@ -462,12 +462,21 @@
       });
       return;
     }
-    const options = { platform, game, reportErrors: true, adaptive, onProgress: message };
-    if (game.source === 'Listing') {
-      if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
-      options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
+    let phase = 'Opening the archive';
+    const options = { platform, game, reportErrors: true, adaptive, onProgress: value => {
+      phase = value.replace(/…$/, '');
+      message(value);
+    } };
+    try {
+      if (game.source === 'Listing') {
+        if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
+        options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName, { timeoutMs: 16000 });
+      }
+      await window.JarcadeUploads.play(game.id, options);
+    } catch (error) {
+      console.warn('[Jarcade] Test launch failed', phase, error?.name, error?.message);
+      throw new Error(error?.message || phase + ' failed' + (error?.name ? ' (' + error.name + ')' : '') + '. Try Play again.');
     }
-    await window.JarcadeUploads.play(game.id, options);
   }
 
   function readyArtFallbacks(section) {
