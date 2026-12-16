@@ -19,17 +19,13 @@
             </div>
             <div class="info-sysreqs-row">
               <span class="info-sysreqs-key">Developer</span>
-              <span class="info-sysreqs-val" id="infoCompanyLabel">Unknown</span>
-            </div>
-            <div class="info-sysreqs-row info-sysreqs-row--compat" id="infoPlatformBadge">
-              <span class="info-sysreqs-key">Compatibility</span>
-              <span class="info-sysreqs-val" id="infoPlatformLabel">Player</span>
+              <span class="info-sysreqs-val" id="infoCompanyLabel">Not verified</span>
             </div>
             <div class="info-sysreqs-row" id="infoTouchBadge">
               <span class="info-sysreqs-key">Touch Support</span>
               <span class="info-sysreqs-val info-touch-val" id="infoTouchVal">
                 <i id="infoTouchIcon" class="fa-solid fa-keyboard"></i>
-                <span id="infoTouchLabel">On-screen keypad or keyboard</span>
+                <span id="infoTouchLabel">Not verified</span>
               </span>
             </div>
           </div>
@@ -39,18 +35,16 @@
         <div class="info-right-col">
           <div class="info-top-badges">
             <span class="info-genre-badge" id="infoGenreBadge">ACTION</span>
-            <span class="info-platform-pill" id="infoVersionBadge">DESKTOP</span>
           </div>
           <h2 class="info-title" id="infoTitle">Game Title</h2>
           <p class="info-desc" id="infoText">Description...</p>
-          <div class="info-controls-section">
-            <div class="info-controls-header">
-              <i class="fa-solid fa-gamepad"></i>
-              <span id="infoControlsTitle">Controls</span>
-            </div>
-            <div id="infoKeyGrid" class="info-key-grid"></div>
-            <p id="infoControlsNote" class="info-controls-note"></p>
-          </div>
+          <section class="info-controls-section" aria-labelledby="infoControlsTitle">
+            <h3 class="info-controls-header" id="infoControlsTitle">
+              <i class="fa-solid fa-gamepad" aria-hidden="true"></i> How to play
+            </h3>
+            <div id="infoKeyGrid" class="info-input-grid"></div>
+            <p id="infoControlsNote" class="info-controls-note" hidden></p>
+          </section>
           <button class="info-play-btn" onclick="startActualGame()">
             <i class="fa-solid fa-play"></i> Play now
           </button>
