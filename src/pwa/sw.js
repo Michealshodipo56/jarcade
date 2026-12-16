@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-player-guide-cache';
+const CACHE_NAME = 'jarcade-upload-inspection-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Cache only the offline shell up front. Full pages and the emulator are
