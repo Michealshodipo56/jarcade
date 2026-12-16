@@ -98,10 +98,17 @@
     display.style.setProperty('transform', placement.transform, 'important');
   }
 
+  function startingRotation(profileRotation) {
+    // A specific QA launch can show the default instead of a previous manual setting.
+    return params.get('defaultRotation') !== '1' && rotations.includes(saved.rotation)
+      ? saved.rotation
+      : profileRotation;
+  }
+
   function configure(manifest) {
     if (!enabled) return;
     const profile = resolve(manifest);
-    rotation = rotations.includes(saved.rotation) ? saved.rotation : profile.rotation;
+    rotation = startingRotation(profile.rotation);
     mode = ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
     document.body.dataset.adaptivePlayer = '1';
     if (!keypad) mount();
@@ -215,5 +222,5 @@
     document.getElementById('canvas').addEventListener('canvasresize', updateFit);
   }
 
-  window.JarcadeAdaptivePlayer = { enabled, configure, resolve, fit, point, gameCode, rotation: () => rotation };
+  window.JarcadeAdaptivePlayer = { enabled, configure, resolve, fit, point, gameCode, startingRotation, rotation: () => rotation };
 })();

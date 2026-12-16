@@ -173,6 +173,7 @@
       if (cachedJarKey) params.set('cachedJarKey', cachedJarKey);
       if (opts.adaptive !== false) {
         params.set('adaptive', '1');
+        if (opts.defaultRotation === true) params.set('defaultRotation', '1');
         if (typeof opts.touch === 'boolean') params.set('touch', opts.touch ? '1' : '0');
       }
       if (opts.storageProfile) params.set('storageProfile', opts.storageProfile);

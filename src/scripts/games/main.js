@@ -1286,80 +1286,6 @@ function startActualGame() {
   closeInfoModal();
 }
 
-function gameInputDetails(game) {
-  const controls = new Set((game.controls || []).map(value => String(value).toLowerCase()));
-  const reportedTouch = typeof game.touch === 'boolean' ? game.touch : null;
-  const acceptsKeys = ['keyboard', 'gamepad', 'virtual-keypad', 'keypad'].some(item => controls.has(item));
-  // Device availability does not establish native touch support.
-  const touch = reportedTouch ?? (controls.has('touch') ? true : null);
-  return {
-    touch,
-    acceptsKeys,
-    status: touch === true ? 'yes' : touch === false ? 'no' : 'unknown',
-    icon: touch === true ? 'fa-hand-pointer' : touch === false ? 'fa-keyboard' : 'fa-circle-question',
-    label: touch === true ? 'Native touch' : touch === false ? 'Keypad controls' : 'Not verified',
-    gameTip: typeof game.controlHint === 'string' ? game.controlHint : '',
-  };
-}
-
-function renderGameInput(input, platform) {
-  const grid = document.getElementById('infoKeyGrid');
-  if (!grid) return;
-  grid.replaceChildren();
-
-  const el = (tag, className, value) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (value) node.textContent = value;
-    return node;
-  };
-  const panel = (icon, title, summary) => {
-    const card = el('div', 'info-input-card');
-    const heading = el('h4', 'info-input-heading');
-    const marker = el('i', 'fa-solid ' + icon);
-    marker.setAttribute('aria-hidden', 'true');
-    heading.append(marker, document.createTextNode(title));
-    card.append(heading, el('p', 'info-input-copy', summary));
-    grid.append(card);
-    return card;
-  };
-  const bindings = (card, pairs) => {
-    const list = el('dl', 'info-input-bindings');
-    for (const [action, key] of pairs) {
-      const row = el('div', 'info-input-binding');
-      row.append(el('dt', '', action));
-      const dd = el('dd', '');
-      dd.append(el('kbd', 'info-key-chip', key));
-      row.append(dd);
-      list.append(row);
-    }
-    card.append(list);
-  };
-  const phone = platform === 'mobile';
-  if (input.touch === true) {
-    panel('fa-hand-pointer', 'Play on the game screen', phone
-      ? 'Tap or swipe inside the game. On desktop, click or drag with your mouse.'
-      : 'Click or drag inside the game. On a phone, tap or swipe the game screen.');
-  } else {
-    const keypad = panel('fa-gamepad', 'On-screen keypad', input.touch === null
-      ? 'Touch support is unconfirmed for this build. Start with the keypad.'
-      : 'Use the buttons beside or below the game.');
-    bindings(keypad, [['Move or navigate', 'D-pad'], ['Select', 'OK'], ['Left / right soft keys', 'L / R'], ['Phone number keys', '0–9 · * #']]);
-  }
-
-  const keyboard = panel('fa-keyboard', 'Desktop keyboard', input.touch === true && !input.acceptsKeys
-    ? 'Try these keys if the game accepts them. Some touch games need the game screen for certain actions.'
-    : 'Use your keyboard instead of the on-screen keys.');
-  bindings(keyboard, [['Move or navigate', '↑ ↓ ← →'], ['Select', 'Enter'], ['Left / right soft keys', 'L / R'], ['Phone number keys', '0–9 · * #']]);
-
-  const note = document.getElementById('infoControlsNote');
-  if (note) {
-    note.hidden = false;
-    const help = phone ? 'Show the buttons with Menu → Keypad.' : 'Show the on-screen buttons with Keypad.';
-    note.textContent = [input.gameTip, help].filter(Boolean).join(' ');
-  }
-}
-
 function selectPlatform(platform) {
   if (!currentPendingGame) return;
   if (!gameBuildForPlayer(currentPendingGame, platform)) {
@@ -1371,7 +1297,7 @@ function selectPlatform(platform) {
   const key = slugify(currentPendingGame.title);
   const registryEntry = GAME_REGISTRY[key];
   const desc = registryEntry ? registryEntry.desc : (currentPendingGame.desc || 'Enjoy this classic retro mobile game right in your browser — no downloads, no installs required!');
-  const input = gameInputDetails(currentPendingGame);
+  const input = window.JarcadeGameInput.details(currentPendingGame);
   const lang = (Array.isArray(currentPendingGame.languages)
     ? currentPendingGame.languages.join(', ')
     : currentPendingGame.languages) || registryEntry?.lang || 'Not listed';
@@ -1417,7 +1343,7 @@ function selectPlatform(platform) {
   if (touchIcon) touchIcon.className = 'fa-solid ' + input.icon;
   if (touchLabel) touchLabel.textContent = input.label;
 
-  renderGameInput(input, platform);
+  window.JarcadeGameInput.render(input, platform, document.getElementById('infoKeyGrid'), document.getElementById('infoControlsNote'));
 
   const infoModal = document.getElementById('infoModal');
   if (infoModal) {

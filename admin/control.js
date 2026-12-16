@@ -451,9 +451,15 @@
     if (game.quarantined) throw new Error('Playback is on hold for this build.');
     const platform = testPlatform(game, useDeviceHint);
     if (game.source === 'Registry' && game.jar) {
+      const avengersReady = useDeviceHint && /^the_avengers_touch_480x800_259321\.jar$/i.test(game.jar);
+      const r2Key = avengersReady && platform === 'mobile'
+        && !window.JarcadeStorage?.hasGame?.(game.jar, 'mobile')
+        && window.JarcadeStorage?.hasGame?.(game.jar, 'desktop')
+        ? window.JarcadeStorage.gameKey(game.jar, 'desktop') : undefined;
       await window.JarcadeLauncher.play({
-        jar: game.jar, midlet: game.className, canvasSize: game.canvasSize,
+        jar: game.jar, midlet: game.className, canvasSize: game.canvasSize, r2Key,
         platform, name: game.name, thumbnail: game.thumbnail, localFallback: true, adaptive, touch: game.touch,
+        defaultRotation: avengersReady,
       });
       return;
     }
@@ -492,39 +498,31 @@
     const body = $('readyPreviewBody');
     const art = readyArtwork(game, 'modal');
     const platform = testPlatform(game, true);
-    const platformLabel = platform === 'mobile' ? 'Mobile' : 'Desktop';
-    const touch = typeof game.touch === 'boolean' ? (game.touch ? 'Yes' : 'No') : '';
-    const devices = Array.isArray(game.devices) ? game.devices : [];
-    const compatibility = devices.length === 1 ? platformLabel + ' only' : platformLabel;
+    const input = window.JarcadeGameInput.details(game);
     const languages = Array.isArray(game.languages) ? game.languages.join(', ') : game.languages;
-    const developer = game.publisher || game.developer;
-    const hints = window.JarcadeReadyPreview.controlHints(platform);
-    const guidance = platform === 'mobile'
-      ? 'On touch games, tap or swipe the canvas.'
-      : 'Use the floating soft keys or your keyboard. On touch games, click or swipe the canvas.';
     body.innerHTML = `<div class="ready-preview-left">
         <div class="ready-preview-visual"${art.theme ? ` data-compact-icon="${escape(art.theme)}"` : ''}>${readyImage(art)}</div>
         <div class="ready-preview-details">
           <h3>Game details</h3>
           <dl>
             ${languages ? `<div><dt>Language</dt><dd>${escape(languages)}</dd></div>` : ''}
-            ${developer ? `<div><dt>Developer</dt><dd>${escape(developer)}</dd></div>` : ''}
-            <div class="ready-preview-compat"><dt>Compatibility</dt><dd>${escape(compatibility)}</dd></div>
-            ${touch ? `<div><dt>Touch support</dt><dd>${touch}</dd></div>` : ''}
+            <div><dt>Developer</dt><dd>${escape(game.developer || 'Not verified')}</dd></div>
+            <div><dt>Touch support</dt><dd>${escape(input.label)}</dd></div>
           </dl>
         </div>
       </div>
       <div class="ready-preview-copy">
-        <div class="ready-preview-tags"><span>${escape(game.category || 'General')}</span><span>${platformLabel}</span></div>
+        <div class="ready-preview-tags"><span>${escape(game.category || 'General')}</span></div>
         <h2 id="readyPreviewTitle">${escape(game.name)}</h2>
         <p>${escape(game.description || game.desc || 'Preview this tested game before publishing.')}</p>
-        <section class="ready-preview-controls" aria-labelledby="readyPreviewControlsTitle">
-          <h3 id="readyPreviewControlsTitle">Controls · ${platformLabel}</h3>
-          <dl>${hints.map(([key, action]) => `<div><dt>${escape(action)}</dt><dd><kbd>${escape(key)}</kbd></dd></div>`).join('')}</dl>
-          <p>${escape(guidance)}</p>
+        <section class="info-controls-section" aria-labelledby="readyPreviewControlsTitle">
+          <h3 id="readyPreviewControlsTitle" class="info-controls-header"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> How to play this game</h3>
+          <div id="readyInputGrid" class="info-input-grid"></div>
+          <p id="readyInputNote" class="info-controls-note" hidden></p>
         </section>
         <button type="button" class="ready-preview-play" id="readyPreviewPlay">${readyPlayIcon} Play now</button>
       </div>`;
+    window.JarcadeGameInput.render(input, platform, $('readyInputGrid'), $('readyInputNote'));
     readyArtFallbacks(body);
     $('readyPreviewPlay').onclick = () => {
       dialog.close();

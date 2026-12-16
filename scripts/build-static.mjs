@@ -49,10 +49,11 @@ function renderPage(html, file) {
     .replace('<!-- arcade-drawer -->', () => drawer.trim())
     .replace('<!-- arcade-footer -->', () => templates.get('arcade-footer').trim())
     .replace('<!-- game-dialogs -->', () => templates.get('game-dialogs').trim())
+    .replace('</head>', '<link rel="stylesheet" href="/game-input-guide.css?v=1">\n<script src="/game-input-guide.js?v=1" defer></script>\n</head>')
     .replace('<!-- arcade-game-card -->', () => templates.get('arcade-game-card').trim())
     // The popup markup and its renderer must update together on cached clients.
     .replace(/\b(href|src)="(?:\.\/)?(index\.css|main\.js|uploads\.js)(?:\?[^"]*)?"/g,
-      (_, attribute, asset) => attribute + '="' + asset + '?v=game-play-guide"');
+      (_, attribute, asset) => attribute + '="' + asset + '?v=play-guide-illustrated"');
 }
 
 const staged = new Set();

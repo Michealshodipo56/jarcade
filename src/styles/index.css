@@ -420,71 +420,6 @@ button {
   margin: 0 0 20px;
 }
 
-/* Readable input guide, aligned with Jarcade’s console palette. */
-.info-controls-section {
-  background: linear-gradient(145deg, #24201a, #161522 70%);
-  border: 1px solid #4e3c2b;
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 16px;
-}
-
-.info-controls-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: #fff2d7;
-}
-.info-controls-header i { color: #ffd07e; }
-
-.info-input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.info-input-card {
-  min-width: 0;
-  padding: 11px;
-  border: 1px solid #484150;
-  border-radius: 9px;
-  background: #191823;
-}
-.info-input-heading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 5px;
-  font-size: 13px;
-  color: #ffdda3;
-}
-.info-input-copy, .info-controls-note {
-  color: #d0cad7;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.info-input-copy { margin: 0; }
-.info-controls-note { margin: 10px 0 0; }
-.info-input-bindings { display: grid; gap: 4px; margin: 8px 0 0; }
-.info-input-binding {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  color: #e1dde9;
-  font-size: 11px;
-}
-.info-input-binding dd { margin: 0; }
-.info-key-chip {
-  display: inline-block;
-  background: #30283a;
-  border: 1px solid #595066;
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  padding: 2px 6px;
-  color: #fff0d8;
-  font: 700 11px/1.35 ui-monospace, monospace;
-  white-space: nowrap;
-}
-
 /* PLAY NOW button */
 .info-play-btn {
   width: 100%;
@@ -558,7 +493,6 @@ button {
 
   .info-title { font-size: 22px; }
 
-  .info-input-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 420px) {
@@ -577,7 +511,6 @@ button {
   .info-sysreqs { min-width: 0; padding: 10px; }
   .info-sysreqs-val { overflow-wrap: anywhere; }
   .info-right-col { padding-inline: 12px; }
-  .info-input-card { padding: 9px; }
 }
 
 /* Notification Popup — legacy hook (toasts use #toast-container) */

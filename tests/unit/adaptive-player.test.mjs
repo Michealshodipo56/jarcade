@@ -6,10 +6,10 @@ import test from 'node:test';
 const profileSource = readFileSync(new URL('../../src/scripts/games/display-profiles.js', import.meta.url), 'utf8');
 const playerSource = readFileSync(new URL('../../java/adaptive-player.js', import.meta.url), 'utf8');
 
-function player(query) {
+function player(query, saved = {}) {
   const location = new URL('/java/main.html?' + query, 'https://jarcade.example');
   const window = { location };
-  const context = { window, URLSearchParams };
+  const context = { window, URLSearchParams, localStorage: { getItem: () => JSON.stringify(saved) } };
   vm.createContext(context);
   vm.runInContext(profileSource, context);
   vm.runInContext(playerSource, context);
@@ -66,4 +66,13 @@ test('only verified builds get rotation and numeric directional overrides', () =
   const football = player('adaptive=1&sourceJar=ultimate_street_foot_320x240_187329.jar');
   assert.deepEqual([-1,-2,-3,-4,-5,-6,-7,56].map(football.gameCode), [50,56,52,54,53,-6,-7,56]);
   assert.equal(player('adaptive=1&sourceJar=another_320x240.jar').gameCode(-2), -2);
+});
+
+test('the Ready to Publish launch can preview Avengers upright without changing player preferences', () => {
+  const query = 'adaptive=1&sourceJar=the_avengers_touch_480x800_259321.jar';
+  const normal = player(query, { rotation: 0 });
+  const ready = player(query + '&defaultRotation=1', { rotation: 0 });
+  assert.equal(normal.startingRotation(normal.resolve().rotation), 0);
+  assert.equal(ready.startingRotation(ready.resolve().rotation), 270);
+  assert.equal(player(query + '&defaultRotation=1', { rotation: 90 }).startingRotation(270), 270);
 });
