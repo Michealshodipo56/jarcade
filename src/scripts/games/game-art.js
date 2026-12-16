@@ -24,14 +24,16 @@
     const compactIcon = compactIcons.get(id);
     if (treatment === 'modal' && compactIcon) return compactIcon;
     if (!optIns[treatment].has(id)) return null;
+    const exactTitleArt = id === 'asphalt_6_adrenalin_480x800_260848' || id === 'gangstar_3_miami_vi_260740';
     let revision = '';
-    if (treatment === 'card') {
+    if (exactTitleArt) revision = '?v=java-edition-1';
+    else if (treatment === 'card') {
       if (id === 'shrek_forever_after_258802') revision = '?v=java-title-1';
       else if (compactIcon) revision = '?v=art-refinement-1';
     }
     return {
       src: `images/game-art/${id}-${treatment}.webp${revision}`,
-      thumbnail: treatment === 'card' && optIns.thumbnails.has(id) ? `images/game-art/${id}-card-480.webp` : '',
+      thumbnail: treatment === 'card' && optIns.thumbnails.has(id) ? `images/game-art/${id}-card-480.webp${exactTitleArt ? revision : ''}` : '',
       position: '50% 50%',
     };
   }
