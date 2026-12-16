@@ -1344,13 +1344,13 @@ function renderGameInput(input, platform) {
     const keypad = panel('fa-gamepad', 'On-screen keypad', input.touch === null
       ? 'Touch support is unconfirmed for this build. Start with the keypad.'
       : 'Use the buttons beside or below the game.');
-    bindings(keypad, [['Move or navigate', 'D-pad'], ['Select', 'OK'], ['Game menu actions', 'L / R']]);
+    bindings(keypad, [['Move or navigate', 'D-pad'], ['Select', 'OK'], ['Left / right soft keys', 'L / R'], ['Phone number keys', '0–9 · * #']]);
   }
 
   const keyboard = panel('fa-keyboard', 'Desktop keyboard', input.touch === true && !input.acceptsKeys
     ? 'Try these keys if the game accepts them. Some touch games need the game screen for certain actions.'
     : 'Use your keyboard instead of the on-screen keys.');
-  bindings(keyboard, [['Move or navigate', '↑ ↓ ← →'], ['Select', 'Enter'], ['Game menu actions', 'L / R'], ['Number buttons', '0–9']]);
+  bindings(keyboard, [['Move or navigate', '↑ ↓ ← →'], ['Select', 'Enter'], ['Left / right soft keys', 'L / R'], ['Phone number keys', '0–9 · * #']]);
 
   const note = document.getElementById('infoControlsNote');
   if (note) {
