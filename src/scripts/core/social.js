@@ -6,11 +6,10 @@
 
   const OFFICIAL_ID = 'jarcade';
   const SEEN_UPLOADS_KEY = 'jarcadeFriendUploadSeen';
-  const REPORT_KEY_PREFIX = 'jarcadeReportedGame:';
   const CARD_SELECTOR = '.game, .catalog-card, .upload-game';
-  const sessionReports = new Set();
   let reportHistory = null;
   let reportSyncVersion = 0;
+  let reportWithdrawal = false;
 
   // In-memory friends from GET /api/friends (not localStorage)
   let friendsCache = [];
@@ -211,40 +210,33 @@
     const userId = card.dataset.userId || card.dataset.uploaderId || OFFICIAL_ID;
     const uploadId = card.dataset.uploadId;
     const id = uploadId || card.dataset.reportGameId || card.dataset.gameId || card.dataset.gameName || name;
-    const key = uploadId ? `upload:${uploadId}` : `catalog:${card.dataset.reportJar || name}`;
-    return { name, id, userId, key };
+    return { name, id: String(id), userId };
   }
 
-  function reportStorageKey(userId, gameKey) {
-    return REPORT_KEY_PREFIX + JSON.stringify([String(userId), gameKey]);
-  }
-
-  function hasReported(userId, game) {
-    if (reportHistory?.userId === userId) {
-      return reportHistory.ids.has(game.id) ||
-        reportHistory.legacy.has(JSON.stringify([game.userId || OFFICIAL_ID, game.name]));
-    }
-    const key = reportStorageKey(userId, game.key);
-    try {
-      return sessionReports.has(key) || localStorage.getItem(key) === '1';
-    } catch {
-      return sessionReports.has(key);
-    }
+  function activeReportIds(userId, game) {
+    if (!userId || !game.id || reportHistory?.userId !== userId) return [];
+    const ids = new Set();
+    if (reportHistory.ids.has(game.id)) ids.add(game.id);
+    const legacy = reportHistory.legacy.get(JSON.stringify([game.userId || OFFICIAL_ID, game.name]));
+    if (legacy) ids.add(legacy);
+    return [...ids];
   }
 
   function updateReportFlags(root = document) {
     const userId = isLoggedIn() ? String(currentUserId()) : '';
     root.querySelectorAll('.card-report').forEach((button) => {
       const game = gameFromCard(button.closest(CARD_SELECTOR));
-      const reported = !!userId && !!game.key && hasReported(userId, game);
+      const reported = activeReportIds(userId, game).length > 0;
       button.classList.toggle('is-reported', reported);
-      button.title = reported ? 'Already reported. Report another issue' : 'Report this game';
-      if (reported) button.setAttribute('aria-description', 'You already reported this game.');
+      button.title = (reported ? 'Manage report for ' : 'Report ') + game.name;
+      button.setAttribute('aria-label', button.title);
+      if (reported) button.setAttribute('aria-description', 'You have an active report for this game.');
       else button.removeAttribute('aria-description');
     });
   }
 
   async function syncReportFlags() {
+    if (reportWithdrawal) return;
     const version = ++reportSyncVersion;
     const userId = isLoggedIn() ? String(currentUserId()) : '';
     updateReportFlags();
@@ -253,13 +245,16 @@
       return;
     }
     try {
-      const { games } = await api('/reports', { cache: 'no-store' });
+      const { games, withdrawAvailable } = await api('/reports', { cache: 'no-store' });
       if (version !== reportSyncVersion || String(currentUserId()) !== userId || !Array.isArray(games)) return;
-      reportHistory = { userId, ids: new Set(), legacy: new Set() };
+      reportHistory = { userId, withdrawAvailable: withdrawAvailable === true, ids: new Set(), legacy: new Map() };
       for (const game of games) {
-        reportHistory.ids.add(game.gameId);
+        if (game.status && !['open', 'under review', 'testing'].includes(String(game.status).toLowerCase())) continue;
+        const id = String(game.gameId || '');
+        if (!id) continue;
+        reportHistory.ids.add(id);
         if (game.gameId === game.gameName) {
-          reportHistory.legacy.add(JSON.stringify([game.uploaderId || OFFICIAL_ID, game.gameName]));
+          reportHistory.legacy.set(JSON.stringify([game.uploaderId || OFFICIAL_ID, game.gameName]), id);
         }
       }
       updateReportFlags();
@@ -268,7 +263,7 @@
     }
   }
 
-  async function submitReport({ gameId, gameName, reportKey, uploaderId, reason, details }) {
+  async function submitReport({ gameId, gameName, uploaderId, reason, details }) {
     const reasonMeta = REPORT_REASONS.find((r) => r.id === reason) || REPORT_REASONS[4];
     if (!isLoggedIn()) {
       notify('Sign in to report a game', 'info');
@@ -276,7 +271,6 @@
       return false;
     }
     const reporter = String(currentUserId());
-    const key = reportStorageKey(reporter, reportKey);
     await api('/reports', {
       method: 'POST',
       body: JSON.stringify({
@@ -287,12 +281,11 @@
         details,
       }),
     });
-    try {
-      localStorage.setItem(key, '1');
-    } catch {
-      sessionReports.add(key);
+    if (String(currentUserId()) === reporter) {
+      if (reportHistory?.userId !== reporter) reportHistory = { userId: reporter, ids: new Set(), legacy: new Map() };
+      reportHistory.ids.add(String(gameId || gameName));
+      updateReportFlags();
     }
-    if (reportHistory?.userId === reporter) reportHistory.ids.add(gameId || gameName);
     syncReportFlags();
     return true;
   }
@@ -309,7 +302,16 @@
       <div class="report-modal__backdrop" data-report-close></div>
       <div class="report-modal__panel" role="dialog" aria-modal="true" aria-labelledby="reportGameTitle">
         <h3 class="report-modal__title" id="reportGameTitle">Report game</h3>
-        <p class="report-modal__lead">Tell us what is wrong with <span class="report-modal__game" id="reportGameName">this game</span>.</p>
+        <p class="report-modal__lead"><span class="report-modal__game" id="reportGameName">This game</span></p>
+        <div id="activeReportActions" hidden>
+          <p class="report-modal__lead">You have an active report. Withdrawing it won’t affect anyone else’s report.</p>
+          <p id="reportWithdrawError" class="report-modal__lead" role="status" hidden></p>
+          <div class="report-modal__actions">
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--ghost" data-report-close>Close</button>
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--ghost" id="reportAnotherIssue">Report another issue</button>
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--danger" id="reportGameWithdraw">Withdraw report</button>
+          </div>
+        </div>
         <form id="reportGameForm">
           <div class="report-reasons">
             ${REPORT_REASONS.map((reason, i) => `
@@ -331,14 +333,72 @@
     `;
     document.body.appendChild(modal);
 
+    let trigger = null;
+    modal.rememberTrigger = (button) => { trigger = button; };
     const close = () => {
+      if (reportWithdrawal) return;
       modal.classList.remove('show');
       modal.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
+      if (trigger?.isConnected) trigger.focus();
+      trigger = null;
     };
 
     modal.querySelectorAll('[data-report-close]').forEach((el) => {
       el.addEventListener('click', close);
+    });
+
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+    });
+    modal.querySelector('#reportAnotherIssue').addEventListener('click', () => {
+      if (reportWithdrawal) return;
+      modal.querySelector('#activeReportActions').hidden = true;
+      modal.querySelector('#reportGameTitle').textContent = 'Report another issue';
+      const form = modal.querySelector('#reportGameForm');
+      form.hidden = false;
+      form.querySelector('input:checked')?.focus();
+    });
+
+    modal.querySelector('#reportGameWithdraw').addEventListener('click', async (event) => {
+      if (reportWithdrawal || !isLoggedIn()) return;
+      const button = event.currentTarget;
+      const userId = String(currentUserId());
+      const game = { id: modal.dataset.gameId, name: modal.dataset.gameName, userId: modal.dataset.uploaderId };
+      const ids = activeReportIds(userId, game);
+      if (!ids.length || reportHistory?.withdrawAvailable !== true) return;
+      const error = modal.querySelector('#reportWithdrawError');
+      error.hidden = true;
+      reportWithdrawal = true;
+      ++reportSyncVersion;
+      button.disabled = true;
+      button.textContent = 'Withdrawing…';
+      let withdrawn = false;
+      try {
+        for (const id of ids) {
+          await api('/reports/' + encodeURIComponent(id), { method: 'DELETE' });
+          if (reportHistory?.userId === userId) {
+            reportHistory.ids.delete(id);
+            for (const [key, legacyId] of reportHistory.legacy) {
+              if (legacyId === id) reportHistory.legacy.delete(key);
+            }
+          }
+        }
+        withdrawn = true;
+      } catch (err) {
+        error.textContent = err.message || 'Could not withdraw the report. Try again.';
+        error.hidden = false;
+      } finally {
+        reportWithdrawal = false;
+        button.disabled = false;
+        button.textContent = 'Withdraw report';
+        updateReportFlags();
+        if (withdrawn && String(currentUserId()) === userId) {
+          notify('Report withdrawn.', 'success');
+          close();
+        }
+        void syncReportFlags();
+      }
     });
 
     modal.querySelector('#reportGameForm')?.addEventListener('submit', async (event) => {
@@ -355,7 +415,6 @@
         const sent = await submitReport({
           gameId: modal.dataset.gameId || '',
           gameName: modal.dataset.gameName || 'Unknown game',
-          reportKey: modal.dataset.reportKey,
           uploaderId: modal.dataset.uploaderId || '',
           reason,
           details,
@@ -374,17 +433,25 @@
     return modal;
   }
 
-  function openReportModal(game) {
+  function openReportModal(game, button) {
     const modal = ensureReportModal();
+    if (modal.dataset.gameId !== String(game.id || '')) modal.querySelector('#reportGameForm').reset();
     modal.dataset.gameId = game.id || '';
     modal.dataset.gameName = game.name || 'this game';
-    modal.dataset.reportKey = game.key || `catalog:${game.id || game.name || ''}`;
     modal.dataset.uploaderId = game.userId || '';
+    const userId = isLoggedIn() ? String(currentUserId()) : '';
+    const manage = activeReportIds(userId, game).length > 0 && reportHistory?.withdrawAvailable === true;
+    modal.rememberTrigger(button);
+    modal.querySelector('#reportGameTitle').textContent = manage ? 'Manage your report' : 'Report game';
+    modal.querySelector('#activeReportActions').hidden = !manage;
+    modal.querySelector('#reportWithdrawError').hidden = true;
+    modal.querySelector('#reportGameForm').hidden = manage;
     const nameEl = modal.querySelector('#reportGameName');
     if (nameEl) nameEl.textContent = game.name || 'this game';
     modal.classList.add('show');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+    modal.querySelector(manage ? '#activeReportActions [data-report-close]' : '#reportGameForm input:checked')?.focus();
   }
 
   function bindCardActions() {
@@ -396,7 +463,7 @@
         event.preventDefault();
         event.stopPropagation();
         const card = reportBtn.closest(CARD_SELECTOR);
-        openReportModal(gameFromCard(card));
+        openReportModal(gameFromCard(card), reportBtn);
         return;
       }
       const uploader = event.target.closest('.card-uploader');
@@ -487,9 +554,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) syncReportFlags();
     });
-    window.addEventListener('storage', (event) => {
-      if (event.key === null || event.key.startsWith(REPORT_KEY_PREFIX)) syncReportFlags();
-    });
+    window.addEventListener('focus', syncReportFlags);
     const run = () => {
       syncFriendUploadNotifications().catch(() => {});
     };

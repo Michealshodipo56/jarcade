@@ -15,8 +15,8 @@
     crashes: 'Crash or freeze',
     other: 'Other issue',
   };
-  const reportStatuses = { open: 'New', 'under review': 'In review', testing: 'In Test Lab', dismissed: 'Working as expected', resolved: 'Fixed and published' };
-  const reportGroups = { active: ['open', 'under review'], testing: ['testing'], closed: ['dismissed', 'resolved'] };
+  const reportStatuses = { open: 'New', 'under review': 'In review', testing: 'In Test Lab', dismissed: 'Working as expected', resolved: 'Fixed and published', withdrawn: 'Withdrawn by player' };
+  const reportGroups = { active: ['open', 'under review'], testing: ['testing'], closed: ['dismissed', 'resolved', 'withdrawn'] };
   let reportGroup = 'active';
   let reportQuery = '';
   let publishing = false;

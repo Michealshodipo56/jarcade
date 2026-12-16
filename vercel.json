@@ -37,7 +37,7 @@
       ]
     },
     {
-      "source": "/api/preview/:resource(uploads|stars|favourites|friends|users|notifications)/:item",
+      "source": "/api/preview/:resource(uploads|stars|favourites|friends|users|notifications|reports)/:item",
       "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:resource/:item",
       "has": [
         {

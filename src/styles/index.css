@@ -1306,8 +1306,12 @@ html {
   border-color: rgba(56, 189, 248, 0.55);
 }
 
+.report-modal [hidden] { display: none !important; }
+.report-modal__panel { max-height: calc(100dvh - 40px); overflow-y: auto; }
+#reportWithdrawError { color: #ffabab; }
 .report-modal__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;

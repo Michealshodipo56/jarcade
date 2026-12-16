@@ -52,8 +52,8 @@ function renderPage(html, file) {
     .replace('</head>', '<link rel="stylesheet" href="/game-input-guide.css?v=2">\n<script src="/game-input-guide.js?v=2" defer></script>\n</head>')
     .replace('<!-- arcade-game-card -->', () => templates.get('arcade-game-card').trim())
     // The popup markup and its renderer must update together on cached clients.
-    .replace(/\b(href|src)="(?:\.\/)?(index\.css|main\.js|uploads\.js|game-launcher\.js)(?:\?[^"]*)?"/g,
-      (_, attribute, asset) => attribute + '="' + asset + '?v=' + (asset === 'index.css' ? 'play-guide-illustrated' : 'adaptive-uploads') + '"');
+    .replace(/\b(href|src)="(?:\.\/)?(index\.css|main\.js|uploads\.js|game-launcher\.js|social\.js)(?:\?[^"]*)?"/g,
+      (_, attribute, asset) => attribute + '="' + asset + '?v=' + (['index.css', 'social.js'].includes(asset) ? 'active-reports' : 'adaptive-uploads') + '"');
 }
 
 const staged = new Set();
