@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-game-art-cache';
+const CACHE_NAME = 'jarcade-game-play-guide-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Shell assets to pre-cache on install
@@ -24,6 +24,7 @@ const PRECACHE_ASSETS = [
   // Stylesheets
   './index.css?v=report-flags',
   './index.css?v=game-art-icons',
+  './index.css?v=game-play-guide',
   './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
@@ -43,6 +44,7 @@ const PRECACHE_ASSETS = [
   // Scripts
   './main.js',
   './main.js?v=device-review',
+  './main.js?v=game-play-guide',
   './game-art-data.js',
   './game-art.js?v=2',
   './dashboard.js?v=game-art',
@@ -63,6 +65,7 @@ const PRECACHE_ASSETS = [
   './notif-inbox.js?v=report-review',
   './auth.js?v=player-pages',
   './uploads.js?v=device-review',
+  './uploads.js?v=game-play-guide',
   './social.js?v=report-review',
   './storage.js',
   './jar-validator.js',
