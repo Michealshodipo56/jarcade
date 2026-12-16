@@ -7,6 +7,11 @@
   },
   "rewrites": [
     {
+      "source": "/api/oracle/storage/file",
+      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/storage/file",
+      "has": [{ "type": "host", "value": "^jarcade\\.vercel\\.app$" }]
+    },
+    {
       "source": "/api/oracle/uploads/scan",
       "destination": "https://jarcade-api.145-241-223-113.nip.io/api/uploads/scan",
       "has": [

@@ -149,7 +149,7 @@
   async function loadManifest() {
     if (manifest) return manifest;
     try {
-      const res = await fetch(`games/r2_index.json?t=${Date.now()}`);
+      const res = await fetch(`/games/r2_index.json?t=${Date.now()}`);
       if (res.ok) manifest = await res.json();
     } catch {
       manifest = { games: {}, thumbnails: {} };
@@ -174,17 +174,29 @@
     return !!(entry.desktop || entry.url || entry.mobile);
   }
 
-  async function fetchJar(url) {
-    const resolved = resolveUrl(url);
-    const isAPI = new URL(resolved, location.href).origin === new URL(apiBase(), location.href).origin;
-    const res = await fetch(resolved, { headers: isAPI ? headers() : undefined });
-    if (!res.ok) throw new Error('Could not download that game file.');
-    const buffer = await res.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
-    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
-      throw new Error('That file is not a valid .jar.');
+  async function fetchJar(url, { timeoutMs = 0 } = {}) {
+    const resolved = new URL(resolveUrl(url), location.href);
+    const isAPI = resolved.origin === new URL(apiBase(), location.href).origin;
+    if (location.hostname === 'jarcade.vercel.app' && isAPI && resolved.pathname === '/api/storage/file') {
+      resolved.host = location.host;
+      resolved.protocol = location.protocol;
+      resolved.pathname = '/api/oracle/storage/file';
     }
-    return buffer;
+    const controller = timeoutMs ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
+    try {
+      const res = await fetch(resolved.href, { headers: isAPI ? headers() : undefined, signal: controller?.signal });
+      if (!res.ok) throw new Error('Could not download that game file.');
+      const buffer = await res.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
+        throw new Error('That file is not a valid .jar.');
+      }
+      return buffer;
+    } catch (error) {
+      if (controller?.signal.aborted) throw new Error('The game download timed out. Tap Play to try again.');
+      throw error;
+    } finally { clearTimeout(timer); }
   }
 
   async function listUploads(status) {

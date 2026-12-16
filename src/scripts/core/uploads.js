@@ -264,6 +264,7 @@
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('Could not open emulator storage'));
+      req.onblocked = () => reject(new Error('Game storage is busy. Close other Jarcade player tabs and try again.'));
     });
   }
 
@@ -273,12 +274,15 @@
       directory['META-INF/MANIFEST.MF'] = directory[manifestKey];
     }
     const db = await openEmuDb();
-    const tx = db.transaction(EMU_STORE, 'readwrite');
-    tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
+    try {
+      const tx = db.transaction(EMU_STORE, 'readwrite');
+      tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Game storage was interrupted.'));
+      });
+    } finally { db.close(); }
   }
 
   async function uninstallFromEmulator(jarName) {
@@ -713,6 +717,15 @@
     }
   }
 
+  async function withDeadline(promise, message, ms) {
+    let timer;
+    try {
+      return await Promise.race([promise, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+
   async function play(id, options = {}) {
     const { userAgent, userAgentData, platform: devicePlatform, maxTouchPoints } = navigator;
     const smallOrTouch = userAgentData?.mobile === true || userAgentData?.platform === 'Android'
@@ -724,16 +737,19 @@
     const game = options.game || readAll().find((g) => g.id === id) || null;
     const name = game?.name || options.name || 'This game';
     let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
-    if (!blob) blob = await getJarBlob(id);
+    options.onProgress?.('Checking saved copy…');
+    if (!blob) blob = await withDeadline(getJarBlob(id), 'Local archive lookup timed out.', 4500).catch(() => null);
     if (!blob && (game?.storageUrl || game?.storageKey)) {
       try {
         const url = game.storageUrl
           ? window.JarcadeStorage?.resolveUrl(game.storageUrl)
           : window.JarcadeStorage?.fileUrl(game.storageKey);
-        const buffer = await window.JarcadeStorage.fetchJar(url);
+        options.onProgress?.('Downloading the game…');
+        const buffer = await window.JarcadeStorage.fetchJar(url, { timeoutMs: 16000 });
         blob = new Blob([buffer]);
-        if (id) await saveJarBlob(id, blob);
-      } catch {
+        if (id) void saveJarBlob(id, blob).catch(() => {});
+      } catch (error) {
+        if (options.reportErrors) throw error;
         blob = null;
       }
     }
@@ -768,7 +784,8 @@
       const resolvedJarName = options.jarName || jarStoreName(id);
       const sourceJar = game?.fileName || options.fileName || resolvedJarName;
       const directory = parseZipDirectory(buffer);
-      const metadata = await window.JarcadeUploadPlayback.detect(buffer, directory, boundedZipEntry);
+      options.onProgress?.('Reading the screen and controls…');
+      const metadata = await withDeadline(window.JarcadeUploadPlayback.detect(buffer, directory, boundedZipEntry), 'Could not read the game settings in time. Try again.', 8000);
       // This existing Test Lab upload was verified upright by its stored upload ID.
       // Other editions sharing its title or MIDlet class don't inherit the fix.
       const reviewedDieHard = id === '054cedd1-c50b-400c-aa42-de2556dcbe58' && metadata.midlet === 'GloftDIH5';
@@ -777,7 +794,8 @@
       const canvasSize = sizeKey ? 'size-' + sizeKey : '';
       const touch = uploadTouch(metadata.touch, game?.touch);
       const archiveRotation = reviewedDieHard ? 270 : metadata.rotation;
-      await installIntoEmulator(resolvedJarName, buffer, directory);
+      options.onProgress?.('Starting the player…');
+      await withDeadline(installIntoEmulator(resolvedJarName, buffer, directory), 'Game storage is busy. Close any other Jarcade game tabs and try again.', 8500);
       if (overlay) {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');

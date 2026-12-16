@@ -462,7 +462,7 @@
       });
       return;
     }
-    const options = { platform, game, reportErrors: true, adaptive };
+    const options = { platform, game, reportErrors: true, adaptive, onProgress: message };
     if (game.source === 'Listing') {
       if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
       options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName);
