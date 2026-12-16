@@ -336,16 +336,9 @@ button {
   gap: 8px;
 }
 
-.info-sysreqs-row--compat {
-  border-left: 3px solid #00c8a8;
-  background: rgba(0, 200, 168, 0.05);
-  border-color: rgba(0, 200, 168, 0.18);
-  border-left-color: #00c8a8;
-}
-
 .info-sysreqs-key {
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.38);
+  color: #b7b5c7;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -366,7 +359,8 @@ button {
 }
 
 .info-touch-val.touch-yes { color: #4ade80; }
-.info-touch-val.touch-no  { color: #f87171; }
+.info-touch-val.touch-no { color: #f4cb85; }
+.info-touch-val.touch-unknown { color: #b7b5c7; }
 
 /* RIGHT COLUMN */
 .info-right-col {
@@ -407,21 +401,6 @@ button {
   font-family: 'Courier New', monospace;
 }
 
-.info-platform-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 204, 0, 0.3);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #ffcc00;
-  background: rgba(255, 204, 0, 0.08);
-  font-family: 'Courier New', monospace;
-}
-
 /* Game title */
 .info-title {
   font-size: 28px;
@@ -441,76 +420,69 @@ button {
   margin: 0 0 20px;
 }
 
-/* Controls section */
+/* Readable input guide, aligned with Jarcade’s console palette. */
 .info-controls-section {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  padding: 14px 16px;
-  margin-bottom: 20px;
+  background: linear-gradient(145deg, #24201a, #161522 70%);
+  border: 1px solid #4e3c2b;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
 }
 
 .info-controls-header {
   display: flex;
   align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #fff2d7;
+}
+.info-controls-header i { color: #ffd07e; }
+
+.info-input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.info-input-card {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #484150;
+  border-radius: 9px;
+  background: #191823;
+}
+.info-input-heading {
+  display: flex;
+  align-items: center;
   gap: 7px;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: #00c8a8;
-  margin-bottom: 12px;
-  font-family: 'Courier New', monospace;
+  margin: 0 0 5px;
+  font-size: 13px;
+  color: #ffdda3;
 }
-
-.info-controls-header i {
+.info-input-copy, .info-controls-note {
+  color: #d0cad7;
   font-size: 12px;
+  line-height: 1.5;
 }
-
-.info-key-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.info-key-item {
+.info-input-copy { margin: 0; }
+.info-controls-note { margin: 10px 0 0; }
+.info-input-bindings { display: grid; gap: 4px; margin: 8px 0 0; }
+.info-input-binding {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
-}
-
-.info-key-desc {
+  gap: 5px;
+  color: #e1dde9;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.52);
-  line-height: 1.3;
-  flex-shrink: 1;
 }
-
+.info-input-binding dd { margin: 0; }
 .info-key-chip {
-  background: rgba(0, 120, 200, 0.15);
-  border: 1px solid rgba(0, 150, 255, 0.35);
+  display: inline-block;
+  background: #30283a;
+  border: 1px solid #595066;
+  border-bottom-width: 2px;
   border-radius: 5px;
-  padding: 2px 8px;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #60aaff;
+  padding: 2px 6px;
+  color: #fff0d8;
+  font: 700 11px/1.35 ui-monospace, monospace;
   white-space: nowrap;
-  font-family: 'Courier New', monospace;
-  flex-shrink: 0;
-  text-align: center;
-}
-
-.info-controls-note {
-  margin: 10px 0 0;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.32);
-  font-style: italic;
-  line-height: 1.5;
 }
 
 /* PLAY NOW button */
@@ -586,24 +558,26 @@ button {
 
   .info-title { font-size: 22px; }
 
-  .info-key-grid { grid-template-columns: 1fr; }
+  .info-input-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 420px) {
   .info-left-col {
-    flex-direction: column;
+    align-items: stretch;
     max-height: none;
   }
 
   .info-game-img-wrap {
-    width: 100%;
-    height: 180px;
+    width: clamp(82px, 28vw, 112px);
+    height: auto;
+    min-height: 112px;
+    align-self: stretch;
   }
 
-  .info-sysreqs {
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-  }
+  .info-sysreqs { min-width: 0; padding: 10px; }
+  .info-sysreqs-val { overflow-wrap: anywhere; }
+  .info-right-col { padding-inline: 12px; }
+  .info-input-card { padding: 9px; }
 }
 
 /* Notification Popup — legacy hook (toasts use #toast-container) */
