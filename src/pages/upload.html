@@ -31,9 +31,10 @@
   <script src="jar-validator.js" defer></script>
   <script src="uploads.js?v=device-review" defer></script>
   <script src="social.js?v=report-review" defer></script>
-  <script src="upload.js?v=cartridge-intake" defer></script>
+  <script src="upload-intake.js?v=upload-inspection" defer></script>
+  <script src="upload.js?v=upload-inspection" defer></script>
   <link rel="stylesheet" href="player-pages.css">
-  <link rel="stylesheet" href="upload.css?v=fast-arcade">
+  <link rel="stylesheet" href="upload.css?v=upload-inspection">
 </head>
 
 <body class="dashboard-page arcade-interior upload-page">
@@ -61,7 +62,7 @@
         <form id="uploadForm" novalidate>
           <div class="intake-columns">
             <section class="intake-panel" aria-labelledby="intake-file-title">
-              <div class="intake-panel-head"><span>01</span><div><h2 id="intake-file-title">Game file</h2><p>One .jar file, up to <strong id="uploadSizeLimit">15 MB</strong>.</p></div></div>
+              <div class="intake-panel-head"><span>01</span><div><h2 id="intake-file-title">Game file</h2><p>One .jar file, up to <strong id="uploadSizeLimit">15 MB</strong>. The server checks it without saving a submission.</p></div></div>
               <div id="dropZone" class="intake-drop">
                 <input type="file" id="gameFile" accept=".jar,application/java-archive" hidden>
                 <div class="intake-drop-default" id="dropDefault">
@@ -105,6 +106,24 @@
               </div>
             </section>
           </div>
+          <section class="intake-panel intake-inspection" id="uploadInspection" aria-labelledby="uploadInspectionTitle" hidden>
+            <div class="intake-panel-head"><span>03</span><div><h2 id="uploadInspectionTitle">Check and play</h2><p id="uploadPreviewNote">Play the game and check the controls and fit before submitting.</p></div></div>
+            <dl class="intake-detected">
+              <div><dt>Screen</dt><dd id="detectedSize"></dd><dd class="intake-detected-note" id="detectedSource"></dd></div>
+              <div><dt>Controls</dt><dd id="detectedInput"></dd></div>
+              <div><dt>Server scan</dt><dd id="uploadScanStatus" role="status"></dd></div>
+            </dl>
+            <div class="intake-preview-actions">
+              <label for="uploadPreviewDevice">Preview layout</label>
+              <select id="uploadPreviewDevice"><option value="mobile">Phone</option><option value="desktop">Desktop</option></select>
+              <button type="button" class="intake-secondary" id="uploadRescan" hidden>Retry scan</button>
+              <button type="button" class="intake-primary" id="uploadPreviewPlay" disabled>Play preview</button>
+            </div>
+            <p class="intake-feedback" id="uploadPreviewStatus" role="status"></p>
+            <div class="intake-preview-stage" id="uploadPreviewStage" hidden>
+              <button type="button" class="intake-secondary" id="uploadPreviewClose">Close preview</button>
+            </div>
+          </section>
           <div class="intake-submit">
             <p>Submissions stay private until approved. Follow your review below.</p>
             <button type="submit" class="intake-primary" id="uploadSubmit"><span id="uploadSubmitText">Submit for review</span><span aria-hidden="true">↗</span></button>

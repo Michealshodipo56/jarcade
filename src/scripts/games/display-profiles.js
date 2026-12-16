@@ -546,8 +546,9 @@
       Math.max(1, window.innerWidth - padding * 2) / visualW,
       Math.max(1, availableHeight - padding * 2) / visualH
     );
-    if (profile.maxScale && !document.fullscreenElement) scale = Math.min(scale, profile.maxScale);
-    if (params.get('fit') === '0' && !document.fullscreenElement) scale = Math.min(1, scale);
+    const fillScreen = document.fullscreenElement || document.documentElement?.dataset.playerFit === '1';
+    if (profile.maxScale && !fillScreen) scale = Math.min(scale, profile.maxScale);
+    if (params.get('fit') === '0' && !fillScreen) scale = Math.min(1, scale);
 
     const left = (window.innerWidth - visualW * scale) / 2;
     const top = topInset + (availableHeight - visualH * scale) / 2;
@@ -580,6 +581,7 @@
     setInterval(tick, 200);
     window.addEventListener('resize', tick);
     document.addEventListener('fullscreenchange', () => requestAnimationFrame(tick));
+    window.addEventListener('jarcade:player-fit', () => requestAnimationFrame(tick));
     window.addEventListener('orientationchange', () => setTimeout(tick, 100));
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) requestAnimationFrame(tick);

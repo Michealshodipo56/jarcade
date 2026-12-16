@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-fast-arcade-cache';
+const CACHE_NAME = 'jarcade-upload-inspection-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Cache only the offline shell up front. Full pages and the emulator are
@@ -108,7 +108,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Release-versioned assets don't need a second network request on every page.
-  if (url.origin === self.location.origin && ['fast-arcade', 'progressive-profile'].includes(url.searchParams.get('v')) && /\.(js|css)$/.test(url.pathname)) {
+  if (url.origin === self.location.origin && ['fast-arcade', 'progressive-profile', 'upload-inspection', 'mobile-fullscreen'].includes(url.searchParams.get('v')) && /\.(js|css)$/.test(url.pathname)) {
     event.respondWith(caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);
       if (cached) return cached;

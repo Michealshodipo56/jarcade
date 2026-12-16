@@ -356,11 +356,12 @@
     });
   </script>
 
+<script src="upload-preview-bridge.js?v=1" defer></script>
 </head>
 
 <body>
   <header class="player-header player-header-desktop" id="playerHeader" aria-label="Game controls">
-    <button type="button" class="player-header-button" onclick="history.back()"><span aria-hidden="true">‹</span> Exit</button>
+    <button type="button" class="player-header-button" data-preview-exit onclick="history.back()"><span aria-hidden="true">‹</span> Exit</button>
     <div class="player-header-actions" id="desktopPlayerActions"></div>
     <div class="player-header-tools">
       <button type="button" class="player-header-icon" id="playerHelp" aria-label="Game help" title="Game help" aria-controls="igHelpModal" onclick="openHelpModal()">?</button>

@@ -288,6 +288,10 @@
   }
 
   async function installIntoEmulator(jarName, buffer, directory = parseZipDirectory(buffer)) {
+    const manifestKey = manifestEntry(directory);
+    if (manifestKey && !directory['META-INF/MANIFEST.MF']) {
+      directory['META-INF/MANIFEST.MF'] = directory[manifestKey];
+    }
     const db = await openEmuDb();
     const tx = db.transaction(EMU_STORE, 'readwrite');
     tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
@@ -369,10 +373,25 @@
     // Vercel Function (games can be as large as 15 MiB). Preview keeps its
     // existing /api/preview routes; local development keeps its configured API.
     const liveUploadRoute = window.location.origin === 'https://jarcade.vercel.app'
-      && (path === '/uploads' || path === '/uploads/mine');
+      && (path === '/uploads' || path === '/uploads/mine' || path === '/uploads/scan');
     const base = liveUploadRoute ? '/api/oracle' : apiBase();
     const res = await fetch(`${base}${path}`, { cache: 'no-store', credentials: 'omit', ...options, headers });
     return res;
+  }
+
+  async function scanUpload(file, signal) {
+    if (!window.JarcadeAuth?.getToken?.()) throw new Error('Sign in to scan a game.');
+    const body = new FormData();
+    body.append('jar', file, file.name || 'game.jar');
+    const response = await apiFetch('/uploads/scan', { method: 'POST', body, signal });
+    const result = await response.json().catch(() => ({}));
+    if (response.ok && result.ok === true && result.scan === 'clean') return { state: 'clean' };
+    if (response.status === 404 || response.status === 405) return { state: 'offline', legacy: true };
+    if (response.status === 422 || response.status === 413 || response.status === 400) {
+      return { state: 'rejected', message: result.error || 'This file did not pass the upload safety checks.' };
+    }
+    if (response.status === 401) return { state: 'offline', message: 'Sign in again to scan this file.' };
+    return { state: 'offline', message: result.error || 'The scanner did not respond. Try the scan again.' };
   }
 
   function readLocal() {
@@ -859,6 +878,7 @@
     getByUser,
     getByCategory,
     addUpload,
+    scanUpload,
     removeUpload,
     syncFromServer,
     categoryLabel,
@@ -872,6 +892,7 @@
     getJarBlob,
     saveJarBlob,
     installJarBuffer: installIntoEmulator,
+    removeInstalledJar: uninstallFromEmulator,
     extractIconFromJar,
   };
 })();

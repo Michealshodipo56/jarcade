@@ -407,8 +407,8 @@
   </style>
 
   <link rel="stylesheet" href="adaptive-player.css?v=player-header">
-  <script src="../display-profiles.js?v=player-header"></script>
-  <script src="adaptive-player.js?v=player-header"></script>
+  <script src="../display-profiles.js?v=mobile-fullscreen"></script>
+  <script src="adaptive-player.js?v=mobile-fullscreen"></script>
   <script>
     const testGames = [
       { jar: 'gangstar_rio_city_touch_480x800.jar', className: 'GloftGRIO', canvasSize: 'size-480x800', label: 'Gangstar Rio: City of Saints' },
@@ -471,6 +471,7 @@
     });
   </script>
 
+<script src="upload-preview-bridge.js?v=1" defer></script>
 </head>
 
 <body>
@@ -488,6 +489,7 @@
       <summary aria-label="Game menu"><span aria-hidden="true">&#8943;</span> Menu</summary>
       <div class="player-menu-panel">
         <div id="mobilePlayerActions"></div>
+        <button type="button" id="playerFitScreen" aria-pressed="false">Fit to screen</button>
         <button type="button" id="playerHelp">Help</button>
         <button type="button" class="player-menu-exit" id="playerExit">Exit game</button>
       </div>
@@ -567,6 +569,37 @@
     playerMenu.addEventListener('click', function(e) {
       const action = e.target.closest('#mobilePlayerActions button');
       if (action) closePlayerMenu(e.detail === 0);
+    });
+    const fitScreen = document.getElementById('playerFitScreen');
+    const root = document.documentElement;
+    let changingScreen = false;
+    function syncScreenFit() {
+      const fullscreen = document.fullscreenElement === root;
+      const fitted = fullscreen || root.dataset.playerFit === '1';
+      fitScreen.setAttribute('aria-pressed', String(fitted));
+      fitScreen.textContent = fullscreen ? 'Exit fullscreen' : fitted ? 'Restore standard size' : 'Fit to screen';
+      window.dispatchEvent(new Event('jarcade:player-fit'));
+    }
+    document.addEventListener('fullscreenchange', syncScreenFit);
+    fitScreen.addEventListener('click', async function(e) {
+      if (changingScreen) return;
+      changingScreen = true;
+      closePlayerMenu(e.detail === 0);
+      try {
+        if (document.fullscreenElement === root) {
+          await document.exitFullscreen();
+        } else if (root.dataset.playerFit === '1') {
+          delete root.dataset.playerFit;
+        } else if (document.fullscreenEnabled && root.requestFullscreen) {
+          try { await root.requestFullscreen(); }
+          catch { root.dataset.playerFit = '1'; }
+        } else {
+          root.dataset.playerFit = '1';
+        }
+      } finally {
+        changingScreen = false;
+        syncScreenFit();
+      }
     });
     document.getElementById('playerHelp').addEventListener('click', openHelpModal);
     document.getElementById('playerExit').addEventListener('click', function() {

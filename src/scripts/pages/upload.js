@@ -10,6 +10,13 @@
   let selectedFile = null;
   let thumbnailDataUrl = '';
   let coverBusy = false;
+  let metadata = null;
+  let scan = { state: 'idle' };
+  let scanController = null;
+  let previewId = '';
+  let previewVersion = 0;
+  const written = new Set();
+  const autoValues = new Map();
 
   function $(id) { return document.getElementById(id); }
 
@@ -50,69 +57,163 @@
   }
 
   /* ── .jar file selection ──────────────────────────────────── */
+  const draftFields = ['gameName', 'gameDescription', 'gameCategory'];
+  const suggestions = { gameName: 'name', gameDescription: 'description', gameCategory: 'category' };
+  function inferPlatform() {
+    return window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 820 ? 'mobile' : 'desktop';
+  }
+
+  function applySuggestions(result, file) {
+    const data = window.JarcadeUploadIntake.suggest(result.manifest, file.name,
+      window.JarcadePublished, window.JarcadeDisplayProfiles, inferPlatform());
+    for (const id of draftFields) {
+      const field = $(id);
+      if (written.has(id) || (field.value && field.value !== autoValues.get(id))) continue;
+      field.value = data[suggestions[id]];
+      autoValues.set(id, field.value);
+    }
+    $('descCount').textContent = String($('gameDescription').value.length);
+    return data;
+  }
+
+  function renderInspection() {
+    const box = $('uploadInspection');
+    box.hidden = !selectedFile || !metadata;
+    if (box.hidden) return;
+    const display = metadata.canvasSize ? metadata.canvasSize.slice(5).replace('x', ' × ') : 'Automatic';
+    $('detectedSize').textContent = display;
+    $('detectedSource').textContent = metadata.sizeSource;
+    $('detectedInput').textContent = metadata.touch === true ? 'Touch' : metadata.touch === false ? 'Keypad' : 'Keypad unless the game declares touch';
+    $('uploadPreviewPlay').disabled = scan.state !== 'clean' || !metadata.playable;
+    $('uploadRescan').hidden = scan.state !== 'offline';
+    $('uploadScanStatus').textContent = scan.state === 'scanning' ? 'Checking with the server…'
+      : scan.state === 'clean' ? 'Scan passed. No known malware detected.'
+      : scan.state === 'rejected' ? scan.message
+      : scan.message || 'Server scan isn’t available yet. Play preview is off until the file can be scanned.';
+    $('uploadScanStatus').dataset.state = scan.state === 'clean' ? 'success' : scan.state === 'rejected' ? 'error' : '';
+    if (!metadata.playable) $('uploadPreviewNote').textContent = 'This file does not identify a playable Java ME entry point.';
+    else $('uploadPreviewNote').textContent = 'Play the game and check the controls and fit before submitting. Unknown builds may need manual review.';
+  }
+
+  async function scanSelected(file) {
+    scanController?.abort();
+    const controller = new AbortController();
+    scanController = controller;
+    const timer = setTimeout(() => controller.abort(), 45000);
+    scan = { state: 'scanning' };
+    renderInspection();
+    try {
+      const result = await window.JarcadeUploads.scanUpload(file, controller.signal);
+      if (selectedFile !== file || scanController !== controller) return;
+      scan = result;
+    } catch {
+      if (selectedFile !== file || scanController !== controller) return;
+      scan = { state: 'offline', message: 'Could not reach the scanner. Try the scan again.' };
+    } finally {
+      clearTimeout(timer);
+      if (selectedFile === file && scanController === controller) {
+        scanController = null;
+        renderInspection();
+      }
+    }
+  }
+
+  function closePreview() {
+    previewVersion++;
+    const frameSlot = $('uploadPreviewStage');
+    const frame = frameSlot.querySelector('iframe');
+    if (frame) frame.remove();
+    frameSlot.hidden = true;
+    if (previewId) void window.JarcadeUploads.removeInstalledJar(previewId);
+    previewId = '';
+  }
+
+  async function previewSelected() {
+    if (!selectedFile || !metadata?.playable || scan.state !== 'clean') return;
+    closePreview();
+    const version = previewVersion;
+    const file = selectedFile;
+    const temp = 'upload-preview-' + (crypto.randomUUID?.() || Math.random().toString(36).slice(2)) + '.jar';
+    const button = $('uploadPreviewPlay');
+    button.disabled = true;
+    feedback('uploadPreviewStatus', 'Preparing preview…');
+    try {
+      await window.JarcadeUploads.installJarBuffer(temp, await file.arrayBuffer());
+      if (file !== selectedFile || version !== previewVersion || scan.state !== 'clean') {
+        await window.JarcadeUploads.removeInstalledJar(temp);
+        return;
+      }
+      previewId = temp;
+      const platform = $('uploadPreviewDevice').value;
+      const target = window.JarcadeLauncher.playerUrl({
+        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize,
+        touch: metadata.touch, storageProfile: 'upload-preview',
+      });
+      target.searchParams.delete('fit');
+      target.searchParams.set('uploadPreview', '1');
+      const frame = document.createElement('iframe');
+      frame.title = 'Playable preview of ' + ($('gameName').value || 'your game');
+      frame.allow = 'fullscreen';
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      frame.src = target.href;
+      const stage = $('uploadPreviewStage');
+      stage.dataset.device = platform;
+      stage.append(frame);
+      stage.hidden = false;
+      feedback('uploadPreviewStatus', '');
+      stage.scrollIntoView({ block: 'nearest' });
+    } catch (error) {
+      await window.JarcadeUploads.removeInstalledJar(temp);
+      if (file === selectedFile && version === previewVersion) {
+        closePreview();
+        feedback('uploadPreviewStatus', error?.message || 'Could not open the preview.', 'error');
+      }
+    } finally {
+      renderInspection();
+    }
+  }
+
   async function setFile(file) {
     if (!file || $('dropZone').hasAttribute('aria-busy')) return;
-
-    // Show scanning state
-    const dropZone = $('dropZone');
-    dropZone?.classList.add('is-scanning');
-    feedback('uploadFileStatus', 'Checking the game file…');
-    dropZone.setAttribute('aria-busy', 'true');
-
-    const done = (message = '', state = '') => {
-      dropZone?.classList.remove('is-scanning');
-      feedback('uploadFileStatus', message, state);
-      dropZone.removeAttribute('aria-busy');
-    };
-
+    clearFile();
+    $('dropZone').setAttribute('aria-busy', 'true');
+    feedback('uploadFileStatus', 'Checking the file format…');
     try {
-      if (window.JarcadeJarValidator?.validateJar) {
-        const result = await window.JarcadeJarValidator.validateJar(file);
-        if (!result.valid) {
-          done(result.error, 'error');
-          $('gameFile').value = '';
-          return;
-        }
-        if (result.warnings?.length) {
-          result.warnings.forEach(w => console.warn('[JarcadeUpload]', w));
-        }
-      } else {
-        // Basic fallback if validator not loaded
-        const isJar = /\.jar$/i.test(file.name);
-        if (!isJar) { done('Only .jar files are accepted.', 'error'); return; }
-        const limit = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
-        if (file.size > limit) {
-          done(`File too large (max ${Math.round(limit/(1024*1024))} MB).`, 'error');
-          return;
-        }
-        const buf = await file.slice(0, 4).arrayBuffer();
-        const b = new Uint8Array(buf);
-        if (b[0] !== 0x50 || b[1] !== 0x4B || b[2] !== 0x03 || b[3] !== 0x04) {
-          done('That file is not a valid .jar.', 'error'); return;
-        }
-      }
-
-      done('Game file ready.', 'success');
+      if (!window.JarcadeJarValidator?.validateJar) throw new Error('The file checker did not load. Refresh and try again.');
+      const result = await window.JarcadeJarValidator.validateJar(file);
+      if (!result.valid) throw new Error(result.error || 'This is not a valid JAR.');
       selectedFile = file;
+      metadata = applySuggestions(result, file);
       $('fileName').textContent = file.name;
       $('fileSize').textContent = humanSize(file.size);
       $('dropDefault').classList.add('hidden');
       $('dropFile').classList.remove('hidden');
-      dropZone?.classList.add('has-file');
+      $('dropZone').classList.add('has-file');
+      feedback('uploadFileStatus', 'JAR format checked.');
       if (document.activeElement === $('importBtn')) $('fileRemove').focus({ preventScroll: true });
-    } catch (err) {
-      done(err?.message || 'Could not read that file.', 'error');
+      void scanSelected(file);
+    } catch (error) {
+      feedback('uploadFileStatus', error?.message || 'Could not read that file.', 'error');
       $('gameFile').value = '';
+    } finally {
+      $('dropZone').removeAttribute('aria-busy');
     }
   }
 
   function clearFile() {
+    scanController?.abort();
+    scanController = null;
     selectedFile = null;
+    metadata = null;
+    scan = { state: 'idle' };
+    closePreview();
     $('gameFile').value = '';
     $('dropDefault').classList.remove('hidden');
     $('dropFile').classList.add('hidden');
     $('dropZone').classList.remove('has-file');
     feedback('uploadFileStatus', '');
+    feedback('uploadPreviewStatus', '');
+    renderInspection();
   }
 
   function wireDropzone() {
@@ -331,6 +432,10 @@
       const description = $('gameDescription').value.trim();
 
       if (!selectedFile) { feedback('uploadFileStatus', 'Choose a .jar game file first.', 'error'); $('importBtn').focus(); return; }
+      if (scan.state !== 'clean' && !scan.legacy) {
+        feedback('uploadFormStatus', scan.state === 'scanning' ? 'Wait for the server scan to finish.' : 'The file must pass the server scan before submission.', 'error');
+        return;
+      }
       if (!name) { feedback('uploadFormStatus', 'Enter a game name.', 'error'); $('gameName').focus(); return; }
       if (!category) { feedback('uploadFormStatus', 'Choose a category.', 'error'); $('gameCategory').focus(); return; }
       if (description.length > $('gameDescription').maxLength) {
@@ -352,10 +457,14 @@
           description,
           fileName: selectedFile.name,
           fileSize: selectedFile.size,
+          canvasSize: metadata?.canvasSize || '',
+          touch: metadata?.touch ?? null,
           thumbnail: thumbnailDataUrl,
         }, selectedFile);
 
         form.reset();
+        written.clear();
+        autoValues.clear();
         clearFile();
         clearThumb();
         $('descCount').textContent = '0';
@@ -373,6 +482,27 @@
 
   ready(() => {
     populateCategories();
+    for (const id of draftFields) {
+      $(id).addEventListener('input', () => written.add(id));
+      $(id).addEventListener('change', () => written.add(id));
+    }
+    $('uploadPreviewDevice').value = inferPlatform();
+    $('uploadPreviewPlay').addEventListener('click', previewSelected);
+    $('uploadPreviewClose').addEventListener('click', () => {
+      closePreview();
+      $('uploadPreviewPlay').focus();
+    });
+    $('uploadPreviewDevice').addEventListener('change', closePreview);
+    $('uploadRescan').addEventListener('click', () => { if (selectedFile) void scanSelected(selectedFile); });
+    window.addEventListener('message', event => {
+      const frame = $('uploadPreviewStage').querySelector('iframe');
+      if (frame && event.source === frame.contentWindow && event.origin === window.location.origin
+        && event.data?.type === 'jarcade:upload-preview-close') {
+        closePreview();
+        $('uploadPreviewPlay').focus();
+      }
+    });
+    window.addEventListener('pagehide', () => { scanController?.abort(); closePreview(); });
     const showLimit = () => {
       const max = window.JarcadeStorage?.maxUploadBytes?.() || MAX_JAR_BYTES;
       $('uploadSizeLimit').textContent = `${Math.round(max / (1024 * 1024))} MB`;

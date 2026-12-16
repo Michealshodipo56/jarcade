@@ -93,7 +93,7 @@
       width: Math.max(1, (panel && beside ? panel.left : window.innerWidth) - 16),
       height: Math.max(1, (panel && !beside ? panel.top : window.innerHeight) - top - 8),
     };
-    const placement = fit(canvas.width, canvas.height, rotation, bounds, params.get('fit') === '0' && !document.fullscreenElement ? 1 : Infinity);
+    const placement = fit(canvas.width, canvas.height, rotation, bounds, params.get('fit') === '0' && !document.fullscreenElement && document.documentElement?.dataset.playerFit !== '1' ? 1 : Infinity);
     Object.assign(display.style, { position: 'absolute', width: canvas.width + 'px', height: canvas.height + 'px', transformOrigin: 'top left' });
     display.style.setProperty('left', placement.left + 'px', 'important');
     display.style.setProperty('top', placement.top + 'px', 'important');
@@ -222,6 +222,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
     window.addEventListener('resize', render);
     document.addEventListener('fullscreenchange', () => requestAnimationFrame(render));
+    window.addEventListener('jarcade:player-fit', () => requestAnimationFrame(updateFit));
     document.getElementById('canvas').addEventListener('canvasresize', updateFit);
   }
 
