@@ -64,3 +64,21 @@ test('the five reviewed uploads use separate card and authentic icon files', () 
     assert.equal(preview.artwork({...game, status:'pending'}, 'modal').src, '/thumbnails/original.png');
   }
 });
+
+test('filename-generated dimensions never appear in the ready or test display title', () => {
+  const game = Object.freeze({ name:'Wonder Zoo (480x800)', fileName:'Wonder Zoo (480x800).jar' });
+  assert.equal(preview.displayTitle(game), 'Wonder Zoo');
+  assert.equal(game.fileName, 'Wonder Zoo (480x800).jar');
+  assert.equal(preview.displayTitle({name:'Another Game 240 × 320',fileName:'Another Game 240 × 320.jar'}), 'Another Game');
+  assert.equal(preview.displayTitle({name:'An intentional title (480x800)',fileName:'another-file.jar'}), 'An intentional title (480x800)');
+  assert.equal(preview.displayTitle({source:'Registry',name:'Catalog game (480x800)'}), 'Catalog game (480x800)');
+});
+
+test('the two replaced catalog assets have a fresh URL and use compact original popup icons', () => {
+  const registry = ({ id }, kind) => ({ src: `images/game-art/${id}-${kind}.webp` });
+  for (const id of ['prince_of_persia_cl_320x240_187377','call_of_duty_4_mode_352x416_189148']) {
+    const game = {source:'Registry',id};
+    assert.equal(preview.artwork(game,'card',registry).src,`/images/game-art/${id}-card.webp?v=java-original-2`);
+    assert.equal(preview.artwork(game,'modal',registry).theme,'java-upload');
+  }
+});

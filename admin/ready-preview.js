@@ -15,6 +15,20 @@
     '934b4f3c-aa0e-428b-9e9d-e62662624417', // Wonder Zoo
     'efa47bcc-996d-47e7-bc93-39066e5df3dc', // Real Football 2013
   ]);
+  const refreshedCatalogArtwork = new Set([
+    'prince_of_persia_cl_320x240_187377',
+    'call_of_duty_4_mode_352x416_189148',
+  ]);
+
+  function displayTitle(game) {
+    const name = String(game?.name || '').trim() || 'Untitled game';
+    const fileStem = String(game?.fileName || '').trim().replace(/\.jar$/i, '');
+    if (game?.source === 'Registry' || game?.source === 'Listing') return name;
+    if (!reviewedArtwork.has(game?.id) && name.normalize('NFC') !== fileStem.normalize('NFC')) return name;
+    const cleaned = name.replace(/\s+(?:\(\s*\d{2,4}\s*[x×]\s*\d{2,4}\s*\)|\d{2,4}\s*[x×]\s*\d{2,4})$/i, '').trim();
+    return cleaned || name;
+  }
+
   const safeImage = value => {
     if (typeof value !== 'string') return '';
     if (/^data:image\/(?:png|jpeg|webp|gif);base64,[\da-z+/=]+$/i.test(value)) return value;
@@ -40,8 +54,10 @@
         theme: treatment === 'modal' ? 'java-upload' : '',
       };
     }
-    const art = safeImage(fromRegistry?.src) || fallback;
-    return { src: art, fallback, custom: art !== fallback, theme: fromRegistry?.theme || '' };
+    const catalogSrc = safeImage(fromRegistry?.src);
+    const refreshed = catalogSrc && game.source === 'Registry' && refreshedCatalogArtwork.has(game.id);
+    const art = refreshed ? catalogSrc.split('?')[0] + '?v=java-original-2' : catalogSrc || fallback;
+    return { src: art, fallback, custom: art !== fallback, theme: refreshed && treatment === 'modal' ? 'java-upload' : fromRegistry?.theme || '' };
   }
 
   // Match the shipped player's key matrix without loading public launcher logic.
@@ -58,5 +74,5 @@
     return [];
   }
 
-  return { artwork, icon, controlHints };
+  return { artwork, icon, controlHints, displayTitle };
 });

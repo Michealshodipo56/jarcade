@@ -86,7 +86,8 @@
     const recent=state.uploads.filter(g=>g.status==='pending').slice(0,5);
     return `<div class="metrics">${metric('Published games',fmt(published),'Manifest + approved uploads')}${metric('Awaiting review',fmt(state.uploads.filter(g=>g.status==='pending').length),'New submissions')}${metric('Ready to publish',fmt(state.uploads.filter(g=>g.status==='ready').length),'Passed testing')}${metric('Users',state.role==='super_admin'?fmt(state.users.length):'Restricted','Online presence is not tracked')}</div><div class="split"><div><h2 class="section-title">New submissions</h2>${gameTable(recent)}</div><div class="panel"><h3>Moderation queue</h3><p>Test each JAR before it can be published. An admin can record the result; only a super admin can publish it.</p><button class="btn primary" data-go="inbox">Open upload inbox</button><h3 class="section-title">Storage</h3><p>${state.storage?size(state.storage.totalBytes)+' used across '+fmt(state.storage.fileCount)+' objects':'Storage figures require super admin access.'}</p></div></div>`;
   }
-  function gameName(g) { const img=g.thumbnail||g.cover||g.thumb||''; return `<div class="item">${img?`<img class="cover" src="${escape(img)}" alt="">`:''}<div><b>${escape(g.name)}</b><small>${escape(g.description||g.fileName||g.jar||'No description')}</small></div></div>`; }
+  const gameTitle = game => window.JarcadeReadyPreview?.displayTitle?.(game) || game?.name || "Untitled game";
+  function gameName(g) { const img=g.thumbnail||g.cover||g.thumb||''; return `<div class="item">${img?`<img class="cover" src="${escape(img)}" alt="">`:''}<div><b>${escape(gameTitle(g))}</b><small>${escape(g.description||g.fileName||g.jar||'No description')}</small></div></div>`; }
   function gameTable(games, mode='upload') { return table(['Game','Category','Size','Submitted','Status','Actions'],games.map(g=>`<tr><td>${gameName(g)}</td><td>${escape(g.category)}</td><td>${size(g.fileSize)}</td><td>${date(g.createdAt)}</td><td>${pill(g.status)}</td><td><div class="row-actions"><button data-detail="${escape(mode+':'+g.id)}">Details</button>${g.status !== 'rejected' ? `<button data-test="${escape(g.id)}">Test</button>` : ''}</div></td></tr>`)); }
   function catalog() {
     $('headingAction').innerHTML='<span class="muted">Static registry + community uploads</span>';
@@ -105,7 +106,7 @@
   function issues() { return `<h2 class="section-title">Needs attention</h2>${gameTable(state.uploads.filter(g=>g.status==='issues'))}${catalogReviewList('issues')}`; }
   function publishCheckbox(game, source) {
     return state.role === 'super_admin'
-      ? `<input class="publish-check" type="checkbox" value="${escape(game.id)}" data-publish-source="${source}" aria-label="Select ${escape(game.name)}" ${publishing ? 'disabled' : ''}>` : '';
+      ? `<input class="publish-check" type="checkbox" value="${escape(game.id)}" data-publish-source="${source}" aria-label="Select ${escape(gameTitle(game))}" ${publishing ? 'disabled' : ''}>` : '';
   }
 
   function readyArtwork(game, treatment) {
@@ -132,12 +133,12 @@
     const artwork = readyArtwork(game, 'card');
     return `<article class="ready-game-card">
       <button type="button" class="ready-game-art" data-play-ready="${escape(game.id)}" data-ready-source="${source}"
-        aria-label="Play ${escape(game.name)}" ${game.quarantined ? 'disabled' : ''}>
+        aria-label="Play ${escape(gameTitle(game))}" ${game.quarantined ? 'disabled' : ''}>
         ${readyImage(artwork, ' width="288" height="162" loading="lazy"')}
         <span class="ready-play-badge">${readyPlayIcon}</span>
       </button>
       <div class="ready-game-copy">
-        <h3>${escape(game.name)}</h3>
+        <h3>${escape(gameTitle(game))}</h3>
         <p class="ready-game-genre">${escape(category)}${compatibilityLabel(source === 'catalog' ? catalogReview(game.id)?.platform : game.platform)}</p>
         ${description ? `<p class="ready-game-description">${escape(description)}</p>` : ''}
       </div>
@@ -216,8 +217,7 @@
   }
 
   function testCard(game, expanded, reports = []) {
-    const derivedName = String(game.fileName || '').replace(/\.jar$/i, '');
-    const displayName = game.name === derivedName ? derivedName.replace(/\s+\(\d{2,4}\s*[x×]\s*\d{2,4}\)$/i, '') : game.name;
+    const displayName = gameTitle(game);
     const thumbnail = game.thumbnail
       ? (game.source === 'Registry' ? new URL(game.thumbnail, location.origin + '/').href : window.JarcadeStorage.resolveUrl(game.thumbnail))
       : '/images/logo.webp';
@@ -506,7 +506,7 @@
       </div>
       <div class="ready-preview-copy">
         <div class="ready-preview-tags"><span>${escape(game.category || 'General')}</span></div>
-        <h2 id="readyPreviewTitle">${escape(game.name)}</h2>
+        <h2 id="readyPreviewTitle">${escape(gameTitle(game))}</h2>
         <p>${escape(game.description || game.desc || 'Preview this tested game before publishing.')}</p>
         <section class="info-controls-section" aria-labelledby="readyPreviewControlsTitle">
           <h3 id="readyPreviewControlsTitle" class="info-controls-header"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> How to play this game</h3>
@@ -721,7 +721,7 @@
     await playTestGame(game);
   }
   function settings() {const s=state.settings;return `<form id="settingsForm" class="panel stack"><label>Site name<input class="field" name="siteName" value="${escape(s.siteName||'Jarcade')}"></label><label>Site description<textarea class="field" name="siteDesc">${escape(s.siteDesc||'')}</textarea></label><label><input type="checkbox" name="maintenanceMode" ${s.maintenanceMode?'checked':''}> Maintenance mode</label><p class="muted">These values are saved to platform settings. The public site must consume each setting before it can affect the visitor experience.</p><button class="btn primary">Save settings</button></form>`;}
-  function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(g.name)}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`${g.status!=='rejected'?`<button class="btn" data-test="${escape(g.id)}">Test game</button>`:''} ${state.role==='super_admin'?`${['pending','issues','ready'].includes(g.status)?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button>`:''} <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
+  function detail(kind,id) { const g=kind==='catalog'?state.catalog.find(x=>x.id===id):state.uploads.find(x=>x.id===id);if(!g)return;const p=state.policies[id]||{status:'active'}; $('detailBody').innerHTML=`<p class="eyebrow">${kind==='catalog'?'PUBLISHED REGISTRY':'USER UPLOAD'}</p><h2>${escape(gameTitle(g))}</h2><p>${escape(g.description||'No description provided.')}</p><dl><dt>Category</dt><dd>${escape(g.category||'—')}</dd><dt>Developer / uploader</dt><dd>${escape(g.publisher||g.userId||'Jarcade catalog')}</dd><dt>File</dt><dd>${escape(g.fileName||g.jar||'—')}</dd><dt>File size</dt><dd>${size(g.fileSize||g.fileSizeBytes)}</dd><dt>Uploaded</dt><dd>${date(g.createdAt||g.publishedAt)}</dd><dt>Display</dt><dd>${escape(g.canvasSize||'—')}</dd><dt>Status</dt><dd>${escape(g.status||p.status)}</dd><dt>Test notes</dt><dd>${escape(g.rejectionReason||'—')}</dd></dl>${kind==='upload'?`${g.status!=='rejected'?`<button class="btn" data-test="${escape(g.id)}">Test game</button>`:''} ${state.role==='super_admin'?`${['pending','issues','ready'].includes(g.status)?`<button class="btn danger" data-reject="${escape(g.id)}">Reject with reason</button>`:''} <button class="btn danger" data-delete-game="${escape(g.id)}">Delete upload</button>`:''}`:''}`; $('detail').showModal();bind(); }
   function policy(id) { const g=[...state.catalog,...state.uploads].find(x=>x.id===id);const p=state.policies[id]||{status:'active',ageRating:0};$('detailBody').innerHTML=`<p class="eyebrow">CATALOG CONTROL</p><h2>${escape(g?.name||id)}</h2><form id="policyForm" class="stack"><label>Visibility<select class="field" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="paused" ${p.status==='paused'?'selected':''}>Paused / hidden</option><option value="blocked" ${p.status==='blocked'?'selected':''}>Blocked</option></select></label><label>Age label<select class="field" name="ageRating">${[0,13,16,18].map(n=>`<option value="${n}" ${p.ageRating===n?'selected':''}>${n?n+'+':'All ages'}</option>`).join('')}</select></label><label>Internal reason<input class="field" name="reason" maxlength="500" value="${escape(p.reason||'')}"></label><p class="muted">Age labels are informational until player age verification is implemented.</p><button class="btn primary">Save catalog control</button></form>`;$('detail').showModal();$('policyForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{await api('/admin/catalog/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status:f.get('status'),ageRating:Number(f.get('ageRating')),reason:f.get('reason'),platform:p.platform})});$('detail').close();await refresh();message('Game visibility updated.');});}; }
   function user(id) {const u=state.users.find(x=>x.id===id);if(!u)return;$('detailBody').innerHTML=`<p class="eyebrow">ACCOUNT CONTROL</p><h2>${escape(u.display||u.email)}</h2><p>${escape(u.email)}</p><form id="userForm" class="stack"><label>Role<select class="field" name="role">${['User','Admin','Super Admin'].map(v=>`<option ${u.role===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Status<select class="field" name="status"><option ${u.status==='Active'?'selected':''}>Active</option><option ${u.status==='Suspended'?'selected':''}>Suspended</option></select></label><button class="btn primary">Save changes</button></form><p class="muted">Account deletion is a separate action.</p><button class="btn danger" id="deleteUser">Delete account</button>`;$('detail').showModal();$('userForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await run(async()=>{if(f.get('role')!==u.role)await api('/admin/users/'+encodeURIComponent(id)+'/role',{method:'PATCH',body:JSON.stringify({role:f.get('role')})});if(f.get('status')!==u.status)await api('/admin/users/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:f.get('status')})});$('detail').close();await refresh();message('Account updated.');});};$('deleteUser').onclick=()=>{if(confirm('Delete this account permanently? This cannot be undone.'))run(async()=>{await api('/admin/users/'+encodeURIComponent(id),{method:'DELETE'});$('detail').close();await refresh();message('Account deleted.');});};}
   async function run(fn) {try{await fn();}catch(e){message(e.message||'Action failed.',true);}}
