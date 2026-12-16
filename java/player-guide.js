@@ -56,6 +56,7 @@
   }
 
   trigger.addEventListener('click', event => {
+    if (guide.open) return;
     returnToControls = event.detail === 0;
     fill();
     if (menu) menu.open = false;
@@ -63,6 +64,7 @@
     guide.classList.add('show');
     window.dispatchEvent(new Event('jarcade:help-open'));
     guide.showModal();
+    guide.querySelector('.player-guide-body').scrollTop = 0;
     guide.querySelector('[autofocus]').focus({ preventScroll: true });
   });
 
@@ -74,7 +76,17 @@
       target.focus({ preventScroll: true });
     }
   });
-  // Native dialog owns Escape and focus trapping; keys must not reach the emulator.
+  // Native dialog owns Escape. Wrap Tab within these two actions so a player
+  // cannot accidentally land in browser chrome while reading the guide.
+  guide.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const [first, last] = guide.querySelectorAll('[data-guide-close]');
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+  // Keys must not reach the emulator.
   for (const type of ['keydown', 'keyup']) {
     guide.addEventListener(type, event => event.stopPropagation());
   }
