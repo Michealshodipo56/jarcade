@@ -1,7 +1,7 @@
 {
   "version": 2,
   "updatedAt": "2026-10-06T12:06:26.441Z",
-  "description": "Canonical registry for every game currently published on the Jarcade main platform. Device support controls the platform picker.",
+  "description": "Canonical game catalog. Developer credits refer to the Java edition where verified. Touch describes input, not device support.",
   "quarantinedJars": ["art_of_war_2_global_260793.jar", "the_simpsons_arcade_258469.jar"],
   "retiredJars": [
     "spider-man_39c2xapj.jar",
@@ -23,6 +23,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "racing",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/asphalt_nitro_259440.png",
       "desc": "Race high-performance cars through fast arcade events in Gameloft's compact Asphalt experience.",
@@ -43,8 +44,10 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "shooting",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/nova_3_261193.png",
+      "controlHint": "Use the joystick drawn inside the game screen to walk and aim.",
       "desc": "Fight across futuristic battlefields in Gameloft's cinematic sci-fi shooter.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-09-29T15:38:56.857Z"
@@ -63,6 +66,7 @@
       "launchBehavior": "device-picker",
       "devices": ["desktop"],
       "category": "adventure",
+      "developer": "Gameloft Bulgaria / Gameloft Barcelona",
       "publisher": "Gameloft",
       "thumb": "thumbnails/Diamond_Rush.png",
       "desc": "Explore ancient temples, solve puzzles, avoid traps, and collect diamonds in Gameloft's classic adventure.",
@@ -83,7 +87,8 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
-      "publisher": "Glu Mobile",
+      "developer": "Javaground / Sony Online Entertainment (Los Angeles)",
+      "publisher": "Sony Pictures Mobile",
       "thumb": "thumbnails/god_of_war_betraya_360x640_139543.png",
       "desc": "Battle through mythological enemies as Kratos in the classic mobile action adventure.",
       "verifiedBy": "Jarcade Test Lab",
@@ -123,6 +128,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "racing",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/asphalt_6_adrenalin_480x800_260848.webp",
       "desc": "Ignite your engine and race elite cars on exotic street circuits."
@@ -141,8 +147,10 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/assassins_creed_258756.webp",
+      "controlHint": "Use the directional strip inside the game screen to move Altaïr.",
       "desc": "Relive the Crusades as Altaïr — stealth, parkour, and assassinations."
     },
     {
@@ -159,8 +167,10 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/assassins_creed_br_259290_480x800.png",
+      "controlHint": "Use the directional pad inside the game screen to move Ezio.",
       "desc": "Master parkour and combat as Ezio and rebuild the Assassin Brotherhood."
     },
     {
@@ -177,6 +187,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "arcade",
+      "developer": "Rovio Mobile",
       "publisher": "Nokia",
       "thumb": "thumbnails/BounceTales.png",
       "desc": "Guide Bounce through a colorful dreamworld of puzzles and enemies."
@@ -195,8 +206,10 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/gangstar_rio_city_touch_480x800.png",
+      "controlHint": "Use the directional pad drawn inside the game screen to move.",
       "desc": "Rule the streets of Rio in this open-world crime adventure."
     },
     {
@@ -213,6 +226,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "simulation",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/high_school_hook_ups_480x800_touch_258928.png",
       "desc": "Navigate school life, friendships, and drama in this mobile sim."
@@ -231,6 +245,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft Software Chengdu",
       "publisher": "Gameloft",
       "thumb": "thumbnails/spider-man_ultimate_480x800_193868.webp",
       "desc": "Swing through the city and take down villains as Spider-Man."
@@ -249,6 +264,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft Shanghai",
       "publisher": "Gameloft / Traveller's Tales",
       "thumb": "thumbnails/lego_batman_the_mob_480x800_261440.png",
       "desc": "Build, smash, and fight crime in Gotham as LEGO Batman."
@@ -267,6 +283,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/the_avengers_touch_480x800_259321.png",
       "desc": "Play as Earth's mightiest heroes and stop Loki's invasion."
@@ -285,6 +302,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/thor_the_dark_world_480x800_touch_192928.png",
       "desc": "Wield Mjolnir as Thor and battle across the Nine Realms."
@@ -303,7 +321,8 @@
       "launchBehavior": "device-picker",
       "devices": ["desktop"],
       "category": "shooting",
-      "publisher": "Activision",
+      "developer": "Glu Mobile",
+      "publisher": "Glu Mobile",
       "thumb": "thumbnails/call_of_duty_4_mode_352x416_189148.png",
       "desc": "Modern warfare on classic mobile hardware — desktop play only."
     },
@@ -321,6 +340,7 @@
       "launchBehavior": "device-picker",
       "devices": ["desktop"],
       "category": "adventure",
+      "developer": "Gameloft",
       "publisher": "Gameloft / Ubisoft",
       "thumb": "thumbnails/prince_of_persia_cl_320x240_187377.png",
       "desc": "Run, jump, and fight through traps in this classic platformer — desktop only."
@@ -339,6 +359,7 @@
       "launchBehavior": "device-picker",
       "devices": ["desktop"],
       "category": "sports",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/ultimate_street_foot_320x240_187329.png",
       "desc": "Street football with tricks and street courts — desktop play only."
@@ -375,6 +396,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/the_dark_knight_rise_480x800_261191.png",
       "desc": "Become Batman and defend Gotham in the official mobile game."
@@ -411,6 +433,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "arcade",
+      "developer": "Digital Chocolate",
       "publisher": "Digital Chocolate",
       "thumb": "thumbnails/new_york_rollercoaster_rush.png",
       "desc": "Race through New York on high-speed rollercoaster tracks in this Digital Chocolate arcade game.",
@@ -451,6 +474,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "sports",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/real_football_manage_260632.png",
       "desc": "Build your squad, set tactics, and guide your football club through the 2013 season.",
@@ -511,6 +535,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/gangstar_3_miami_vi_260740.png",
       "desc": "Take on Miami's criminal underworld in this open-world Gameloft action adventure.",
@@ -531,6 +556,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/iron_man_3_258791.png",
       "desc": "Fly as Iron Man, battle powerful enemies, and protect the world in this movie-inspired action game.",
@@ -551,6 +577,7 @@
       "launchBehavior": "device-picker",
       "devices": ["desktop"],
       "category": "action",
+      "developer": "Glu Mobile",
       "publisher": "Glu Mobile",
       "thumb": "thumbnails/monsters_vs_aliens_239371.png",
       "desc": "Join the monster team and defend Earth from an alien invasion in this animated action game.",
@@ -571,8 +598,10 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "adventure",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/shrek_forever_after_258802.png",
+      "controlHint": "Use the directional pad inside the game screen to move Shrek.",
       "desc": "Help Shrek restore his world in this mobile adventure based on the animated film.",
       "verifiedBy": "Jarcade Test Lab",
       "verifiedAt": "2026-10-05T15:59:52.775Z"
@@ -591,6 +620,7 @@
       "launchBehavior": "auto-device",
       "devices": ["mobile", "desktop"],
       "category": "action",
+      "developer": "Gameloft",
       "publisher": "Gameloft",
       "thumb": "thumbnails/the_amazing_spider-m_261162.png",
       "desc": "Swing across New York and battle supervillains as Spider-Man in this action adventure.",
