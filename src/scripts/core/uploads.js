@@ -275,13 +275,32 @@
     }
     const db = await openEmuDb();
     try {
+      // Do not serialize views into the original multi-megabyte JAR buffer.
+      // IDB/Chromium quota accounting can charge that backing buffer per view.
+      const packed = Object.create(null);
+      for (const [name, entry] of Object.entries(directory)) {
+        packed[name] = { ...entry, compressed_data: entry.compressed_data.slice() };
+      }
       const tx = db.transaction(EMU_STORE, 'readwrite');
-      tx.objectStore(EMU_STORE).put({ jarName, jar: directory, jad: null });
+      tx.objectStore(EMU_STORE).put({ jarName, jar: packed, jad: null });
       await new Promise((resolve, reject) => {
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error || new Error('Game storage was interrupted.'));
       });
+    } catch (error) {
+      if (error?.name !== 'QuotaExceededError') throw error;
+      // Reuse an installed game only if all its compressed entries match the
+      // exact bytes being inspected. Never delete saves or other cached games.
+      const cached = await idbRequest(db.transaction(EMU_STORE, 'readonly').objectStore(EMU_STORE).get(jarName)).catch(() => null);
+      const oldDirectory = cached?.jar;
+      if (oldDirectory && Object.keys(oldDirectory).length === Object.keys(directory).length
+        && Object.entries(directory).every(([name, entry]) => {
+          const old = oldDirectory[name], bytes = entry.compressed_data;
+          return old?.compression_method === entry.compression_method && old?.uncompressed_len === entry.uncompressed_len
+            && old.compressed_data.length === bytes.length && bytes.every((byte, i) => byte === old.compressed_data[i]);
+        })) return;
+      throw new Error('The browser has no space left for this game. Free some device storage, then try Play again.');
     } finally { db.close(); }
   }
 
