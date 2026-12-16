@@ -13192,31 +13192,19 @@ Native["com/sun/mmedia/DirectMIDI.nStop.(I)V"] = function(addr,handle) {
   //pAudio.pause();
 };
 
-Native["com/sun/mmedia/DirectMIDI.nSetLoopCount.(II)V"] = function(addr,handle,count) {
+Native["com/sun/mmedia/DirectMIDI.nSetLoopCount.(II)V"] = function(addr, handle, count) {
   var player = getPlayer(handle);
-  //console.log('com/sun/mmedia/DirectMIDI.nSetLoopCount.(II)V '+count);
-   
-  if(player.getMediaFormat()=='amr')
-  { 
-    return player.amr.getCurrentPosition()*100*10000; 
-    return;
-  } 
-  
-  if(midimode==2)
-  {
+  // Java can configure looping before media data is decoded. A handle can also
+  // represent PCM or AMR, neither of which necessarily has a MIDI synthesizer.
+  if (!player || player.getMediaFormat() === "amr") return;
+  if (midimode === 2 && player.tinysynth) {
     player.tinysynth.setLoop(count);
+  } else if (midimode === 3 && player.audio) {
+    player.audio.loop = count === -1;
   }
-  else if(midimode==3)
-  {
-    player.audio.loop=count;
+  if (player.pAudio && count === -1) {
+    player.pAudio.setLoop(true);
   }
-  if(count==-1)
-  {
-    if(player.pAudio)
-    {  
-      player.pAudio.setLoop(true);
-    }  
-  } 
 };
 
 Native["javax/microedition/io/file/FileSystemEventHandlerBase.registerListener.()V"] = function(addr) {
