@@ -3,7 +3,7 @@
  * Full offline support for Jarcade app shell, emulator, and .jar game files.
  */
 
-const CACHE_NAME = 'jarcade-play-guide-illustrated-cache';
+const CACHE_NAME = 'jarcade-player-header-cache';
 const JAR_CACHE_NAME = 'jarcade-games-cache';
 
 // Shell assets to pre-cache on install
@@ -28,7 +28,7 @@ const PRECACHE_ASSETS = [
   './dashboard.css?v=avatar-fit',
   './landing.css?v=hero-motion',
   './arcade-tokens.css',
-  './game-input-guide.css?v=1',
+  './game-input-guide.css?v=2',
   './games.css',
   './favourite.css',
   './help.css',
@@ -47,7 +47,7 @@ const PRECACHE_ASSETS = [
   './main.js?v=device-review',
   './main.js?v=play-guide-illustrated',
   './game-art-data.js',
-  './game-input-guide.js?v=1',
+  './game-input-guide.js?v=2',
   './game-art.js?v=2',
   './dashboard.js?v=game-art',
   './dashboard-input.js?v=player-pages',
@@ -79,6 +79,8 @@ const PRECACHE_ASSETS = [
   // J2ME Emulator core assets
   './java/main.html',
   './java/mobile.html',
+  './java/adaptive-player.css?v=player-header',
+  './java/adaptive-player.js?v=player-header',
   './java/gamelist.js',
   './java/index.js',
   './java/keymap.js',

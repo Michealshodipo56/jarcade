@@ -86,12 +86,14 @@
     const display = document.getElementById('display-container');
     const panel = keypad.hidden ? null : keypad.getBoundingClientRect();
     const beside = keypad.dataset.layout === 'side';
+    const headerHeight = document.getElementById('playerHeader')?.offsetHeight || 52;
+    const top = headerHeight + 8;
     const bounds = {
-      left: 8, top: 60,
+      left: 8, top,
       width: Math.max(1, (panel && beside ? panel.left : window.innerWidth) - 16),
-      height: Math.max(1, (panel && !beside ? panel.top : window.innerHeight) - 68),
+      height: Math.max(1, (panel && !beside ? panel.top : window.innerHeight) - top - 8),
     };
-    const placement = fit(canvas.width, canvas.height, rotation, bounds, params.get('fit') === '0' ? 1 : Infinity);
+    const placement = fit(canvas.width, canvas.height, rotation, bounds, params.get('fit') === '0' && !document.fullscreenElement ? 1 : Infinity);
     Object.assign(display.style, { position: 'absolute', width: canvas.width + 'px', height: canvas.height + 'px', transformOrigin: 'top left' });
     display.style.setProperty('left', placement.left + 'px', 'important');
     display.style.setProperty('top', placement.top + 'px', 'important');
@@ -182,7 +184,7 @@
         <button type="button" data-code="-2" aria-label="Down">▼</button>
       </div>
       <div class="adaptive-numbers">${[...'123456789*0#'].map(key => `<button type="button" data-code="${key.charCodeAt(0)}">${key}</button>`).join('')}</div>`;
-    (mobileActions || document.body).append(actions);
+    (mobileActions || document.getElementById('desktopPlayerActions') || document.body).append(actions);
     document.body.append(keypad);
     playerMenu?.addEventListener('toggle', () => { if (playerMenu.open) releaseAll(); });
 
@@ -219,6 +221,7 @@
     window.addEventListener('pagehide', releaseAll);
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
     window.addEventListener('resize', render);
+    document.addEventListener('fullscreenchange', () => requestAnimationFrame(render));
     document.getElementById('canvas').addEventListener('canvasresize', updateFit);
   }
 

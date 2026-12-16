@@ -539,15 +539,18 @@
       platform: platform || currentPlatform(),
     });
     const padding = profile.viewportPadding || 0;
+    const header = document.getElementById('playerHeader');
+    const topInset = header ? header.offsetHeight + 8 : 0;
+    const availableHeight = window.innerHeight - topInset;
     let scale = Math.min(
       Math.max(1, window.innerWidth - padding * 2) / visualW,
-      Math.max(1, window.innerHeight - padding * 2) / visualH
+      Math.max(1, availableHeight - padding * 2) / visualH
     );
-    if (profile.maxScale) scale = Math.min(scale, profile.maxScale);
-    if (params.get('fit') === '0') scale = Math.min(1, scale);
+    if (profile.maxScale && !document.fullscreenElement) scale = Math.min(scale, profile.maxScale);
+    if (params.get('fit') === '0' && !document.fullscreenElement) scale = Math.min(1, scale);
 
     const left = (window.innerWidth - visualW * scale) / 2;
-    const top = (window.innerHeight - visualH * scale) / 2;
+    const top = topInset + (availableHeight - visualH * scale) / 2;
 
     display.style.position = 'absolute';
     display.style.setProperty('left', left + 'px', 'important');
@@ -576,6 +579,7 @@
     tick();
     setInterval(tick, 200);
     window.addEventListener('resize', tick);
+    document.addEventListener('fullscreenchange', () => requestAnimationFrame(tick));
     window.addEventListener('orientationchange', () => setTimeout(tick, 100));
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) requestAnimationFrame(tick);

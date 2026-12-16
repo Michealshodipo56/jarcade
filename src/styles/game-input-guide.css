@@ -1,151 +1,123 @@
-/* An illustrated first move, followed by the matching keyboard controls. */
+/* Keep the first move readable and put the keyboard reference one tap away. */
 .info-controls-section {
-  overflow: hidden;
-  border: 1px solid #675133;
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 16px;
-  background: linear-gradient(155deg, #2d241b, #181521 66%);
+  min-width: 0;
+  border: 1px solid #5e4a52;
+  border-radius: 16px;
+  padding: clamp(15px, 3vw, 22px);
+  margin-bottom: 20px;
+  background: linear-gradient(145deg, #25202c, #1b1822 75%);
 }
-
-.info-controls-header {
+.info-controls-section .info-controls-header {
   display: flex;
-  gap: 8px;
   align-items: center;
-  margin: 0 0 9px;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.4;
-  color: #ffe5b6;
-}
-.info-controls-header i { color: #ffca71; }
-.info-input-grid { display: grid; min-width: 0; gap: 9px; }
-.info-control-primary {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-.info-control-illustration {
-  display: grid;
-  place-content: center;
-  width: 76px;
-  height: 76px;
-  border: 1px solid #765735;
-  border-radius: 13px;
-  background: radial-gradient(ellipse at 35% 30%, #4d3724, #201720 76%);
-  color: #ffe8b8;
-  box-shadow: inset 0 1px #fff1;
-}
-.info-control-screen {
-  position: relative;
-  width: 44px;
-  height: 53px;
-  border: 2px solid #cb9656;
-  border-radius: 8px;
-  background: linear-gradient(150deg, #44374b, #1f2736);
-  box-shadow: inset 0 0 0 3px #25202a;
-}
-.info-control-target {
-  position: absolute;
-  top: 12px;
-  left: 10px;
-  width: 18px;
-  height: 18px;
-  border: 2px solid #ffd98d;
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px #ffc77d31;
-}
-.info-control-hand {
-  position: absolute;
-  top: 23px;
-  left: 20px;
-  color: #ffe6b8;
-  font-size: 20px;
-  filter: drop-shadow(1px 2px 1px #1d1320);
-}
-.info-control-illustration.is-keypad { grid-template: repeat(3, 18px) / repeat(3, 18px); gap: 1px; }
-.info-dpad-key {
-  display: grid;
-  place-items: center;
-  background: #3a2b25;
-  border: 1px solid #926846;
-  border-radius: 4px;
-  font: 700 12px/1 system-ui, sans-serif;
-}
-.info-dpad-key.dpad-up { grid-area: 1 / 2; }
-.info-dpad-key.dpad-left { grid-area: 2 / 1; }
-.info-dpad-key.dpad-ok { grid-area: 2 / 2; color: #25170b; background: #ffd08d; font-size: 8px; }
-.info-dpad-key.dpad-right { grid-area: 2 / 3; }
-.info-dpad-key.dpad-down { grid-area: 3 / 2; }
-.info-control-mode {
-  display: block;
-  margin-bottom: 2px;
-  color: #ffce85;
-  font-size: 10px;
-  text-transform: uppercase;
-  font-weight: 850;
-  letter-spacing: .08em;
-}
-.info-control-title {
-  margin: 0 0 4px;
-  color: #fff7e7;
-  font-size: clamp(15px, 2.5vw, 20px);
-  line-height: 1.2;
-}
-.info-control-instruction, .info-control-caveat, .info-control-tip, .info-controls-note {
-  margin: 0;
+  gap: 9px;
+  margin: 0 0 16px;
+  color: #ffcf86;
   font-size: 12px;
-  line-height: 1.42;
-  color: #e8dfea;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: .06em;
 }
-.info-control-caveat, .info-controls-note { color: #cfc1d3; }
-.info-control-caveat { margin-top: 5px; }
+.info-controls-section .info-controls-header i { color: inherit; }
+.info-controls-section .info-input-grid { display: grid; min-width: 0; gap: 16px; }
+.info-control-title {
+  margin: 0 0 8px;
+  color: #fff7e7;
+  font-size: clamp(17px, 3vw, 21px);
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+.info-control-instruction,
+.info-control-tip p,
+.info-controls-section .info-controls-note,
+.info-control-caveat {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #ede5ef;
+  overflow-wrap: anywhere;
+}
+.info-control-caveat,
+.info-controls-section .info-controls-note { color: #d6c9d9; font-size: 12px; }
+.info-control-caveat { margin-top: 8px; }
 .info-control-tip {
-  border-left: 2px solid #f2b86b;
-  padding-left: 7px;
+  padding: 11px 14px;
+  border-left: 2px solid #e8ae65;
+  border-radius: 2px 9px 9px 2px;
+  background: #332735;
 }
-.info-control-tip strong { color: #ffdd9c; }
+.info-control-tip-title {
+  margin: 0 0 4px;
+  color: #ffdd9c;
+  font-size: 12px;
+  line-height: 1.45;
+}
 .info-control-keyboard {
-  border-top: 1px solid #64546a;
-  padding-top: 7px;
+  border-top: 1px solid #504453;
+  border-bottom: 1px solid #504453;
 }
 .info-control-keyboard-title {
-  margin: 0 0 5px;
-  color: #fff0dc;
-  font-size: 12px;
-  line-height: 1.35;
-}
-.info-control-key-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px 9px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  padding: 6px 0;
+  color: #fff0dc;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+}
+.info-control-keyboard-title::-webkit-details-marker { display: none; }
+.info-control-keyboard-title:focus-visible { outline: 2px solid #ffd28c; outline-offset: 3px; border-radius: 3px; }
+.info-control-keyboard-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffcf86;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.info-control-keyboard-action::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+  margin: -2px 2px 0 0;
+}
+.info-control-keyboard[open] .info-control-keyboard-action::after { transform: rotate(225deg); margin-top: 2px; }
+.info-control-keyboard-body { padding: 5px 0 14px; }
+.info-control-key-list {
+  display: grid;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .info-control-key-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #e4dbea;
+  gap: 12px;
+  color: #ede5ef;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .info-control-key-list kbd {
-  border: 1px solid #675771;
+  justify-self: start;
+  padding: 3px 6px;
+  border: 1px solid #705d7a;
   border-bottom-width: 2px;
-  border-radius: 4px;
-  background: #32263a;
-  padding: 2px 4px;
+  border-radius: 5px;
+  background: #332939;
   color: #ffeacf;
-  font: 700 10px/1.2 ui-monospace, monospace;
+  font: 700 11px/1.2 ui-monospace, monospace;
   white-space: nowrap;
 }
-.info-controls-note { margin-top: 7px; font-size: 11px; }
-
-
-@media (max-width: 420px) {
-  .info-control-primary { grid-template-columns: 60px minmax(0, 1fr); gap: 9px; }
-  .info-control-illustration { width: 60px; height: 66px; }
-  .info-controls-section { padding: 9px; }
-}
+.info-controls-section .info-controls-note { margin-top: 12px; }

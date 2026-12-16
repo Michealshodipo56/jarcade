@@ -12,15 +12,81 @@ body[data-adaptive-player] #canvas {
   touch-action: none;
 }
 
-.adaptive-actions {
-  display: flex;
-  gap: 6px;
+.player-header {
   position: fixed;
   z-index: 1000;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: max(2px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #fff0ce;
+  font: 600 13px system-ui, sans-serif;
+  background: #171411;
+  border-bottom: 1px solid #473724;
 }
+
+.player-header-brand {
+  padding-left: 4px;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: #e6c390;
+}
+
+.player-header-actions, .player-header-tools, .adaptive-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.player-header-actions { margin-left: auto; }
+
+.player-header-button, .player-header-icon {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #6a5134;
+  border-radius: 7px;
+  color: inherit;
+  background: #241b14;
+  font: inherit;
+  cursor: pointer;
+}
+
+.player-header-icon {
+  width: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.player-header-icon svg { width: 15px; height: 15px; }
+.player-header-icon .player-contract,
+.player-header-icon[aria-pressed="true"] .player-expand { display: none; }
+.player-header-icon[aria-pressed="true"] .player-contract { display: inline; }
+.player-header :is(button, summary):hover { border-color: #ffc16b; }
+.player-header :is(button, summary):focus-visible {
+  outline: 2px solid #ffe0a6;
+  outline-offset: 2px;
+}
+.player-fullscreen-status:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 8px;
+  max-width: calc(100% - 16px);
+  padding: 8px 10px;
+  background: #241b14;
+  border: 1px solid #6a5134;
+  border-radius: 6px;
+}
+
+.player-menu { position: relative; }
+#canvas:focus { outline: none; }
 
 .adaptive-keypad {
   display: grid;
@@ -97,4 +163,4 @@ body[data-adaptive-player] #canvas {
 .adaptive-dpad button[data-code="-5"]{background:#7a4c23;color:#fff3dd}
 .adaptive-numbers button{font-variant-numeric:tabular-nums}
 .adaptive-keypad button:active{background:#ffc16b;color:#211409;box-shadow:inset 0 2px #6c4026}
-.adaptive-actions button{min-height:36px;background:#241b14;border-color:#6a5134}
+.adaptive-actions button{min-height:32px;background:#241b14;border-color:#6a5134;font-size:12px}
