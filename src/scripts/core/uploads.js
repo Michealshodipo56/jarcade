@@ -475,6 +475,7 @@
     let touch = typeof game.touch === 'boolean' ? game.touch : null;
     let thumbnail = game.thumbnail || '';
     let inferredTitle = '';
+    let cacheCopy = null;
 
     if (file) {
       /* ── Deep JAR validation (extension, size, ZIP structure, threats, manifest) */
@@ -505,6 +506,7 @@
       /* ── Read full buffer for canvas-size detection and icon extraction ── */
       try {
         const buffer = await file.arrayBuffer();
+        cacheCopy = new Blob([buffer]);
         const metadata = await inspectPlayback(file, buffer);
         if (metadata.sizeKey) canvasSize = 'size-' + metadata.sizeKey;
         touch = uploadTouch(metadata.touch, touch);
@@ -579,7 +581,7 @@
     }
     const entry = mapApiGame(data.game);
     if (!entry) throw new Error(unconfirmed);
-    if (file) await saveJarBlob(entry.id, file).catch(() => {
+    if (cacheCopy) void saveJarBlob(entry.id, cacheCopy).catch(() => {
       // The server already saved the upload. Playback can download it when needed.
     });
     serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
@@ -736,25 +738,32 @@
     const skipChoice = options.skipChoice === true || options.platform === 'mobile' || options.platform === 'desktop';
     const game = options.game || readAll().find((g) => g.id === id) || null;
     const name = game?.name || options.name || 'This game';
-    let blob = options.jarBuffer ? new Blob([options.jarBuffer]) : null;
-    options.onProgress?.('Checking saved copy…');
-    if (!blob) blob = await withDeadline(getJarBlob(id), 'Local archive lookup timed out.', 4500).catch(() => null);
-    if (!blob && (game?.storageUrl || game?.storageKey)) {
+    let buffer = options.jarBuffer
+      ? (options.jarBuffer instanceof ArrayBuffer ? options.jarBuffer : await new Blob([options.jarBuffer]).arrayBuffer())
+      : null;
+    if (!buffer) {
+      options.onProgress?.('Checking saved copy…');
+      const cached = await withDeadline(getJarBlob(id), 'Local archive lookup timed out.', 4500).catch(() => null);
+      if (cached) {
+        // A file-backed cache entry can outlive the browser's access to the
+        // original file. Treat a failed read as a miss, then use the server copy.
+        buffer = await withDeadline(cached.arrayBuffer(), 'Saved copy could not be read.', 4500).catch(() => null);
+      }
+    }
+    if (!buffer && (game?.storageUrl || game?.storageKey)) {
       try {
         const url = game.storageUrl
           ? window.JarcadeStorage?.resolveUrl(game.storageUrl)
           : window.JarcadeStorage?.fileUrl(game.storageKey);
         options.onProgress?.('Downloading the game…');
-        const buffer = await window.JarcadeStorage.fetchJar(url, { timeoutMs: 16000 });
-        blob = new Blob([buffer]);
-        if (id) void saveJarBlob(id, blob).catch(() => {});
+        buffer = await window.JarcadeStorage.fetchJar(url, { timeoutMs: 16000 });
+        if (id) void saveJarBlob(id, new Blob([buffer])).catch(() => {});
       } catch (error) {
-        if (options.reportErrors) throw error;
-        blob = null;
+        if (options.reportErrors) throw new Error(error?.message || 'The game could not be read from storage.');
       }
     }
-    if (!blob && options.reportErrors) throw new Error(`Could not load the JAR for ${name}.`);
-    if (!blob && options.jarName) {
+    if (!buffer && options.reportErrors) throw new Error(`Could not load the JAR for ${name}.`);
+    if (!buffer && options.jarName) {
       const msg = `${name} can’t be played — put ${options.jarName} in admin/test-jars/ and commit it.`;
       if (typeof window.showNotification === 'function') {
         window.showNotification(msg, 'info');
@@ -763,7 +772,7 @@
       }
       return;
     }
-    if (!blob) {
+    if (!buffer) {
       const msg = `${name} can’t be played — the .jar file isn’t stored here. Upload it on this page to test.`;
       if (typeof window.showNotification === 'function') {
         window.showNotification(msg, 'info');
@@ -780,7 +789,6 @@
     }
 
     try {
-      const buffer = await blob.arrayBuffer();
       const resolvedJarName = options.jarName || jarStoreName(id);
       const sourceJar = game?.fileName || options.fileName || resolvedJarName;
       const directory = parseZipDirectory(buffer);

@@ -54,7 +54,7 @@ function renderPage(html, file) {
     .replace(/(<script\s+src="(?:\.\/)?uploads\.js[^"]*"[^>]*><\/script>)/, '<script src="/upload-playback.js?v=archive1" defer></script>\n$1')
     // The popup markup and its renderer must update together on cached clients.
     .replace(/\b(href|src)="(?:\.\/)?(index\.css|main\.js|storage\.js|uploads\.js|game-launcher\.js|social\.js|auth\.js|config\.js|dashboard\.js|arcade-cards\.js|game-art\.js|display-profiles\.js)(?:\?[^"]*)?"/g,
-      (_, attribute, asset) => attribute + '="' + asset + '?v=' + (['uploads.js', 'storage.js'].includes(asset) ? 'archive-playback-2' : ['display-profiles.js', 'game-launcher.js', 'main.js'].includes(asset) ? 'archive-playback' : ['index.css', 'social.js'].includes(asset) ? 'active-reports' : asset === 'game-art.js' ? 'java-edition-1' : 'fast-arcade') + '"');
+      (_, attribute, asset) => attribute + '="' + asset + '?v=' + (asset === 'uploads.js' ? 'archive-playback-3' : asset === 'storage.js' ? 'archive-playback-2' : ['display-profiles.js', 'game-launcher.js', 'main.js'].includes(asset) ? 'archive-playback' : ['index.css', 'social.js'].includes(asset) ? 'active-reports' : asset === 'game-art.js' ? 'java-edition-1' : 'fast-arcade') + '"');
 }
 
 const staged = new Set();
