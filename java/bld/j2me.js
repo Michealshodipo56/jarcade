@@ -10010,6 +10010,13 @@ var J2ME;
      * @const
      */
     var MAX_WINDOW_EXECUTION_TIME = 80;
+    function executionWindowTime() {
+        // The high-resolution RF13 build needs the browser to get more turns
+        // for touch delivery during a match. Keep the default for other games.
+        return config.adaptive === "1" && config.archiveProfile === "1" &&
+            config.canvasSize === "size-480x800" && config.midletClassName === "GloftRF13"
+            ? 24 : MAX_WINDOW_EXECUTION_TIME;
+    }
     /**
      * Number of ms between preemption checks, chosen arbitrarily.
      * @const
@@ -10090,7 +10097,7 @@ var J2ME;
                     windowStartTime = performance.now();
                     while (runningQueue.length) {
                         var now = performance.now();
-                        if (now - windowStartTime >= MAX_WINDOW_EXECUTION_TIME) {
+                        if (now - windowStartTime >= executionWindowTime()) {
                             break;
                         }
                         var ctx = runningQueue.shift();
@@ -10158,7 +10165,7 @@ var J2ME;
             }
             var now = performance.now();
             var totalElapsed = now - windowStartTime;
-            if (totalElapsed > MAX_WINDOW_EXECUTION_TIME) {
+            if (totalElapsed > executionWindowTime()) {
                 J2ME.preemptionCount++;
                 J2ME.threadWriter && J2ME.threadWriter.writeLn("Execution window timeout: " + totalElapsed.toFixed(2) + " ms, samples: " + PS + ", count: " + J2ME.preemptionCount);
                 return true;
