@@ -527,7 +527,7 @@
         const buffer = await file.arrayBuffer();
         cacheCopy = new Blob([buffer]);
         const metadata = await inspectPlayback(file, buffer);
-        if (metadata.sizeKey) canvasSize = 'size-' + metadata.sizeKey;
+        if (metadata.sizeKey && (!metadata.estimated || !window.JarcadeUploadPlayback.sizeKey(canvasSize))) canvasSize = 'size-' + metadata.sizeKey;
         touch = uploadTouch(metadata.touch, touch);
         const tags = new Map(Object.entries(metadata.manifest || {}).map(([key, value]) => [key.toLowerCase(), value]));
         inferredTitle = tags.get('midlet-name') || tags.get('midlet-1')?.split(',')[0] || '';
@@ -817,6 +817,7 @@
       // Other editions sharing its title or MIDlet class don't inherit the fix.
       const reviewedDieHard = id === '054cedd1-c50b-400c-aa42-de2556dcbe58' && metadata.midlet === 'GloftDIH5';
       const sizeKey = window.JarcadeUploadPlayback.sizeKey(options.canvasSize)
+        || (metadata.estimated && window.JarcadeUploadPlayback.sizeKey(game?.canvasSize))
         || (reviewedDieHard ? '480x800' : metadata.sizeKey) || window.JarcadeUploadPlayback.sizeKey(game?.canvasSize);
       const canvasSize = sizeKey ? 'size-' + sizeKey : metadata.orientation === 'landscape' ? 'size-320x240' : '';
       const touch = uploadTouch(metadata.touch, game?.touch);

@@ -68,6 +68,7 @@
       window.JarcadePublished);
     data.canvasSize = result.sizeKey ? 'size-' + result.sizeKey : '';
     data.sizeSource = result.sizeSource;
+    data.estimatedSize = result.estimated;
     data.fingerprint = result.fingerprint;
     data.orientation = result.orientation;
     data.touch = result.touch;
@@ -87,10 +88,11 @@
     const box = $('uploadInspection');
     box.hidden = !selectedFile || !metadata;
     if (box.hidden) return;
-    $('uploadScreenChoice').hidden = !!metadata.canvasSize;
-    const chosenSize = metadata.canvasSize || $('uploadScreenOverride').value;
-    $('detectedSize').textContent = chosenSize ? chosenSize.slice(5).replace('x', ' × ') : 'Automatic';
-    $('detectedSource').textContent = !metadata.canvasSize && chosenSize ? 'Selected for this upload' : metadata.sizeSource;
+    $('uploadScreenChoice').hidden = !!metadata.canvasSize && !metadata.estimatedSize;
+    const override = $('uploadScreenOverride').value;
+    const chosenSize = override || metadata.canvasSize;
+    $('detectedSize').textContent = chosenSize ? chosenSize.slice(5).replace('x', ' × ') : 'Not detected';
+    $('detectedSource').textContent = override ? 'Selected for this upload' : metadata.sizeSource;
     $('detectedInput').textContent = metadata.touch === true ? 'Touch' : metadata.touch === false ? 'Keypad' : 'Automatic · verify in preview';
     $('uploadPreviewPlay').disabled = scan.state !== 'clean' || !metadata.playable;
     $('uploadRescan').hidden = scan.state !== 'offline';
@@ -154,7 +156,7 @@
       previewId = temp;
       const platform = $('uploadPreviewDevice').value;
       const target = window.JarcadeLauncher.playerUrl({
-        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize || $('uploadScreenOverride').value || (metadata.orientation === 'landscape' ? 'size-320x240' : ''),
+        platform, localJar: temp, sourceJar: file.name, canvasSize: $('uploadScreenOverride').value || metadata.canvasSize || (metadata.orientation === 'landscape' ? 'size-320x240' : ''),
         touch: metadata.touch, archiveProfile: true, archiveRotation: metadata.rotation, archiveFingerprint: metadata.fingerprint, storageProfile: 'upload-preview',
       });
       target.searchParams.delete('fit');
@@ -467,7 +469,7 @@
           description,
           fileName: selectedFile.name,
           fileSize: selectedFile.size,
-          canvasSize: metadata?.canvasSize || $('uploadScreenOverride').value,
+          canvasSize: $('uploadScreenOverride').value || metadata?.canvasSize,
           touch: metadata?.touch ?? null,
           thumbnail: thumbnailDataUrl,
         }, selectedFile);
@@ -497,7 +499,7 @@
       $(id).addEventListener('change', () => written.add(id));
     }
     $('uploadPreviewDevice').value = inferPlatform();
-    $('uploadScreenOverride').addEventListener('change', renderInspection);
+    $('uploadScreenOverride').addEventListener('change', () => { closePreview(); renderInspection(); });
     $('uploadPreviewPlay').addEventListener('click', previewSelected);
     $('uploadPreviewClose').addEventListener('click', () => {
       closePreview();

@@ -44,11 +44,13 @@
       lcdWidth && lcdHeight && lcdWidth + 'x' + lcdHeight,
       tags.get('nokia-midlet-target-display-size'),
       !archiveLaunch && jar,
-    ) || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
+    );
+    const selectedSize = profileSize || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
     const touch = params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
     return {
-      canvasSize: (archiveLaunch && saved.archiveProfile === 1 && sizeToken(saved.canvasSize)) || profileSize,
-      profileSize,
+      canvasSize: (archiveLaunch && saved.archiveProfile === 1 && sizeToken(saved.canvasSize)) || selectedSize,
+      profileSize: selectedSize,
+      fallbackSize: !profileSize,
       rotation: archiveLaunch && rotations.includes(archiveRotation) ? archiveRotation : profile.overridden ? profile.rotate || 0 : 0,
       mode: touch === '1' ? 'touch' : 'keypad',
     };
@@ -88,6 +90,7 @@
   let toggle;
   let screenSize;
   let baseSize;
+  let fallbackSize;
   const held = new Map();
 
   function updateFit() {
@@ -122,6 +125,7 @@
     const profile = resolve(manifest);
     rotation = startingRotation(profile.rotation);
     baseSize = profile.profileSize;
+    fallbackSize = profile.fallbackSize;
     mode = (!archiveLaunch || saved.archiveProfile === 1) && ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
     document.body.dataset.adaptivePlayer = '1';
     if (!keypad) mount();
@@ -208,7 +212,7 @@
       screenSize = document.createElement('select');
       screenSize.setAttribute('aria-label', 'Game size (restarts game)');
       screenSize.title = 'Changing the game size restarts playback';
-      screenSize.add(new Option('Auto · ' + baseSize.replace('size-', '').replace('x', '×'), ''));
+      screenSize.add(new Option((fallbackSize ? 'Fallback · ' : 'Auto · ') + baseSize.replace('size-', '').replace('x', '×'), ''));
       const knownSizes = ['128x128','128x160','176x208','176x220','208x208','240x320','320x240','240x400','400x240','320x480','480x320','352x416','360x640','640x360','480x800','800x480'];
       const savedSize = sizeToken(saved.canvasSize);
       if (savedSize && !knownSizes.includes(savedSize.slice(5))) knownSizes.push(savedSize.slice(5));

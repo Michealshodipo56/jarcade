@@ -5,6 +5,8 @@
   // Measured profiles are keyed by the full original archive, not a filename,
   // title or class name. The same MIDlet can have multiple screen-size builds.
   const verified = new Map([
+    ['54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb', ['800x480', 0, null]], // Assassin's Creed II, native landscape
+    ['6e0afe6104a629568aa5f41f8bfd19217143e9573c2beb56143da2db8d25a116', ['480x800', 270, null]], // Assassin's Creed III, rotated landscape
     ['a350852f1cd07f1497ec96bf5797b4b786c84274c15ac9bce7114d334e365b55', ['480x800', 270, true]], // Immortals, touch and orientation tested
     ['c71e3a858a27550c45ca9a3d6016b4a6eb1b6ab23fbf826d8305e1331df52fde', ['480x800', 270, true]], // Zombie Infection 2, touch and orientation tested
     ['38bb2eda397d5f62b5dfb394d495ff3fc7deb691e186275c51e4779ecc105ec0', ['480x800', 270, true]], // Kingdoms & Lords, touch and orientation tested
@@ -38,7 +40,7 @@
 
   // Require a concrete implementation of a Java ME touch callback. A filename,
   // a class's symbol strings, or a reference to a pointer callback aren't enough.
-  function hasTouchCallback(bytes) {
+  function inspectClass(bytes, votes = null) {
     try {
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (view.getUint32(0) !== 0xcafebabe) return false;
@@ -46,7 +48,8 @@
       const u1 = () => view.getUint8(p++);
       const u2 = () => { const v = view.getUint16(p); p += 2; return v; };
       const u4 = () => { const v = view.getUint32(p); p += 4; return v; };
-      const utf = [];
+      const utf = [], refs = [];
+      let touch = false;
       const count = u2();
       const decoder = new TextDecoder();
       for (let i = 1; i < count; i++) {
@@ -56,8 +59,10 @@
           utf[i] = decoder.decode(bytes.subarray(p, p + n));
           p += n;
         } else if (tag === 5 || tag === 6) { p += 8; i++; }
-        else if ([3, 4, 9, 10, 11, 12, 17, 18].includes(tag)) p += 4;
-        else if ([7, 8, 16, 19, 20].includes(tag)) p += 2;
+        else if ([10, 12].includes(tag)) refs[i] = [u2(), u2()];
+        else if (tag === 7) refs[i] = [u2()];
+        else if ([3, 4, 9, 11, 17, 18].includes(tag)) p += 4;
+        else if ([8, 16, 19, 20].includes(tag)) p += 2;
         else if (tag === 15) p += 3;
         else return false;
       }
@@ -70,9 +75,12 @@
         for (let i = 0; i < n; i++) {
           const attr = utf[u2()], len = u4();
           if (p + len > bytes.length) throw new RangeError('Invalid class attribute');
-          if (callback && attr === 'Code' && len >= 13) {
+          if (inspect && attr === 'Code' && len >= 13) {
             const codeLength = view.getUint32(p + 4);
-            if (codeLength >= 5 && codeLength <= len - 12) return true;
+            if (codeLength >= 5 && codeLength <= len - 12) {
+              if (callback) touch = true;
+              if (votes) screenOperations(view, p + 8, p + 8 + codeLength, utf, refs, votes);
+            }
           }
           p += len;
         }
@@ -81,9 +89,84 @@
       const fields = u2();
       for (let i = 0; i < fields; i++) readMember(false);
       const methods = u2();
-      for (let i = 0; i < methods; i++) if (readMember(true)) return true;
+      for (let i = 0; i < methods; i++) readMember(true);
+      return touch;
     } catch { /* Truncated or unfamiliar class bytecode is inconclusive. */ }
     return false;
+  }
+
+  const hasTouchCallback = bytes => inspectClass(bytes);
+  const wvgaSizes = new Set(['480x800', '800x480']);
+
+  // Count screen-sized drawing operations, not arbitrary numbers, embedded
+  // screenshots or filenames. Only inspect bytecode; never run the JAR here.
+  function screenOperations(view, start, end, utf, refs, votes) {
+    const at = i => view.getUint8(i);
+    let previous = [];
+    for (let i = start; i < end;) {
+      const op = at(i);
+      let length = 1;
+      if (op === 0xaa || op === 0xab) {
+        const aligned = i + 1 + ((4 - ((i + 1 - start) % 4)) % 4);
+        const header = op === 0xaa ? 12 : 8;
+        if (aligned + header > end) return;
+        const count = op === 0xaa ? view.getInt32(aligned + 8) - view.getInt32(aligned + 4) + 1 : view.getInt32(aligned + 4);
+        if (count < 0 || count > (end - aligned - header) / (op === 0xaa ? 4 : 8)) return;
+        length = aligned - i + header + count * (op === 0xaa ? 4 : 8);
+      } else if (op === 0xc4) {
+        if (i + 1 >= end) return;
+        length = at(i + 1) === 0x84 ? 6 : 4;
+      } else if ([0xb9, 0xba, 0xc8, 0xc9].includes(op)) length = 5;
+      else if (op === 0xc5) length = 4;
+      else if (op === 0x11 || op === 0x13 || op === 0x14 || op === 0x84 || (op >= 0x99 && op <= 0xa8) ||
+        (op >= 0xb2 && op <= 0xb8) || [0xbb, 0xbd, 0xc0, 0xc1, 0xc6, 0xc7].includes(op)) length = 3;
+      else if ([0x10, 0x12, 0xa9, 0xbc].includes(op) || (op >= 0x15 && op <= 0x19) || (op >= 0x36 && op <= 0x3a)) length = 2;
+      if (i + length > end || op > 0xc9) return;
+
+      // Some WVGA ports paint a logical 800×480 scene into a 480×800
+      // canvas. Corroborate that case with an actual portrait canvas clip.
+      if (op === 0x11 && previous.at(-1) === 800 && view.getInt16(i + 1) === 480) {
+        const wide = votes.get('800x480') || { clips: 0, surfaces: 0 };
+        wide.logicalPairs = (wide.logicalPairs || 0) + 1;
+        votes.set('800x480', wide);
+      }
+
+      if (op === 0xb6 || op === 0xb8) {
+        const [owner, member] = refs[view.getUint16(i + 1)] || [];
+        const [name, descriptor] = refs[member] || [];
+        const klass = utf[refs[owner]?.[0]];
+        const [x, y, w, h] = [...Array(4 - previous.length), ...previous];
+        const key = sizeKey(w + 'x' + h);
+        const clip = op === 0xb6 && klass === 'javax/microedition/lcdui/Graphics' &&
+          utf[name] === 'setClip' && utf[descriptor] === '(IIII)V' && x === 0 && y === 0;
+        const surface = op === 0xb8 && klass === 'javax/microedition/lcdui/Image' &&
+          utf[name] === 'createImage' && utf[descriptor] === '(II)Ljavax/microedition/lcdui/Image;';
+        if (key && (clip || surface)) {
+          const sample = votes.get(key) || { clips: 0, surfaces: 0 };
+          if (clip) sample.clips++;
+          else sample.surfaces++;
+          votes.set(key, sample);
+        }
+      }
+      const constant = op === 0x11 ? view.getInt16(i + 1) : op === 0x10 ? view.getInt8(i + 1) : op >= 0x02 && op <= 0x08 ? op - 3 : undefined;
+      previous.push(constant);
+      if (previous.length > 4) previous.shift();
+      i += length;
+    }
+  }
+
+  function estimateDisplay(votes) {
+    const ranked = Array.from(votes, ([size, v]) => ({ size, score: 2 * v.clips + v.surfaces, clips: v.clips }))
+      .sort((a, b) => b.score - a.score);
+    const [first, second] = ranked;
+    if (first && wvgaSizes.has(first.size) && first.clips >= 2 && first.score >= 6 &&
+      first.score >= 3 * (second?.score || 0)) return first.size;
+    const wide = votes.get('800x480');
+    const portrait = votes.get('480x800');
+    const conflicting = ranked.find(v => !wvgaSizes.has(v.size));
+    if (portrait?.clips >= 1 && wide?.logicalPairs >= 12 && wide.clips <= 1 &&
+      (conflicting?.score || 0) < 3) return '480x800';
+    return '';
   }
 
   function bool(value) {
@@ -103,6 +186,9 @@
       || get('semc-screen-size')
       || get('midlet-screen-size')
       || get('samsung-midlet-screen-size')
+      || get('midlet-display-size') || get('midlet-original-display-size')
+      || pair('midlet-screen-width', 'midlet-screen-height')
+      || pair('samsung-midlet-screen-width', 'samsung-midlet-screen-height')
       || pair('lge-midlet-targetlcd-width', 'lge-midlet-targetlcd-height')
       || pair('lge-midlet-width', 'lge-midlet-height')
       || pair('lge-targetlcd-width', 'lge-targetlcd-height')
@@ -132,12 +218,11 @@
         exact = verified.get(hex);
       }
     } catch { /* A secure-context digest is an enhancement. */ }
-    if (exact) return { manifest, midlet, sizeKey: exact[0], rotation: exact[1], touch: exact[2], fingerprint, sizeSource: 'Verified JAR build' };
-
     const { size, orientation } = declaredDisplay(tags);
     const declaredTouch = bool(tags.get('midlet-touch-support')) ?? bool(tags.get('touchscreen'));
-    let touch = declaredTouch;
-    if (touch === null && midlet) {
+    let touch = exact?.[2] ?? declaredTouch;
+    const votes = !exact && !size ? new Map() : null;
+    if ((votes || touch === null) && midlet) {
       const className = midlet.replace(/\./g, '/') + '.class';
       const candidates = fileNames.filter(k => k.endsWith('.class') && directory[k].uncompressed_len <= 256 * 1024)
         .sort((a, b) => a === className ? -1 : b === className ? 1 : directory[b].uncompressed_len - directory[a].uncompressed_len)
@@ -148,13 +233,18 @@
         if (entry.uncompressed_len > budget) continue;
         budget -= entry.uncompressed_len;
         try {
-          if (hasTouchCallback(await readEntry(entry, 256 * 1024))) { touch = true; break; }
+          if (inspectClass(await readEntry(entry, 256 * 1024), votes) && touch === null) touch = true;
+          if (!votes && touch !== null) break;
         } catch { /* One unreadable class doesn't invalidate the archive. */ }
       }
     }
     // Dimensions describe the LCD, not which way the game paints into it.
     // Only honor a directional rotation when the exact archive was verified.
-    return { manifest, midlet, sizeKey: size, rotation: null, orientation, fingerprint, touch, sizeSource: size ? 'Declared in the JAR' : 'Automatic · verify in preview' };
+    const estimated = votes ? estimateDisplay(votes) : '';
+    return { manifest, midlet, sizeKey: exact?.[0] || size || estimated, rotation: exact?.[1] ?? null,
+      orientation, fingerprint, touch, estimated: !!estimated,
+      sizeSource: exact ? 'Verified JAR build' : size ? 'Declared in the JAR' :
+        estimated ? 'Estimated from game code · confirm in preview' : 'Not identified · choose a size if the preview is cropped' };
   }
 
   window.JarcadeUploadPlayback = { detect, parseAttributes, sizeKey, validRotation, hasTouchCallback };
