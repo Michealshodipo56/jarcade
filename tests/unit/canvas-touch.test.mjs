@@ -78,3 +78,13 @@ test('rapid taps deliver the previous release before the next press', () => {
   g.tick(120);
   assert.deepEqual(g.events,[['press',16],['release',16],['tap',16],['press',40],['release',40],['tap',40]]);
 });
+
+test('the verified Assassin’s Creed III touch build preserves mouse clicks as well', () => {
+  const ac3 = '6e0afe6104a629568aa5f41f8bfd19217143e9573c2beb56143da2db8d25a116';
+  const g = canvasInput(ac3);
+  g.fire('pointerdown',{pointerType:'mouse'});
+  g.fire('pointerup',{pointerType:'mouse'});
+  assert.deepEqual(g.events,[['press',16]]);
+  g.tick(120);
+  assert.deepEqual(g.events,[['press',16],['release',16],['tap',16]]);
+});

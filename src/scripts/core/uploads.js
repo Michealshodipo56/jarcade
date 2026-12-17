@@ -300,8 +300,28 @@
           return old?.compression_method === entry.compression_method && old?.uncompressed_len === entry.uncompressed_len
             && old.compressed_data.length === bytes.length && bytes.every((byte, i) => byte === old.compressed_data[i]);
         })) return;
-      throw new Error('The browser has no space left for this game. Free some device storage, then try Play again.');
+      const full = new Error('The browser has no space left for this game. Free some device storage, then try Play again.');
+      full.code = 'JAR_CACHE_FULL';
+      throw full;
     } finally { db.close(); }
+  }
+
+  // Moderation can still open a small, already authorized archive when the
+  // persistent JAR cache is full. Keep one temporary copy in this tab only.
+  function stageTemporaryPreview(jarName, buffer) {
+    if (buffer.byteLength > 3584 * 1024) return '';
+    const bytes = new Uint8Array(buffer);
+    try {
+      const ticket = crypto.randomUUID();
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 16384) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+      }
+      sessionStorage.setItem('jarcade:temporaryPreview', JSON.stringify({
+        ticket, jarName, expiresAt: Date.now() + 10 * 60 * 1000, data: btoa(binary),
+      }));
+      return ticket;
+    } catch { return ''; }
   }
 
   async function uninstallFromEmulator(jarName) {
@@ -823,7 +843,14 @@
       const touch = uploadTouch(metadata.touch, game?.touch);
       const archiveRotation = reviewedDieHard ? 270 : metadata.rotation;
       options.onProgress?.('Starting the player…');
-      await withDeadline(installIntoEmulator(resolvedJarName, buffer, directory), 'Game storage is busy. Close any other Jarcade game tabs and try again.', 8500);
+      let previewTicket = '';
+      try {
+        await withDeadline(installIntoEmulator(resolvedJarName, buffer, directory), 'Game storage is busy. Close any other Jarcade game tabs and try again.', 8500);
+      } catch (error) {
+        if (error?.code !== 'JAR_CACHE_FULL' || !skipChoice || options.reportErrors !== true) throw error;
+        previewTicket = stageTemporaryPreview(resolvedJarName, buffer);
+        if (!previewTicket) throw error;
+      }
       if (overlay) {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
@@ -852,6 +879,7 @@
         platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, archiveProfile: true, archiveRotation, archiveFingerprint: metadata.fingerprint, adaptive: options.adaptive,
       });
       if (sharedLaunch) {
+        if (previewTicket) sharedLaunch.searchParams.set('previewTicket', previewTicket);
         window.location.assign(sharedLaunch.href);
         return;
       }
@@ -871,6 +899,7 @@
         if (typeof touch === 'boolean') playUrl += touch ? '&touch=1' : '&touch=0';
       }
       const launchUrl = new URL(playUrl, window.location.href);
+      if (previewTicket) launchUrl.searchParams.set('previewTicket', previewTicket);
       window.JarcadeDisplayProfiles?.applyPlayerPreferences(launchUrl.searchParams, platform);
       window.location.assign(launchUrl.href);
     } catch (err) {

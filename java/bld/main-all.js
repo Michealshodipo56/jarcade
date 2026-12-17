@@ -6690,9 +6690,10 @@ if (typeof module !== "undefined" && module.exports) {
   }
   var adaptiveInput = config.adaptive === "1";
   var canvasPointer = null;
-  // This exact Java build polls a held pointer state between game ticks.
-  var minimumTouchMs = adaptiveInput && new URLSearchParams(location.search).get("archiveFingerprint") ===
-    "54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb" ? 120 : 0;
+  // These exact touch builds can miss presses that begin and end between game ticks.
+  var pointerBuild = adaptiveInput && new URLSearchParams(location.search).get("archiveFingerprint");
+  var preserveTouchTap = pointerBuild === "54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb";
+  var preserveMouseAndTouchTap = pointerBuild === "6e0afe6104a629568aa5f41f8bfd19217143e9573c2beb56143da2db8d25a116";
   var pendingTouchRelease = null;
   var touchStartTime = 0;
   function flushTouchRelease(asTap) {
@@ -6825,8 +6826,10 @@ if (typeof module !== "undefined" && module.exports) {
     }
     var cancelled = event.type !== "pointerup" && adaptiveInput;
     var pt = cancelled ? mouseDownInfo : getEventPoint(event);
-    var remainingTouchMs = !cancelled && event.pointerType === "touch" && !mouseDownInfo.isDragging
-      ? minimumTouchMs - (performance.now() - touchStartTime) : 0;
+    var shortTapProfile = (preserveTouchTap && event.pointerType === "touch") ||
+      (preserveMouseAndTouchTap && (event.pointerType === "touch" || event.pointerType === "mouse"));
+    var remainingTouchMs = !cancelled && shortTapProfile && !mouseDownInfo.isDragging
+      ? 120 - (performance.now() - touchStartTime) : 0;
     if (remainingTouchMs > 0 && !longPressDetected) {
       // Deliver press immediately, only postpone release. A following touch
       // flushes this release before sending another press.
@@ -14211,12 +14214,42 @@ loadingPromises.push(load("java/classes.jar", "arraybuffer").then(function(data)
   JARStore.addBuiltIn("java/classes.jar", data);
   CLASSES.initializeBuiltinClasses();
 }));
-//console.log(config.localjar)
-if(config.localjar)
+function readTemporaryPreview(ticket, jarName) {
+  if (!/^[0-9a-f-]{36}$/.test(ticket)) throw new Error("Invalid preview ticket.");
+  var raw = sessionStorage.getItem("jarcade:temporaryPreview");
+  var preview = raw && JSON.parse(raw);
+  if (!preview || preview.ticket !== ticket || preview.jarName !== jarName ||
+      !Number.isFinite(preview.expiresAt) || preview.expiresAt < Date.now() || typeof preview.data !== "string" ||
+      preview.data.length > Math.ceil(3584 * 1024 / 3) * 4) {
+    throw new Error("The temporary preview is no longer available.");
+  }
+  var binary = atob(preview.data);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+function showInstalledJarFailure() {
+  hideDownloadScreen();
+  var status = document.createElement("p");
+  status.setAttribute("role", "alert");
+  status.style.cssText = "position:fixed;top:80px;left:16px;right:16px;z-index:500;color:white;text-align:center";
+  status.textContent = "The game could not be opened. Go back to Jarcade and choose Play again.";
+  document.body.appendChild(status);
+}
+if (config.localjar && config.previewTicket) {
+  try {
+    JARStore.addBuiltIn(config.localjar, readTemporaryPreview(config.previewTicket, config.localjar), false);
+    hideDownloadScreen();
+    isLoadJarFinished = true;
+  } catch (error) {
+    console.warn("Could not launch temporary game preview.", error);
+    showInstalledJarFailure();
+  }
+} else if(config.localjar)
 { 
    JARStore.loadJAR(config.localjar).then(
     function(res){
-      console.log(res);
+      if (!res || !res.jar) throw new Error("The installed game copy is unavailable.");
       mffile = res.jar['META-INF/MANIFEST.MF'];
       mfdata=''
       switch(mffile.compression_method) {
@@ -14239,7 +14272,7 @@ if(config.localjar)
         hideDownloadScreen();
         isLoadJarFinished=true;
       },0)
-    });
+    }).catch(showInstalledJarFailure);
    jars=config.localjar; 
 }
 else {
