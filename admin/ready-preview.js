@@ -9,6 +9,8 @@
   // Exact reviewed upload IDs, not title or filename guesses. These images
   // only decorate preview records and do not add games to the public catalog.
   const reviewedArtwork = new Set([
+    '00e083b6-e875-4e89-a914-950d22a77ac1', // Assassin’s Creed III: English
+    'a1714697-075e-4194-8c75-e1d667102c73', // Assassin’s Creed III: Thai
     '827f1a40-1f2a-4d6f-ba24-8645fdedd23a', // Crash Test Dummies 2
     'd22bcd7a-8671-43e5-8edb-d3036ab5ebcf', // Danger Dash
     'c589a0a8-e1b3-4135-9389-026e58d7ef95', // Kingdoms & Lords
@@ -25,6 +27,8 @@
 
   function displayTitle(game) {
     const name = String(game?.name || '').trim() || 'Untitled game';
+    const edition = typeof window === 'undefined' ? '' : window.JarcadeGameArt?.editionLabel?.(game?.id);
+    if (edition && !name.endsWith(' (' + edition + ')')) return name + ' (' + edition + ')';
     const fileStem = String(game?.fileName || '').trim().replace(/\.jar$/i, '');
     if (game?.source === 'Registry' || game?.source === 'Listing') return name;
     if (!reviewedArtwork.has(game?.id) && name.normalize('NFC') !== fileStem.normalize('NFC')) return name;

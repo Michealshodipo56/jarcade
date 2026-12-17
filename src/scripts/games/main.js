@@ -38,7 +38,11 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
       touch: currentPendingGame?.touch, archiveProfile: currentPendingGame?.archiveProfile,
       archiveRotation: currentPendingGame?.archiveRotation, archiveFingerprint: currentPendingGame?.archiveFingerprint,
     });
-    if (sharedLaunch) return sharedLaunch.href;
+    const previewTicket = isLocalJar && currentPendingGame?.previewTicket;
+    if (sharedLaunch) {
+      if (previewTicket) sharedLaunch.searchParams.set('previewTicket', previewTicket);
+      return sharedLaunch.href;
+    }
     let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(storageProfile)}`;
     href += '&adaptive=1';
     if (typeof currentPendingGame?.touch === 'boolean') href += currentPendingGame.touch ? '&touch=1' : '&touch=0';
@@ -50,6 +54,7 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;
     if (profile.rotate) href += `&rotate=${encodeURIComponent(profile.rotate)}`;
     const launchUrl = new URL(href, window.location.href);
+    if (previewTicket) launchUrl.searchParams.set('previewTicket', previewTicket);
     window.JarcadeDisplayProfiles?.applyPlayerPreferences(launchUrl.searchParams, platform);
     return launchUrl.href;
   };
@@ -1142,6 +1147,7 @@ function openUploadedGame(meta) {
     mobileClassName: '',
     mobileCanvasSize,
     localJar: true,
+    previewTicket: meta.previewTicket,
     archiveProfile: meta.archiveProfile, archiveRotation: meta.archiveRotation, archiveFingerprint: meta.archiveFingerprint,
     uploadId: meta.uploadId || '',
     developer: meta.developer || '',

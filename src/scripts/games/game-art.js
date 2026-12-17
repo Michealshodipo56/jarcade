@@ -18,7 +18,14 @@
 
   // Exact reviewed community uploads. Keep the authenticated review queue
   // separate: artwork decorates an existing card and never publishes a record.
+  const uploadEditions = new Map([
+    ['00e083b6-e875-4e89-a914-950d22a77ac1', 'English'],
+    ['a1714697-075e-4194-8c75-e1d667102c73', 'Thai'],
+  ]);
+  const editionLabel = id => uploadEditions.get(id) || '';
+
   const publicUploadArt = new Set([
+    ...uploadEditions.keys(),
     '6c794e56-c709-4924-a57d-48f4da29d6b3', // Cars: Hotshot Racing
     '573b1fe0-10ec-444d-832d-b661c47e475d', // Modern Combat 2
     'd0929417-36de-499f-9185-112b0d675008', // Modern Combat 4
@@ -57,5 +64,5 @@
     };
   }
 
-  window.JarcadeGameArt = { get };
+  window.JarcadeGameArt = { get, editionLabel };
 })();

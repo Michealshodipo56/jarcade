@@ -356,9 +356,11 @@
   function mapApiGame(g) {
     if (!g) return null;
     const userId = g.userId || g.user_id || '';
+    const edition = window.JarcadeGameArt?.editionLabel?.(g.id);
+    const name = edition && !g.name?.endsWith(' (' + edition + ')') ? g.name + ' (' + edition + ')' : g.name;
     return {
       id: g.id,
-      name: g.name,
+      name,
       category: g.category,
       description: g.description || '',
       fileName: g.fileName || g.file_name || '',
@@ -847,7 +849,8 @@
       try {
         await withDeadline(installIntoEmulator(resolvedJarName, buffer, directory), 'Game storage is busy. Close any other Jarcade game tabs and try again.', 8500);
       } catch (error) {
-        if (error?.code !== 'JAR_CACHE_FULL' || !skipChoice || options.reportErrors !== true) throw error;
+        const reviewedEdition = !!window.JarcadeGameArt?.editionLabel?.(id);
+        if (error?.code !== 'JAR_CACHE_FULL' || (!reviewedEdition && !(skipChoice && options.reportErrors === true))) throw error;
         previewTicket = stageTemporaryPreview(resolvedJarName, buffer);
         if (!previewTicket) throw error;
       }
@@ -858,6 +861,7 @@
       if (!skipChoice && typeof window.openUploadedGame === 'function') {
         window.openUploadedGame({
           jarName: resolvedJarName,
+          previewTicket,
           uploadId: id,
           name,
           fileName: sourceJar,
