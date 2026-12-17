@@ -11,7 +11,8 @@
     l: -6, q: -6, SoftLeft: -6, r: -7, e: -7, SoftRight: -7, Backspace: -7,
     '*': 42, '#': 35,
   };
-  const storageId = params.get('localjar') || params.get('cachedJarKey') || params.get('sourceJar') || params.get('jars');
+  const fingerprint = params.get('archiveFingerprint') || '';
+  const storageId = (archiveLaunch && /^[a-f0-9]{64}$/.test(fingerprint) ? 'sha256:' + fingerprint : '') || params.get('localjar') || params.get('cachedJarKey') || params.get('sourceJar') || params.get('jars');
   const storageKey = 'jarcade:adaptive-player:' + storageId;
   let saved = {};
   if (enabled && storageId) {
@@ -36,7 +37,7 @@
     const tags = new Map(Object.entries(manifest).map(([name, value]) => [name.toLowerCase(), value]));
     const lcdWidth = tags.get('lge-midlet-targetlcd-width');
     const lcdHeight = tags.get('lge-midlet-targetlcd-height');
-    const canvasSize = sizeToken(
+    const profileSize = sizeToken(
       profile.overridden && profile.canvasSize,
       params.get('canvasSize'),
       tags.get('nokia-midlet-original-display-size'),
@@ -46,7 +47,8 @@
     ) || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
     const touch = params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
     return {
-      canvasSize,
+      canvasSize: (archiveLaunch && saved.archiveProfile === 1 && sizeToken(saved.canvasSize)) || profileSize,
+      profileSize,
       rotation: archiveLaunch && rotations.includes(archiveRotation) ? archiveRotation : profile.overridden ? profile.rotate || 0 : 0,
       mode: touch === '1' ? 'touch' : 'keypad',
     };
@@ -84,6 +86,8 @@
   let rotation = 0;
   let keypad;
   let toggle;
+  let screenSize;
+  let baseSize;
   const held = new Map();
 
   function updateFit() {
@@ -117,9 +121,11 @@
     if (!enabled) return;
     const profile = resolve(manifest);
     rotation = startingRotation(profile.rotation);
+    baseSize = profile.profileSize;
     mode = (!archiveLaunch || saved.archiveProfile === 1) && ['touch', 'keypad'].includes(saved.mode) ? saved.mode : params.get('gamepad') === '0' ? 'touch' : profile.mode;
     document.body.dataset.adaptivePlayer = '1';
     if (!keypad) mount();
+    if (screenSize) screenSize.value = saved.archiveProfile === 1 && sizeToken(saved.canvasSize) || '';
     render();
     return profile.canvasSize;
   }
@@ -195,6 +201,31 @@
       if (event.detail) event.currentTarget.blur();
       save('rotation', rotation);
     };
+    if (archiveLaunch) {
+      const label = document.createElement('label');
+      label.className = 'adaptive-screen-size';
+      label.textContent = 'Game size';
+      screenSize = document.createElement('select');
+      screenSize.setAttribute('aria-label', 'Game size (restarts game)');
+      screenSize.title = 'Changing the game size restarts playback';
+      screenSize.add(new Option('Auto · ' + baseSize.replace('size-', '').replace('x', '×'), ''));
+      const knownSizes = ['128x128','128x160','176x208','176x220','208x208','240x320','320x240','240x400','400x240','320x480','480x320','352x416','360x640','640x360','480x800','800x480'];
+      const savedSize = sizeToken(saved.canvasSize);
+      if (savedSize && !knownSizes.includes(savedSize.slice(5))) knownSizes.push(savedSize.slice(5));
+      for (const size of knownSizes) screenSize.add(new Option(size.replace('x', '×'), 'size-' + size));
+      screenSize.onchange = () => {
+        const requested = sizeToken(screenSize.value);
+        if (!requested && screenSize.value) return;
+        if (saved.archiveProfile !== 1) saved = { archiveProfile: 1 };
+        if (requested) saved.canvasSize = requested;
+        else delete saved.canvasSize;
+        try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
+        catch { screenSize.value = ''; return; }
+        window.location.reload();
+      };
+      label.append(screenSize);
+      actions.append(label);
+    }
     keypad = document.createElement('section');
     keypad.className = 'adaptive-keypad';
     keypad.setAttribute('aria-label', 'Virtual phone keypad');

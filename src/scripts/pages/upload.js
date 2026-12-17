@@ -68,6 +68,8 @@
       window.JarcadePublished);
     data.canvasSize = result.sizeKey ? 'size-' + result.sizeKey : '';
     data.sizeSource = result.sizeSource;
+    data.fingerprint = result.fingerprint;
+    data.orientation = result.orientation;
     data.touch = result.touch;
     data.rotation = result.rotation;
     data.playable = !!result.midlet;
@@ -152,8 +154,8 @@
       previewId = temp;
       const platform = $('uploadPreviewDevice').value;
       const target = window.JarcadeLauncher.playerUrl({
-        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize || $('uploadScreenOverride').value,
-        touch: metadata.touch, archiveProfile: true, archiveRotation: metadata.rotation, storageProfile: 'upload-preview',
+        platform, localJar: temp, sourceJar: file.name, canvasSize: metadata.canvasSize || $('uploadScreenOverride').value || (metadata.orientation === 'landscape' ? 'size-320x240' : ''),
+        touch: metadata.touch, archiveProfile: true, archiveRotation: metadata.rotation, archiveFingerprint: metadata.fingerprint, storageProfile: 'upload-preview',
       });
       target.searchParams.delete('fit');
       target.searchParams.set('uploadPreview', '1');

@@ -818,7 +818,7 @@
       const reviewedDieHard = id === '054cedd1-c50b-400c-aa42-de2556dcbe58' && metadata.midlet === 'GloftDIH5';
       const sizeKey = window.JarcadeUploadPlayback.sizeKey(options.canvasSize)
         || (reviewedDieHard ? '480x800' : metadata.sizeKey) || window.JarcadeUploadPlayback.sizeKey(game?.canvasSize);
-      const canvasSize = sizeKey ? 'size-' + sizeKey : '';
+      const canvasSize = sizeKey ? 'size-' + sizeKey : metadata.orientation === 'landscape' ? 'size-320x240' : '';
       const touch = uploadTouch(metadata.touch, game?.touch);
       const archiveRotation = reviewedDieHard ? 270 : metadata.rotation;
       options.onProgress?.('Starting the player…');
@@ -836,7 +836,7 @@
           description: game?.description,
           thumbnail: game?.thumbnail,
           category: categoryLabel(game?.category),
-          canvasSize, archiveProfile: true, archiveRotation,
+          canvasSize, archiveProfile: true, archiveRotation, archiveFingerprint: metadata.fingerprint,
           platform: game?.platform || '',
           devices: game?.devices || null,
           touch,
@@ -848,7 +848,7 @@
         return;
       }
       const sharedLaunch = window.JarcadeLauncher?.playerUrl?.({
-        platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, archiveProfile: true, archiveRotation, adaptive: options.adaptive,
+        platform, localJar: resolvedJarName, sourceJar, canvasSize, touch, archiveProfile: true, archiveRotation, archiveFingerprint: metadata.fingerprint, adaptive: options.adaptive,
       });
       if (sharedLaunch) {
         window.location.assign(sharedLaunch.href);
@@ -865,6 +865,7 @@
       if (options.adaptive !== false) {
         playUrl += '&adaptive=1';
         playUrl += '&archiveProfile=1';
+        if (/^[a-f0-9]{64}$/.test(metadata.fingerprint || '')) playUrl += '&archiveFingerprint=' + metadata.fingerprint;
         if ([0, 90, 180, 270].includes(archiveRotation)) playUrl += '&archiveRotation=' + archiveRotation;
         if (typeof touch === 'boolean') playUrl += touch ? '&touch=1' : '&touch=0';
       }

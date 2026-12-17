@@ -42,6 +42,23 @@ body[data-adaptive-player] #canvas {
   gap: 6px;
 }
 .player-header-actions { margin-left: auto; }
+.adaptive-screen-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: inherit;
+  font: inherit;
+}
+.adaptive-screen-size select {
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid #6a5134;
+  border-radius: 6px;
+  color: inherit;
+  background: #241b14;
+}
+.player-header-mobile .adaptive-screen-size { grid-column: 1 / -1; }
 
 .player-header-button, .player-header-icon {
   display: inline-grid;

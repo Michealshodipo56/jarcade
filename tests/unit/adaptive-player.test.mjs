@@ -88,3 +88,12 @@ test('archive settings work without a size in the filename and overrule stale gu
   assert.equal(unknown.resolve().canvasSize, 'size-240x320');
   assert.equal(unknown.resolve().rotation, 0);
 });
+
+test('manual size correction applies only to installed archives and leaves the automatic choice available', () => {
+  const launch = 'adaptive=1&archiveProfile=1&localjar=upload.jar&canvasSize=size-480x800';
+  const chosen = player(launch, { archiveProfile: 1, canvasSize: 'size-320x240' }).resolve();
+  assert.equal(chosen.canvasSize, 'size-320x240');
+  assert.equal(chosen.profileSize, 'size-480x800');
+  assert.equal(player(launch, { archiveProfile: 1, canvasSize: 'size-1x99999' }).resolve().canvasSize, 'size-480x800');
+  assert.equal(player('adaptive=1&canvasSize=size-480x800', { archiveProfile: 1, canvasSize: 'size-320x240' }).resolve().canvasSize, 'size-480x800');
+});

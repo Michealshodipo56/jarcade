@@ -11,6 +11,8 @@
     ['5d8486931d00a911a58fb2c952b5c9b1b92142212e4a232a70c54778cb7c59c4', ['480x800', 270, true]], // Modern Combat 4
     ['995e96001854250161dfdb3e2281a5906806ad98617db0a6683ee54158e00305', ['480x800', 270, true]], // Real Football 2013
     ['9efaaf2f0c2adc5e325b83783feb79e8587c07c265db5b61652ab18aed49e285', ['480x800', 270, true]], // Wonder Zoo
+    ['97a20fda7b3df3d85d5b73f93b4933eaf688f59ecc3a8772d7b4354ee20fa148', ['480x800', 270, true]], // Gangstar Rio, tested imported build
+    ['9c16b7275d66cf5b1c148a2aea04c7b9dbcc1b77e52e8d6e3482f7c0f746d8c0', ['480x800', 270, true]], // Amazing Spider-Man 2, tested imported build
   ]);
   const validRotation = value => [0, 90, 180, 270].includes(value);
   function sizeKey(value) {
@@ -82,6 +84,27 @@
     return null;
   }
 
+  function declaredDisplay(tags) {
+    const pair = (w, h) => (tags.get(w) && tags.get(h)) ? sizeKey(tags.get(w) + 'x' + tags.get(h)) : '';
+    const get = name => sizeKey(tags.get(name));
+    // A developer's original drawing size takes precedence over the handset's
+    // scaled target. Screen dimensions do not determine whether art is rotated.
+    const size = get('nokia-midlet-original-display-size')
+      || get('lge-midlet-display-original-size')
+      || pair('mf-screen-width', 'mf-screen-height')
+      || get('semc-screen-size')
+      || get('midlet-screen-size')
+      || get('samsung-midlet-screen-size')
+      || pair('lge-midlet-targetlcd-width', 'lge-midlet-targetlcd-height')
+      || pair('lge-midlet-width', 'lge-midlet-height')
+      || pair('lge-targetlcd-width', 'lge-targetlcd-height')
+      || get('nokia-midlet-target-display-size');
+    const orientation = ['nokia-midlet-app-orientation', 'lge-midlet-display-mode', 'midlet-screen-mode', 'midlet-screenmode', 'screenmode']
+      .map(k => String(tags.get(k) || '').toLowerCase()).find(v => v === 'landscape' || v === 'portrait') || '';
+    // Orientation is a fallback shape, not evidence for a 90° vs 270° turn.
+    return { size, orientation };
+  }
+
   async function detect(buffer, directory, readEntry) {
     const fileNames = Object.keys(directory || {});
     const manifestFile = fileNames.find(k => /^META-INF\/MANIFEST\.MF$/i.test(k));
@@ -92,21 +115,19 @@
     const tags = new Map(Object.entries(manifest).map(([name, value]) => [name.toLowerCase(), value]));
     const midlet = tags.get('midlet-1')?.match(/,\s*([\w$]+(?:\.[\w$]+)*)\s*$/)?.[1] || '';
     let exact;
+    let fingerprint = '';
     try {
       if (buffer.byteLength <= 25 * 1024 * 1024) {
         const digest = await crypto.subtle.digest('SHA-256', buffer);
         const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        fingerprint = hex;
         exact = verified.get(hex);
       }
     } catch { /* A secure-context digest is an enhancement. */ }
-    if (exact) return { manifest, midlet, sizeKey: exact[0], rotation: exact[1], touch: exact[2], sizeSource: 'Verified JAR build' };
+    if (exact) return { manifest, midlet, sizeKey: exact[0], rotation: exact[1], touch: exact[2], fingerprint, sizeSource: 'Verified JAR build' };
 
-    const w = tags.get('lge-midlet-targetlcd-width'), h = tags.get('lge-midlet-targetlcd-height');
-    const size = sizeKey(tags.get('nokia-midlet-original-display-size'))
-      || sizeKey(w && h && w + 'x' + h)
-      || sizeKey(tags.get('nokia-midlet-target-display-size'))
-      || sizeKey(tags.get('midlet-screen-size'));
-    const declaredTouch = bool(tags.get('midlet-touch-support'));
+    const { size, orientation } = declaredDisplay(tags);
+    const declaredTouch = bool(tags.get('midlet-touch-support')) ?? bool(tags.get('touchscreen'));
     let touch = declaredTouch;
     if (touch === null && midlet) {
       const className = midlet.replace(/\./g, '/') + '.class';
@@ -125,7 +146,7 @@
     }
     // Dimensions describe the LCD, not which way the game paints into it.
     // Only honor a directional rotation when the exact archive was verified.
-    return { manifest, midlet, sizeKey: size, rotation: null, touch, sizeSource: size ? 'Declared in the JAR' : 'Automatic · verify in preview' };
+    return { manifest, midlet, sizeKey: size, rotation: null, orientation, fingerprint, touch, sizeSource: size ? 'Declared in the JAR' : 'Automatic · verify in preview' };
   }
 
   window.JarcadeUploadPlayback = { detect, parseAttributes, sizeKey, validRotation, hasTouchCallback };

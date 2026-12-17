@@ -36,7 +36,7 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
       platform, sourceJar, canvasSize, midlet: className, storageProfile,
       localJar: legacyParams.get('localjar'), jarPath: legacyParams.get('jars'),
       touch: currentPendingGame?.touch, archiveProfile: currentPendingGame?.archiveProfile,
-      archiveRotation: currentPendingGame?.archiveRotation,
+      archiveRotation: currentPendingGame?.archiveRotation, archiveFingerprint: currentPendingGame?.archiveFingerprint,
     });
     if (sharedLaunch) return sharedLaunch.href;
     let href = `${url}&gamepad=1&canvasSize=${encodeURIComponent(profile.canvasSize)}&gameresize=${encodeURIComponent(profile.gameresize)}&storageProfile=${encodeURIComponent(storageProfile)}`;
@@ -44,6 +44,7 @@ function playGame(jar, className, canvasSize = 'size-no', platform = 'desktop') 
     if (typeof currentPendingGame?.touch === 'boolean') href += currentPendingGame.touch ? '&touch=1' : '&touch=0';
     if (isLocalJar && currentPendingGame?.archiveProfile) {
       href += '&archiveProfile=1';
+      if (/^[a-f0-9]{64}$/.test(currentPendingGame.archiveFingerprint || '')) href += '&archiveFingerprint=' + currentPendingGame.archiveFingerprint;
       if ([0, 90, 180, 270].includes(currentPendingGame.archiveRotation)) href += '&archiveRotation=' + currentPendingGame.archiveRotation;
     }
     if (sourceJar) href += `&sourceJar=${encodeURIComponent(sourceJar)}`;
@@ -1141,7 +1142,7 @@ function openUploadedGame(meta) {
     mobileClassName: '',
     mobileCanvasSize,
     localJar: true,
-    archiveProfile: meta.archiveProfile, archiveRotation: meta.archiveRotation,
+    archiveProfile: meta.archiveProfile, archiveRotation: meta.archiveRotation, archiveFingerprint: meta.archiveFingerprint,
     uploadId: meta.uploadId || '',
     developer: meta.developer || '',
     title: meta.name || 'Uploaded game',

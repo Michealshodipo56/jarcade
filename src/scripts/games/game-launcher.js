@@ -174,6 +174,7 @@
     }
     if (localJar && opts.archiveProfile === true && opts.adaptive !== false) {
       params.set('archiveProfile', '1');
+      if (/^[a-f0-9]{64}$/.test(opts.archiveFingerprint || '')) params.set('archiveFingerprint', opts.archiveFingerprint);
       params.delete('rotate');
       if ([0, 90, 180, 270].includes(opts.archiveRotation)) params.set('archiveRotation', String(opts.archiveRotation));
       if (/^size-\d+x\d+$/.test(canvasSize || '')) params.set('canvasSize', canvasSize);

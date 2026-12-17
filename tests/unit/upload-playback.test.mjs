@@ -31,3 +31,31 @@ test('missing or invalid metadata and a fake class are not treated as verified t
     { 'Game.class': encoder.encode('pointerPressed pointerDragged pointerReleased') });
   assert.deepEqual([r.sizeKey, r.rotation, r.touch], ['', null, null]);
 });
+
+test('real handset metadata variants are detected without filename guesses or implied rotation', async () => {
+  const examples = [
+    ['SEMC-Screen-Size: 800,480', '800x480'],
+    ['LGE-MIDlet-Width: 480\nLGE-MIDlet-Height: 800', '480x800'],
+    ['LGE-TargetLCD-Width: 240\nLGE-TargetLCD-Height: 400', '240x400'],
+    ['MF-screen-width: 240\nMF-screen-height: 320', '240x320'],
+  ];
+  for (const [fields, expected] of examples) {
+    const r = await analyze('MIDlet-1: A, /i.png, Game\n' + fields);
+    assert.equal(r.sizeKey, expected);
+    assert.equal(r.rotation, null);
+  }
+  const r = await analyze('MIDlet-Screen-Mode: Landscape\nTouchScreen: true');
+  assert.equal(r.orientation, 'landscape');
+  assert.equal(r.touch, true);
+  assert.equal(r.sizeKey, '');
+});
+
+test('the two reproduced uploads select the measured fit by exact content', async () => {
+  for (const hash of [
+    '97a20fda7b3df3d85d5b73f93b4933eaf688f59ecc3a8772d7b4354ee20fa148',
+    '9c16b7275d66cf5b1c148a2aea04c7b9dbcc1b77e52e8d6e3482f7c0f746d8c0',
+  ]) {
+    const r = await analyze('', hash);
+    assert.deepEqual([r.sizeKey, r.rotation, r.touch, r.fingerprint], ['480x800', 270, true, hash]);
+  }
+});
