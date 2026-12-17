@@ -1148,6 +1148,7 @@ function openUploadedGame(meta) {
     title: meta.name || 'Uploaded game',
     desc: meta.description || 'A community-uploaded J2ME game.',
     img: meta.thumbnail || 'images/logo.webp',
+    modalArt: window.JarcadeGameArt?.get(meta, 'modal'),
     platform: 'desktop',
     touch: typeof meta.touch === 'boolean' ? meta.touch : null,
     controls: Array.isArray(meta.controls) ? meta.controls.slice() : [],

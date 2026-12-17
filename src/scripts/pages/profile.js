@@ -65,7 +65,7 @@
   function cardHTML(game) {
     const name = esc(game.name || game.n || 'Game');
     const fallbackImg = window.JarcadeStorage?.thumbSrc?.(game) || 'images/icon.webp';
-    const art = window.JarcadeGameArt?.get(extractUploadId(game) ? null : game, 'card');
+    const art = window.JarcadeGameArt?.get({ ...game, uploadId: extractUploadId(game) }, 'card');
     const img = esc(art?.src || fallbackImg);
     const jar = esc(game.jar || '');
     const className = esc(game.className || '');

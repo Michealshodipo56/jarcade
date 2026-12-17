@@ -16,8 +16,27 @@
     ['the_amazing_spider_m_261162', { src: 'thumbnails/the_amazing_spider-m_261162.png', theme: 'midnight' }],
   ]);
 
+  // Exact reviewed community uploads. Keep the authenticated review queue
+  // separate: artwork decorates an existing card and never publishes a record.
+  const publicUploadArt = new Set([
+    '6c794e56-c709-4924-a57d-48f4da29d6b3', // Cars: Hotshot Racing
+    '573b1fe0-10ec-444d-832d-b661c47e475d', // Modern Combat 2
+    'd0929417-36de-499f-9185-112b0d675008', // Modern Combat 4
+    '934b4f3c-aa0e-428b-9e9d-e62662624417', // Wonder Zoo
+    'efa47bcc-996d-47e7-bc93-39066e5df3dc', // Real Football 2013
+  ]);
+
   function get(game, treatment) {
-    if (!game || game.uploadId || game.archived || !['card', 'modal'].includes(treatment)) return null;
+    if (!game || game.archived || !['card', 'modal'].includes(treatment)) return null;
+    if (game.uploadId) {
+      if (!publicUploadArt.has(game.uploadId)) return null;
+      const variant = treatment === 'modal' ? 'popup' : 'card';
+      return {
+        src: `/images/game-art/ready/${game.uploadId}-${variant}.webp`,
+        position: '50% 50%',
+        theme: treatment === 'modal' ? 'alloy' : '',
+      };
+    }
     const jar = game.jar || (Array.isArray(game.playArgs) ? game.playArgs[0] : '');
     const id = window.JarcadePublished?.find?.(jar)?.id || game.id;
     if (typeof id !== 'string' || id.toLowerCase() === 'nova_3_261193') return null;
