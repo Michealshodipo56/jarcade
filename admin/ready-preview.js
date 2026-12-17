@@ -9,6 +9,9 @@
   // Exact reviewed upload IDs, not title or filename guesses. These images
   // only decorate preview records and do not add games to the public catalog.
   const reviewedArtwork = new Set([
+    '827f1a40-1f2a-4d6f-ba24-8645fdedd23a', // Crash Test Dummies 2
+    'd22bcd7a-8671-43e5-8edb-d3036ab5ebcf', // Danger Dash
+    'c589a0a8-e1b3-4135-9389-026e58d7ef95', // Kingdoms & Lords
     '6c794e56-c709-4924-a57d-48f4da29d6b3', // Cars: Hotshot Racing
     '573b1fe0-10ec-444d-832d-b661c47e475d', // Modern Combat 2
     'd0929417-36de-499f-9185-112b0d675008', // Modern Combat 4

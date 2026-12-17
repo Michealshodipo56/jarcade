@@ -45,8 +45,11 @@ test('preview hints match the chosen desktop or mobile player inputs', () => {
   assert.deepEqual(preview.controlHints('unknown'), []);
 });
 
-test('the five reviewed uploads use separate card and authentic icon files', () => {
+test('the reviewed uploads use separate card and authentic icon files', () => {
   const ids = [
+    '827f1a40-1f2a-4d6f-ba24-8645fdedd23a',
+    'd22bcd7a-8671-43e5-8edb-d3036ab5ebcf',
+    'c589a0a8-e1b3-4135-9389-026e58d7ef95',
     '6c794e56-c709-4924-a57d-48f4da29d6b3',
     '573b1fe0-10ec-444d-832d-b661c47e475d',
     'd0929417-36de-499f-9185-112b0d675008',
