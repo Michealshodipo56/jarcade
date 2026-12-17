@@ -20,6 +20,8 @@
   let reportGroup = 'active';
   let reportQuery = '';
   let publishing = false;
+  let testUploadBusy = false;
+  let testZipResult = null;
   let reportTargets = new Map();
   let reportTargetsByName = new Map();
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
@@ -179,11 +181,19 @@
       reports.push(report);
       reportsByGame.set(report.gameId, reports);
     }
-    return `<label class="drop" id="drop">
+    return `<div class="test-upload-grid" id="testUploadGrid" aria-busy="${testUploadBusy}">
+    <label class="drop" id="drop">
       <strong>Upload a JAR for testing</strong>
       <small>Drag and drop or choose a file. All admins can see the upload.</small>
-      <input id="testUpload" type="file" accept=".jar,application/java-archive">
+      <input id="testUpload" type="file" accept=".jar,application/java-archive" ${testUploadBusy ? 'disabled' : ''}>
     </label>
+    <label class="drop test-zip-drop">
+      <strong>Import a ZIP for testing</strong>
+      <small>Choose one ZIP with up to 1,000 JARs (512 MB). Each game is scanned and kept unpublished.</small>
+      <input id="testZipUpload" type="file" accept=".zip,application/zip,application/x-zip-compressed" ${testUploadBusy ? 'disabled' : ''}>
+    </label>
+    </div>
+    <div id="testZipResult">${testZipReport()}</div>
     <h2 class="section-title">Games to test · ${testing.length}</h2>
     <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
     <div class="test-cards" id="testCards">
@@ -244,29 +254,103 @@
     </article>`;
   }
 
+  function testZipReport() {
+    if (!testZipResult) return '';
+    const { completed, total, imported, duplicates, ignored, failures, stopped, fileName } = testZipResult;
+    const pendingCount = total - completed;
+    return `<section class="panel test-zip-result" aria-label="ZIP import results">
+      <h3>${escape(fileName)}</h3>
+      <p>${fmt(imported)} added · ${fmt(duplicates)} duplicate${duplicates === 1 ? '' : 's'} in ZIP · ${fmt(failures.length)} failed · ${fmt(ignored)} non-JAR or metadata entries ignored${stopped && pendingCount > 0 ? ' · ' + fmt(pendingCount) + ' not attempted' : ''}.</p>
+      ${failures.length ? `<details><summary>See failed entries</summary><ul>${failures.map(file => `<li><strong>${escape(file.name)}</strong>: ${escape(file.reason)}</li>`).join('')}</ul></details>` : ''}
+      ${stopped ? '<p>The remaining files were not submitted. Refresh Test Lab before retrying an unconfirmed upload.</p>' : ''}
+    </section>`;
+  }
+
+  function setTestUploadBusy(busy) {
+    testUploadBusy = busy;
+    if ($('testUpload')) $('testUpload').disabled = busy;
+    if ($('testZipUpload')) $('testZipUpload').disabled = busy;
+    $('refresh').disabled = busy;
+    $('testUploadGrid')?.setAttribute('aria-busy', String(busy));
+  }
+
+  async function intakeTestJar(file) {
+    const game = await window.JarcadeUploads.addUpload({ category: 'arcade' }, file);
+    state.uploads = [{ ...game, status: 'pending' }, ...state.uploads.filter(item => item.id !== game.id)];
+    return game;
+  }
+
   function bindTestUploads() {
     const input = $('testUpload');
+    const zipInput = $('testZipUpload');
     const drop = $('drop');
-    if (!input || !drop) return;
-    const upload = file => {
-      if (!file || input.disabled) return;
+    if (!input || !zipInput || !drop) return;
+
+    const process = (file, action) => {
+      if (!file || testUploadBusy) return;
+      setTestUploadBusy(true);
       run(async () => {
-        input.disabled = true;
-        drop.setAttribute('aria-busy', 'true');
-        message('Uploading ' + file.name + '…');
-        try {
-          const game = await window.JarcadeUploads.addUpload({ category: 'arcade' }, file);
-          state.uploads = [{ ...game, status: 'pending' }, ...state.uploads.filter(item => item.id !== game.id)];
-          if (state.view === 'test') render();
-          message(game.name + ' is ready for testing.');
-        } finally {
+        try { await action(file); }
+        finally {
           input.value = '';
-          input.disabled = false;
-          drop.removeAttribute('aria-busy');
+          zipInput.value = '';
+          setTestUploadBusy(false);
+          if (state.view === 'test') render();
         }
       });
     };
+
+    const upload = file => process(file, async file => {
+      message('Uploading ' + file.name + '…');
+      const game = await intakeTestJar(file);
+      message(game.name + ' is ready for testing.');
+    });
+
+    const importZip = file => process(file, async file => {
+      testZipResult = null;
+      if ($('testZipResult')) $('testZipResult').innerHTML = '';
+      message('Checking ' + file.name + '…');
+      const zip = window.JarcadeTestZip;
+      const batch = await zip.inspect(file, window.JarcadeStorage?.maxUploadBytes?.());
+      const result = {
+        fileName: file.name, total: batch.entries.length + batch.rejected.length,
+        completed: batch.rejected.length, imported: 0, duplicates: 0,
+        ignored: batch.ignored, failures: batch.rejected, stopped: false,
+      };
+      const seen = new Set();
+      const fileNames = new Set();
+      for (const item of batch.entries) {
+        message(`ZIP import · ${fmt(result.completed + 1)} of ${fmt(result.total)}: ${item.fileName}. Keep this tab open.`);
+        let submitted = false;
+        try {
+          const entry = await zip.extract(file, item, batch.directoryStart);
+          if (seen.has(entry.digest)) result.duplicates++;
+          else {
+            seen.add(entry.digest);
+            submitted = true;
+            const name = entry.file.name.toLowerCase();
+            const jar = fileNames.has(name)
+              ? new File([entry.file], entry.file.name.replace(/\.jar$/i, '-' + entry.digest.slice(0, 12) + '.jar'), { type: entry.file.type })
+              : entry.file;
+            fileNames.add(name);
+            fileNames.add(jar.name.toLowerCase());
+            await intakeTestJar(jar);
+            result.imported++;
+          }
+        } catch (error) {
+          const reason = error.message || 'Upload failed.';
+          result.failures.push({ name: item.name, reason });
+          if (submitted && /session expired|sign in|authorization required|could not confirm/i.test(reason)) result.stopped = true;
+        }
+        result.completed++;
+        if (result.stopped) break;
+      }
+      testZipResult = result;
+      message(`ZIP import ${result.stopped ? 'stopped' : 'finished'}: ${fmt(result.imported)} added to Test Lab.`, !!result.failures.length);
+    });
+
     input.onchange = () => upload(input.files[0]);
+    zipInput.onchange = () => importZip(zipInput.files[0]);
     drop.ondragover = event => event.preventDefault();
     drop.ondrop = event => {
       event.preventDefault();

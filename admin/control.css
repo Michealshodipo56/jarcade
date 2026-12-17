@@ -276,3 +276,12 @@ dialog.ready-preview {
   .ready-game-art img { transition: none; }
   .ready-game-art:is(:hover, :focus-visible) img { transform: none; }
 }
+
+.test-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.test-upload-grid .drop{display:grid;align-content:center;min-width:0;position:relative}
+.test-upload-grid .drop input{display:block;position:absolute;inset:0;inline-size:100%;block-size:100%;cursor:pointer;opacity:0}
+.test-upload-grid .drop:focus-within{outline:2px solid #a5cdaa;outline-offset:3px}
+.test-upload-grid[aria-busy=true] .drop{opacity:.6;cursor:progress}
+.test-zip-result{margin-block:14px}
+.test-zip-result ul{padding-inline-start:22px;max-height:16rem;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:660px){.test-upload-grid{grid-template-columns:1fr}.test-upload-grid .drop{padding:20px}}
