@@ -10010,12 +10010,14 @@ var J2ME;
      * @const
      */
     var MAX_WINDOW_EXECUTION_TIME = 80;
+    var primaryPointerIsTouch = typeof window.matchMedia === "function" &&
+        window.matchMedia("(pointer: coarse)").matches;
     function executionWindowTime() {
         // The high-resolution RF13 build needs the browser to get more turns
         // for touch delivery during a match. Keep the default for other games.
         return config.adaptive === "1" && config.archiveProfile === "1" &&
             config.canvasSize === "size-480x800" && config.midletClassName === "GloftRF13"
-            ? 24 : MAX_WINDOW_EXECUTION_TIME;
+            ? 24 : config.adaptive === "1" && primaryPointerIsTouch ? 32 : MAX_WINDOW_EXECUTION_TIME;
     }
     /**
      * Number of ms between preemption checks, chosen arbitrarily.

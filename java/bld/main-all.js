@@ -6690,6 +6690,19 @@ if (typeof module !== "undefined" && module.exports) {
   }
   var adaptiveInput = config.adaptive === "1";
   var canvasPointer = null;
+  // This exact Java build polls a held pointer state between game ticks.
+  var minimumTouchMs = adaptiveInput && new URLSearchParams(location.search).get("archiveFingerprint") ===
+    "54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb" ? 120 : 0;
+  var pendingTouchRelease = null;
+  var touchStartTime = 0;
+  function flushTouchRelease(asTap) {
+    if (!pendingTouchRelease) return;
+    clearTimeout(pendingTouchRelease.timer);
+    var pt = pendingTouchRelease.pt;
+    pendingTouchRelease = null;
+    sendPenEvent(pt, RELEASED);
+    if (asTap) sendGestureEvent(pt, null, GESTURE_TAP);
+  }
   var supportsTouch = "ontouchstart" in document.documentElement;
   var canvasRect = deviceCanvas.getBoundingClientRect();
   deviceCanvas.addEventListener("canvasresize", function() {
@@ -6730,7 +6743,9 @@ if (typeof module !== "undefined" && module.exports) {
   deviceCanvas.addEventListener(adaptiveInput ? "pointerdown" : supportsTouch ? "touchstart" : "mousedown", function(event) {
     if (adaptiveInput) {
       if (canvasPointer !== null || event.button !== 0) return;
+      flushTouchRelease(true);
       canvasPointer = event.pointerId;
+      touchStartTime = performance.now();
       deviceCanvas.setPointerCapture(canvasPointer);
     }
     event.preventDefault();
@@ -6753,6 +6768,7 @@ if (typeof module !== "undefined" && module.exports) {
       longPressTimeoutID = null;
     }
     var pt = getEventPoint(event);
+    // Reuse the transformed point rather than reading layout a second time.
     sendPenEvent(pt, DRAGGED);
     var distance = {x:pt.x - mouseDownInfo.x, y:pt.y - mouseDownInfo.y};
     if (mouseDownInfo.isDragging || distance.x * distance.x + distance.y * distance.y > MIN_DRAG_DISTANCE_SQUARED) {
@@ -6769,7 +6785,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (mouseDownInfo.draggingPts.length > 1) {
       mouseDownInfo.draggingPts.shift();
     }
-    mouseDownInfo.draggingPts.push({pt:getEventPoint(event), time:(new Date).getTime()});
+    mouseDownInfo.draggingPts.push({pt:pt, time:(new Date).getTime()});
   });
   function calcFlickSpeed() {
     var currentDragPT = mouseDownInfo.draggingPts[1];
@@ -6807,8 +6823,20 @@ if (typeof module !== "undefined" && module.exports) {
       clearTimeout(longPressTimeoutID);
       longPressTimeoutID = null;
     }
-    var cancelled = event.type === "pointercancel" || event.type === "lostpointercapture";
+    var cancelled = event.type !== "pointerup" && adaptiveInput;
     var pt = cancelled ? mouseDownInfo : getEventPoint(event);
+    var remainingTouchMs = !cancelled && event.pointerType === "touch" && !mouseDownInfo.isDragging
+      ? minimumTouchMs - (performance.now() - touchStartTime) : 0;
+    if (remainingTouchMs > 0 && !longPressDetected) {
+      // Deliver press immediately, only postpone release. A following touch
+      // flushes this release before sending another press.
+      pendingTouchRelease = {pt:pt, timer:setTimeout(function() {
+        flushTouchRelease(true);
+      }, remainingTouchMs)};
+      mouseDownInfo = null;
+      canvasPointer = null;
+      return;
+    }
     sendPenEvent(pt, RELEASED);
     if (!longPressDetected && !cancelled) {
       if (mouseDownInfo.isDragging) {
@@ -6831,6 +6859,18 @@ if (typeof module !== "undefined" && module.exports) {
     canvasPointer = null;
   }
   if (adaptiveInput) {
+    function cancelCanvasInput(event) {
+      flushTouchRelease(false);
+      if (canvasPointer !== null) {
+        finishCanvasInput({type:event.type, pointerId:canvasPointer, preventDefault:function() {}});
+      }
+    }
+    window.addEventListener("blur", cancelCanvasInput);
+    window.addEventListener("pagehide", cancelCanvasInput);
+    window.addEventListener("jarcade:help-open", cancelCanvasInput);
+    document.addEventListener("visibilitychange", function(event) {
+      if (document.hidden) cancelCanvasInput(event);
+    });
     deviceCanvas.addEventListener("pointerup", finishCanvasInput);
     deviceCanvas.addEventListener("pointercancel", finishCanvasInput);
     deviceCanvas.addEventListener("lostpointercapture", finishCanvasInput);
