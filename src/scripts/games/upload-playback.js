@@ -5,6 +5,9 @@
   // Measured profiles are keyed by the full original archive, not a filename,
   // title or class name. The same MIDlet can have multiple screen-size builds.
   const verified = new Map([
+    ['17fe076be26ca50b55ff7fb10a8ff9a162263dee410c46bb9826aa1145172dcc', ['480x800', 270, true]], // The Avengers, touch menu verified
+    ['7c60d4b7f7bf9444565f72611e0212a6f3c376c25a9184a2d968bc760f1ee096', ['480x800', 270, true]], // LEGO Batman, touch menu verified
+    ['4a27f4d8a228805c5bdecd0fa6b584e5ffa35874307cbc4d7c586eed0e104bcb', ['480x800', 270, true]], // Asphalt 6, touch menu verified
     ['30b65910ec53479b480088e6fc4bed445512533cd34cee284eca70b7a1977d35', ['480x800', 270, true]], // Die Hard 5, GT-S8000
     ['3db6f95968de65d0cc61ab3a67d9979dfef4f8af9cfcdc59c5723aab9231bdd3', ['480x800', 270, true]], // Cars: Hotshot Racing
     ['441cdd8eb8c932b89d81891a0dedcf9993fb6f2e2762e9c6465ca5f0a75c7f2e', ['480x800', 270, true]], // Modern Combat 2
