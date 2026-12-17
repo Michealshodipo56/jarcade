@@ -5,6 +5,11 @@
   // Measured profiles are keyed by the full original archive, not a filename,
   // title or class name. The same MIDlet can have multiple screen-size builds.
   const verified = new Map([
+    ['a350852f1cd07f1497ec96bf5797b4b786c84274c15ac9bce7114d334e365b55', ['480x800', 270, true]], // Immortals, touch and orientation tested
+    ['c71e3a858a27550c45ca9a3d6016b4a6eb1b6ab23fbf826d8305e1331df52fde', ['480x800', 270, true]], // Zombie Infection 2, touch and orientation tested
+    ['38bb2eda397d5f62b5dfb394d495ff3fc7deb691e186275c51e4779ecc105ec0', ['480x800', 270, true]], // Kingdoms & Lords, touch and orientation tested
+    ['a694b756c13a853aa9ab5693eda9d4fd3bdf4049d342971f0906334dd3ae974a', ['480x800', 0, true]], // Danger Dash, touch and orientation tested
+    ['86f9bc9df15d6bbd315ae151666bcfa980ca5d47b44890998d2f64aa0d861afd', ['480x800', 0, true]], // Crash Test Dummies 2, touch and orientation tested
     ['17fe076be26ca50b55ff7fb10a8ff9a162263dee410c46bb9826aa1145172dcc', ['480x800', 270, true]], // The Avengers, touch menu verified
     ['7c60d4b7f7bf9444565f72611e0212a6f3c376c25a9184a2d968bc760f1ee096', ['480x800', 270, true]], // LEGO Batman, touch menu verified
     ['4a27f4d8a228805c5bdecd0fa6b584e5ffa35874307cbc4d7c586eed0e104bcb', ['480x800', 270, true]], // Asphalt 6, touch menu verified

@@ -51,7 +51,7 @@ function renderPage(html, file) {
     .replace('<!-- game-dialogs -->', () => templates.get('game-dialogs').trim())
     .replace('</head>', '<link rel="stylesheet" href="/game-input-guide.css?v=2">\n<script src="/game-input-guide.js?v=2" defer></script>\n</head>')
     .replace('<!-- arcade-game-card -->', () => templates.get('arcade-game-card').trim())
-    .replace(/(<script\s+src="(?:\.\/)?uploads\.js[^"]*"[^>]*><\/script>)/, '<script src="/upload-playback.js?v=touch-five" defer></script>\n$1')
+    .replace(/(<script\s+src="(?:\.\/)?uploads\.js[^"]*"[^>]*><\/script>)/, '<script src="/upload-playback.js?v=new-touch-five" defer></script>\n$1')
     // The popup markup and its renderer must update together on cached clients.
     .replace(/\b(href|src)="(?:\.\/)?(index\.css|main\.js|storage\.js|uploads\.js|game-launcher\.js|social\.js|auth\.js|config\.js|dashboard\.js|arcade-cards\.js|game-art\.js|display-profiles\.js)(?:\?[^"]*)?"/g,
       (_, attribute, asset) => attribute + '="' + asset + '?v=' + (asset === 'uploads.js' ? 'archive-autofit-2' : asset === 'storage.js' ? 'archive-playback-2' : ['display-profiles.js', 'game-launcher.js', 'main.js'].includes(asset) ? 'archive-autofit-2' : ['index.css', 'social.js'].includes(asset) ? 'active-reports' : asset === 'game-art.js' ? 'java-edition-1' : 'fast-arcade') + '"');
