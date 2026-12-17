@@ -5,7 +5,7 @@
   // Measured profiles are keyed by the full original archive, not a filename,
   // title or class name. The same MIDlet can have multiple screen-size builds.
   const verified = new Map([
-    ['54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb', ['800x480', 0, null]], // Assassin's Creed II, native landscape
+    ['54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb', ['800x480', 0, true]], // Assassin's Creed II, native landscape, native touch verified
     ['6e0afe6104a629568aa5f41f8bfd19217143e9573c2beb56143da2db8d25a116', ['480x800', 270, null]], // Assassin's Creed III, rotated landscape
     ['a350852f1cd07f1497ec96bf5797b4b786c84274c15ac9bce7114d334e365b55', ['480x800', 270, true]], // Immortals, touch and orientation tested
     ['c71e3a858a27550c45ca9a3d6016b4a6eb1b6ab23fbf826d8305e1331df52fde', ['480x800', 270, true]], // Zombie Infection 2, touch and orientation tested
