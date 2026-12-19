@@ -253,5 +253,12 @@
         estimated ? 'Estimated from game code · confirm in preview' : 'Not identified · choose a size if the preview is cropped' };
   }
 
-  window.JarcadeUploadPlayback = { detect, parseAttributes, sizeKey, validRotation, hasTouchCallback };
+  function exactDisplayProfile(fingerprint) {
+    const known = verified.get(fingerprint);
+    if (!known) return null;
+    const [sizeKey, rotation, touch] = known;
+    return { sizeKey, rotation, touch };
+  }
+
+  window.JarcadeUploadPlayback = { detect, parseAttributes, sizeKey, validRotation, hasTouchCallback, exactDisplayProfile };
 })();

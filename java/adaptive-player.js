@@ -13,7 +13,14 @@
   };
   const fingerprint = params.get('archiveFingerprint') || '';
   const storageId = (archiveLaunch && /^[a-f0-9]{64}$/.test(fingerprint) ? 'sha256:' + fingerprint : '') || params.get('localjar') || params.get('cachedJarKey') || params.get('sourceJar') || params.get('jars');
-  const storageKey = 'jarcade:adaptive-player:' + storageId;
+  // A previously opened launcher may not know a newly reviewed JAR yet.
+  // Resolve its display defaults here, and do not reuse overrides saved before
+  // this exact archive profile existed. New manual settings still persist.
+  const knownArchive = archiveLaunch
+    ? window.JarcadeUploadPlayback?.exactDisplayProfile?.(fingerprint) : null;
+  const profileRevision = knownArchive
+    ? ':verified-' + [knownArchive.sizeKey, knownArchive.rotation, knownArchive.touch].join('-') : '';
+  const storageKey = 'jarcade:adaptive-player:' + storageId + profileRevision;
   let saved = {};
   if (enabled && storageId) {
     try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { /* Storage is optional. */ }
@@ -38,6 +45,7 @@
     const lcdWidth = tags.get('lge-midlet-targetlcd-width');
     const lcdHeight = tags.get('lge-midlet-targetlcd-height');
     const profileSize = sizeToken(
+      knownArchive?.sizeKey,
       profile.overridden && profile.canvasSize,
       params.get('canvasSize'),
       tags.get('nokia-midlet-original-display-size'),
@@ -46,12 +54,15 @@
       !archiveLaunch && jar,
     );
     const selectedSize = profileSize || (tags.get('nokia-midlet-app-orientation')?.toLowerCase() === 'landscape' ? 'size-320x240' : 'size-240x320');
-    const touch = params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
+    const touch = typeof knownArchive?.touch === 'boolean'
+      ? (knownArchive.touch ? '1' : '0')
+      : params.get('touch') ?? (tags.get('midlet-touch-support')?.toLowerCase() === 'true' ? '1' : '0');
     return {
       canvasSize: (archiveLaunch && saved.archiveProfile === 1 && sizeToken(saved.canvasSize)) || selectedSize,
       profileSize: selectedSize,
       fallbackSize: !profileSize,
-      rotation: archiveLaunch && rotations.includes(archiveRotation) ? archiveRotation : profile.overridden ? profile.rotate || 0 : 0,
+      rotation: knownArchive?.rotation ?? (archiveLaunch && rotations.includes(archiveRotation)
+        ? archiveRotation : profile.overridden ? profile.rotate || 0 : 0),
       mode: touch === '1' ? 'touch' : 'keypad',
     };
   }
