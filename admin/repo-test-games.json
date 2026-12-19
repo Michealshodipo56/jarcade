@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "games": []
+  "games": [
+    {
+      "id": "gangstar-rio-qa",
+      "name": "Gangstar Rio: City of Saints (QA)",
+      "jar": "/admin/test-jars/gangstar-rio-qa.jar",
+      "sha256": "9aa511267ad7dc4e7683e1dca317725b72b75a128d0a3fe562415345be493acf",
+      "canvasSize": "480x800",
+      "touch": true
+    }
+  ]
 }
