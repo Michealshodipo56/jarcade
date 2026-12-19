@@ -63,3 +63,13 @@ test('does not silently retry an uncertain upload', async () => {
   assert.match((await f.execute()).failed[0], /not confirmed/);
   assert.equal(f.imports.length, 1);
 });
+
+test('verified QA archive retains its touch and orientation when played as a regular upload', async () => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync('src/scripts/games/upload-playback.js', 'utf8'), { window, crypto, Uint8Array });
+  const profile = await window.JarcadeUploadPlayback.detect(jar, {}, () => { throw new Error('not called'); });
+  assert.equal(profile.fingerprint, entry.sha256);
+  assert.equal(profile.sizeKey, '480x800');
+  assert.equal(profile.rotation, 270);
+  assert.equal(profile.touch, true);
+});

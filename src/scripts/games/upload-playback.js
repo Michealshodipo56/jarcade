@@ -21,6 +21,7 @@
     ['5d8486931d00a911a58fb2c952b5c9b1b92142212e4a232a70c54778cb7c59c4', ['480x800', 270, true]], // Modern Combat 4
     ['995e96001854250161dfdb3e2281a5906806ad98617db0a6683ee54158e00305', ['480x800', 270, true]], // Real Football 2013
     ['9efaaf2f0c2adc5e325b83783feb79e8587c07c265db5b61652ab18aed49e285', ['480x800', 270, true]], // Wonder Zoo
+    ['9aa511267ad7dc4e7683e1dca317725b72b75a128d0a3fe562415345be493acf', ['480x800', 270, true]], // Gangstar Rio, verified repository QA build
     ['97a20fda7b3df3d85d5b73f93b4933eaf688f59ecc3a8772d7b4354ee20fa148', ['480x800', 270, true]], // Gangstar Rio, tested imported build
     ['9c16b7275d66cf5b1c148a2aea04c7b9dbcc1b77e52e8d6e3482f7c0f746d8c0', ['480x800', 270, true]], // Amazing Spider-Man 2, tested imported build
   ]);
