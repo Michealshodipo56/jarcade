@@ -22,6 +22,9 @@
   let publishing = false;
   let testUploadBusy = false;
   let testZipResult = null;
+  let repoTests = [];
+  let repoTestsUnavailable = false;
+  let repoTestsRequest;
   let reportTargets = new Map();
   let reportTargetsByName = new Map();
   const categories=['racing','sports','action','adventure','puzzle','shooting','arcade','rpg','strategy','horror','simulation','casual','general'];
@@ -78,6 +81,7 @@
     state.view=view; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
     $('breadcrumb').textContent=labels[view]; $('title').textContent=labels[view]; $('eyebrow').textContent=view==='overview'?'PLATFORM OPERATIONS':'CONTROL ROOM';
     $('subtitle').textContent=subtitles[view]; $('headingAction').innerHTML=''; $('detail').close?.(); render();
+    if (view === 'test') void loadRepoTests();
     document.querySelector('.rail').classList.remove('open');
   }
   const labels={overview:'Overview',catalog:'Game catalog',inbox:'Upload inbox',test:'Test lab',issues:'Game issues',ready:'Ready to publish',people:'People & roles',storage:'Storage',activity:'Activity',reports:'Player reports',settings:'Platform settings'};
@@ -171,6 +175,35 @@
       ${!uploads.length && !catalog.length ? '<div class="empty">No games ready to publish.</div>' : ''}`;
   }
 
+  function parseRepoTests(data) {
+    if (data?.version !== 1 || !Array.isArray(data.games)) throw new Error('Invalid repository test list.');
+    const ids = new Set();
+    return data.games.map(entry => {
+      if (!/^[a-z0-9][a-z0-9-]{0,70}$/.test(entry?.id) || ids.has(entry.id) ||
+          typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 80 ||
+          !/^\/admin\/test-jars\/[a-z0-9][a-z0-9._-]{0,110}\.jar$/.test(entry.jar) ||
+          !/^[a-f0-9]{64}$/.test(entry.sha256) || !['480x800','800x480'].includes(entry.canvasSize) ||
+          entry.touch !== true) throw new Error('Invalid repository game entry.');
+      ids.add(entry.id);
+      return { id: 'repo-' + entry.id, name: entry.name.trim(), path: entry.jar,
+        fileName: entry.jar.split('/').pop(), sha256: entry.sha256, canvasSize: 'size-' + entry.canvasSize,
+        touch: true, source: 'Repo Test' };
+    });
+  }
+
+  function loadRepoTests() {
+    if (repoTestsRequest) return repoTestsRequest;
+    repoTestsRequest = fetch('/admin/repo-test-games.json', { cache: 'no-store' }).then(async response => {
+      if (!response.ok) throw new Error('Repository test list unavailable.');
+      repoTests = parseRepoTests(await response.json());
+      repoTestsUnavailable = false;
+    }).catch(() => { repoTestsUnavailable = true; }).finally(() => {
+      repoTestsRequest = null;
+      if (state.view === 'test') render();
+    });
+    return repoTestsRequest;
+  }
+
   function test() {
     const selectedId = new URLSearchParams(location.search).get('test');
     const testing = gamesToTest(selectedId);
@@ -197,7 +230,8 @@
     <h2 class="section-title">Games to test · ${testing.length}</h2>
     <div class="toolbar"><label>Player <select id="testPlatform"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label></div>
     <div class="test-cards" id="testCards">
-      ${testing.length ? testing.map(game => testCard(game, game.id === selectedId, reportsByGame.get(game.id))).join('') : '<div class="empty">No uploads waiting to be tested.</div>'}
+      ${testing.length ? testing.map(game => testCard(game, game.id === selectedId, reportsByGame.get(game.id))).join('') : '<div class="empty">No games waiting to be tested.</div>'}
+      ${repoTestsUnavailable ? '<p class="muted">The repository test list could not load. Refresh to retry.</p>' : ''}
     </div>`;
   }
 
@@ -228,6 +262,11 @@
 
   function testCard(game, expanded, reports = []) {
     const displayName = gameTitle(game);
+    if (game.source === 'Repo Test') return `<article class="panel test-card"><div class="test-card-header">
+      <img class="cover" src="/images/logo.webp" alt="" loading="lazy">
+      <div><h3>${escape(displayName)}</h3><small class="muted">From repository · ${escape(game.canvasSize.slice(5))} · Test only</small></div>
+      <div class="row-actions">${testPlayButton(game)}</div>
+    </div></article>`;
     const thumbnail = game.thumbnail
       ? (game.source === 'Registry' ? new URL(game.thumbnail, location.origin + '/').href : window.JarcadeStorage.resolveUrl(game.thumbnail))
       : '/images/logo.webp';
@@ -432,6 +471,7 @@
       ...state.uploads.filter(game => game.status === 'pending' ||
         (game.id === selectedId && ['issues', 'ready'].includes(game.status))),
       ...catalogGames().filter(game => catalogReview(game.id)?.stage === 'testing'),
+      ...repoTests,
     ];
   }
 
@@ -537,6 +577,32 @@
       message(value);
     } };
     try {
+      if (game.source === 'Repo Test') {
+        const signal = AbortSignal.timeout(20000);
+        const response = await fetch(game.path, { redirect: 'error', signal });
+        if (!response.ok) throw new Error('The repository JAR could not load.');
+        const limit = window.JarcadeStorage?.maxUploadBytes?.() || 15 * 1024 * 1024;
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error('The repository JAR is empty.');
+        const chunks = [];
+        let size = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > limit) { void reader.cancel(); throw new Error('The repository JAR exceeds the size limit.'); }
+          chunks.push(value);
+        }
+        const file = new File(chunks, game.fileName, { type: 'application/java-archive' });
+        options.jarBuffer = await file.arrayBuffer();
+        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', options.jarBuffer)),
+          byte => byte.toString(16).padStart(2, '0')).join('');
+        if (hash !== game.sha256) throw new Error('The repository JAR no longer matches the verified file.');
+        message('Checking game safety…');
+        const scan = await window.JarcadeUploads.scanUpload(file, AbortSignal.timeout(45000));
+        if (scan.state !== 'clean') throw new Error(scan.message || 'The game did not pass the safety check.');
+        options.canvasSize = game.canvasSize;
+      }
       if (game.source === 'Listing') {
         if (!/^https:\/\//i.test(game.fileName)) throw new Error('This listing has no playable JAR link.');
         options.jarBuffer = await window.JarcadeStorage.fetchJar(game.fileName, { timeoutMs: 16000 });
@@ -925,7 +991,7 @@
     bindTestUploads();
     bindTestReports();
   }
-  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.view));$('refresh').onclick=()=>run(refresh);$('menuToggle').onclick=()=>document.querySelector('.rail').classList.toggle('open');$('closeDetail').onclick=()=>$('detail').close();
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.view));$('refresh').onclick=()=>run(async()=>{await refresh(); if(state.view==='test') await loadRepoTests();});$('menuToggle').onclick=()=>document.querySelector('.rail').classList.toggle('open');$('closeDetail').onclick=()=>$('detail').close();
   window.addEventListener('focus', () => {
     if (state.role === 'super_admin' && state.view === 'reports') run(refreshReports);
   });
