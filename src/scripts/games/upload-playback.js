@@ -5,6 +5,7 @@
   // Measured profiles are keyed by the full original archive, not a filename,
   // title or class name. The same MIDlet can have multiple screen-size builds.
   const verified = new Map([
+    ['c6e5fe1b2570ddded5ec9cc3c32d8835b1562d70d8fd72da0c13dcc009275a2c', ['480x800', 270, true]], // Driver: San Francisco, verified landscape WVGA build
     ['54c8413e22bb1fe547ab77b670fcf05b2bb81617c89014a2d0ad5c5a63f3decb', ['800x480', 0, true]], // Assassin's Creed II, native landscape, native touch verified
     ['6e0afe6104a629568aa5f41f8bfd19217143e9573c2beb56143da2db8d25a116', ['480x800', 270, true]], // Assassin's Creed III, rotated landscape with native touch
     ['a350852f1cd07f1497ec96bf5797b4b786c84274c15ac9bce7114d334e365b55', ['480x800', 270, true]], // Immortals, touch and orientation tested
