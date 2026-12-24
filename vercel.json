@@ -8,12 +8,12 @@
   "rewrites": [
     {
       "source": "/api/oracle/storage/file",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/storage/file",
+      "destination": "https://jarcade-fallback.hostless.app/api/storage/file",
       "has": [{ "type": "host", "value": "^jarcade\\.vercel\\.app$" }]
     },
     {
       "source": "/api/oracle/uploads/scan",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/uploads/scan",
+      "destination": "https://jarcade-fallback.hostless.app/api/uploads/scan",
       "has": [
         {
           "type": "host",
@@ -23,7 +23,7 @@
     },
     {
       "source": "/api/preview/uploads/scan",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/uploads/scan",
+      "destination": "https://jarcade-fallback.hostless.app/api/uploads/scan",
       "has": [
         {
           "type": "host",
@@ -33,7 +33,7 @@
     },
     {
       "source": "/api/oracle/:endpoint(uploads|catalog-policy)",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
+      "destination": "https://jarcade-fallback.hostless.app/api/:endpoint",
       "has": [
         {
           "type": "host",
@@ -43,7 +43,7 @@
     },
     {
       "source": "/api/oracle/uploads/mine",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/uploads/mine",
+      "destination": "https://jarcade-fallback.hostless.app/api/uploads/mine",
       "has": [
         {
           "type": "host",
@@ -53,7 +53,7 @@
     },
     {
       "source": "/api/preview/:endpoint(health|catalog-policy|uploads|stars|favourites|settings|recent-plays|friends|reports|notifications)",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:endpoint",
+      "destination": "https://jarcade-fallback.hostless.app/api/:endpoint",
       "has": [
         {
           "type": "host",
@@ -63,7 +63,7 @@
     },
     {
       "source": "/api/preview/auth/:endpoint(login|signup|neon|me|profile|logout|account|oauth|google|forgot-password|reset-status|reset-password)",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/auth/:endpoint",
+      "destination": "https://jarcade-fallback.hostless.app/api/auth/:endpoint",
       "has": [
         {
           "type": "host",
@@ -73,7 +73,7 @@
     },
     {
       "source": "/api/preview/storage/:endpoint(config|file|avatar|asset|signed)",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/storage/:endpoint",
+      "destination": "https://jarcade-fallback.hostless.app/api/storage/:endpoint",
       "has": [
         {
           "type": "host",
@@ -83,7 +83,7 @@
     },
     {
       "source": "/api/preview/:resource(uploads|stars|favourites|friends|users|notifications|reports)/:item",
-      "destination": "https://jarcade-api.145-241-223-113.nip.io/api/:resource/:item",
+      "destination": "https://jarcade-fallback.hostless.app/api/:resource/:item",
       "has": [
         {
           "type": "host",

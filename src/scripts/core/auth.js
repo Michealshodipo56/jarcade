@@ -11,8 +11,8 @@
   const OAUTH_PASS_PREFIX = 'jarcadeOAuthPass:';
   const OAUTH_INTENT_KEY = 'jarcadeOAuthIntent';
 
-  const PROD_API_URL = 'https://jarcade-api.145-241-223-113.nip.io/api';
-  const PROD_API_FALLBACK_URL = 'https://jarcade-backend.onrender.com/api';
+  const PROD_API_URL = 'https://jarcade-fallback.hostless.app/api';
+  const PROD_API_FALLBACK_URL = ''; // Retired hosting endpoints must not receive current sessions.
   const PROD_SUPABASE_URL = 'https://azcprgisbnudnajkbqvs.supabase.co';
   const PROD_SUPABASE_KEY = '';
   const MIN_PASSWORD_LENGTH = 6;
@@ -129,7 +129,7 @@
     try {
       const remembered = normalizeApiBase(localStorage.getItem(ACTIVE_API_KEY));
       // Only restore fallback from memory — primary is always preferred after health check
-      if (remembered === API_FALLBACK) {
+      if (API_FALLBACK && remembered === API_FALLBACK) {
         API_BASE = remembered;
       }
     } catch {

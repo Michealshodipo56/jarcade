@@ -2,7 +2,7 @@
 // GitHub commit. The token must have Contents: read/write on this repo only.
 const REPO = 'Michealshodipo56/jarcade';
 const BRANCH = 'main';
-const ADMIN_API = 'https://jarcade-api.145-241-223-113.nip.io/api/admin/me';
+const ADMIN_API = 'https://jarcade-fallback.hostless.app/api/admin/me';
 const GH = `https://api.github.com/repos/${REPO}`;
 const categories = new Set(['racing', 'sports', 'action', 'adventure', 'puzzle', 'shooting', 'arcade', 'rpg', 'strategy', 'horror', 'simulation', 'casual', 'general']);
 

@@ -381,7 +381,7 @@
           ${g.description ? `<p class="intake-entry-description">${esc(g.description)}</p>` : ''}
           ${status === 'Rejected' && g.rejectionReason ? `<p class="intake-rejection"><strong>Review feedback:</strong> ${esc(g.rejectionReason)}</p>` : ''}
           <div class="intake-entry-actions">
-            ${status !== 'Rejected' ? `<button type="button" class="intake-primary my-upload-play" data-id="${esc(g.id)}">Play</button>` : ''}
+            ${!['Rejected', 'Awaiting safety scan'].includes(status) ? `<button type="button" class="intake-primary my-upload-play" data-id="${esc(g.id)}">Play</button>` : ''}
             <button type="button" class="intake-secondary my-upload-delete" data-id="${esc(g.id)}">Remove</button>
           </div>
         </div>`;
@@ -444,7 +444,7 @@
       const description = $('gameDescription').value.trim();
 
       if (!selectedFile) { feedback('uploadFileStatus', 'Choose a .jar game file first.', 'error'); $('importBtn').focus(); return; }
-      if (scan.state !== 'clean' && !scan.legacy) {
+      if (scan.state !== 'clean' && scan.state !== 'pending' && !scan.legacy) {
         feedback('uploadFormStatus', scan.state === 'scanning' ? 'Wait for the server scan to finish.' : 'The file must pass the server scan before submission.', 'error');
         return;
       }
@@ -463,7 +463,7 @@
       form.setAttribute('aria-busy', 'true');
 
       try {
-        await window.JarcadeUploads.addUpload({
+        const uploaded = await window.JarcadeUploads.addUpload({
           name,
           category,
           description,
@@ -481,7 +481,7 @@
         clearThumb();
         $('descCount').textContent = '0';
         renderMyUploads();
-        feedback('uploadFormStatus', 'Game submitted. You can track the review in Your uploads.', 'success');
+        feedback('uploadFormStatus', uploaded.status === 'Awaiting safety scan' ? 'Game received and securely stored. Safety scan pending.' : 'Game submitted. You can track the review in Your uploads.', 'success');
       } catch (err) {
         feedback('uploadFormStatus', err?.message || 'Could not submit the game. Please try again.', 'error');
       } finally {

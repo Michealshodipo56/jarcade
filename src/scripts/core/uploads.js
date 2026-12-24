@@ -347,6 +347,7 @@
     const raw = String(value || 'pending').toLowerCase();
     if (raw === 'approved' || raw === 'active') return 'Approved';
     if (raw === 'rejected') return 'Rejected';
+    if (raw === 'scan_pending') return 'Awaiting safety scan';
     if (raw === 'issues') return 'Needs review';
     if (raw === 'ready') return 'Ready to publish';
     if (raw === 'under review' || raw === 'review') return 'Under Review';
@@ -411,6 +412,7 @@
     const response = await apiFetch('/uploads/scan', { method: 'POST', body, signal });
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok === true && result.scan === 'clean') return { state: 'clean' };
+    if (response.status === 202 && result.scan === 'pending') return { state: 'pending', message: 'Scanner offline. You can submit the file privately; playback is available after a clean scan.' };
     if (response.status === 404 || response.status === 405) return { state: 'offline', legacy: true };
     if (response.status === 422 || response.status === 413 || response.status === 400) {
       return { state: 'rejected', message: result.error || 'This file did not pass the upload safety checks.' };
@@ -622,7 +624,7 @@
     }
     const entry = mapApiGame(data.game);
     if (!entry) throw new Error(unconfirmed);
-    if (cacheCopy) void saveJarBlob(entry.id, cacheCopy).catch(() => {
+    if (cacheCopy && entry.status !== "Awaiting safety scan") void saveJarBlob(entry.id, cacheCopy).catch(() => {
       // The server already saved the upload. Playback can download it when needed.
     });
     serverGames = [entry, ...serverGames.filter((g) => g.id !== entry.id)];
@@ -770,6 +772,10 @@
   }
 
   async function play(id, options = {}) {
+    const queued = readAll().find(item => item.id === id);
+    if (queued?.status === 'Awaiting safety scan' || queued?.storageKey?.startsWith('uploads/pending/_scan_pending/')) {
+      throw new Error('This game is awaiting a safety scan and cannot be played yet.');
+    }
     const { userAgent, userAgentData, platform: devicePlatform, maxTouchPoints } = navigator;
     const smallOrTouch = userAgentData?.mobile === true || userAgentData?.platform === 'Android'
       || /Android|iPhone|iPad|iPod/i.test(userAgent) || (devicePlatform === 'MacIntel' && maxTouchPoints > 1)
